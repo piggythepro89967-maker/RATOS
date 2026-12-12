@@ -133,6 +133,7 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 .ob-row{display:flex;align-items:center;gap:12px;padding:9px 2px;border-top:1px solid #ffffff12;cursor:pointer}.ob-row>span:first-child{flex:1}.ob-row small{display:block;color:#9aa0a6;margin-top:2px}
 .ob .ob-sw{position:relative;width:36px;height:20px;flex:none}.ob .ob-sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.ob-sw i{position:absolute;inset:0;border-radius:10px;background:#5f6368;transition:.15s;pointer-events:none}.ob-sw i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.ob-sw input:checked+i{background:#fb542b}.ob-sw input:checked+i::after{left:18px}
 .ob .ob-mi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:9px}.ob .ob-mi:hover{background:#ffffff1a}.ob-mi svg{width:16px;height:16px;color:#9aa0a6}.ob-mi em{margin-left:auto;font-style:normal;color:#fb542b}
+.ob-sep{width:1px;height:18px;background:#ffffff26;margin:0 4px}.ob-err .ob-fav{width:56px;height:56px;border-radius:16px;font-size:24px;margin:0 auto 16px}.ob .ob-err a[data-force]{background:none;color:#8ab4f8;padding:9px 12px}
 @keyframes sp{to{transform:rotate(360deg)}}.th .sl svg,.spin svg{animation:sp 2s linear infinite}
 #qb{position:fixed;inset:0;z-index:110;display:flex;justify-content:center;align-items:flex-start;padding-top:16vh;background:#0005;backdrop-filter:blur(3px)}.qc{width:min(680px,94vw);background:#30302e;border:1px solid #4a4a46;border-radius:24px;box-shadow:0 24px 70px #000b;overflow:hidden;color:#ece9e1}
 .qrow{display:flex;align-items:center;gap:10px;padding:12px 14px}.qrow input{flex:1;background:none;border:0;font:19px Georgia,serif;color:#ece9e1;outline:0;padding:6px}#qgo{margin-left:0}
@@ -165,7 +166,8 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 .rst{display:flex;gap:8px;padding:0 14px}.rst div{flex:1;background:#0b1a0f;border:1px solid #1f5c2e;border-radius:6px;padding:6px 10px;font-size:11px;color:#7fbf8f}.rst b{display:block;font-size:17px;color:#39ff7a}.rd canvas{width:calc(100% - 28px);height:70px;margin:8px 14px 0;background:#07120a;border:1px solid #1f5c2e;border-radius:6px}
 .rlog{flex:1;min-height:80px;overflow:auto;margin:8px 14px;padding:8px;background:#030603;border:1px solid #1f5c2e;border-radius:6px;font-size:12px;line-height:1.5}.rlog .e{color:#ff5a5a}.rlog .w{color:#ffb454}.rd .note{color:#3d7a4c}
 .note{padding:6px 10px;color:var(--mute);font-size:12px}
-</style></head><body>
+</style><link rel="preconnect" href="https://icons.duckduckgo.com" crossorigin>
+</head><body>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient><linearGradient id="gW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f2230"/><stop offset="1" stop-color="#071017"/></linearGradient><linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a3c"/><stop offset="1" stop-color="#ff3d77"/></linearGradient><linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c8a0"/><stop offset="1" stop-color="#1c7ed6"/></linearGradient><linearGradient id="gY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4b4b"/><stop offset="1" stop-color="#c20a2e"/></linearGradient><linearGradient id="gC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e58b68"/><stop offset="1" stop-color="#c25b3a"/></linearGradient><linearGradient id="gR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0343a"/><stop offset="1" stop-color="#b3121a"/></linearGradient><linearGradient id="gK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a0c14"/><stop offset="1" stop-color="#0a0508"/></linearGradient></defs></svg>
 <canvas id="bg"></canvas>
 <div id="boot"><div><svg class="blogo" viewBox="0 0 120 120"><circle class="dr hd" pathLength="1" cx="30" cy="36" r="17"/><circle class="dr hd" pathLength="1" cx="90" cy="36" r="17"/><circle class="fd" cx="30" cy="36" r="9" style="fill:var(--acc);opacity:.35"/><circle class="fd" cx="90" cy="36" r="9" style="fill:var(--acc);opacity:.35"/>
@@ -375,7 +377,7 @@ async function ask(key,model,H){
 let proxy=LS.get("proxy","https://api.allorigins.win/raw?url=");
 function typeInto(el,t,ms,done){let i=0;el.textContent="";const k=setInterval(()=>{if(!el.isConnected)return clearInterval(k);el.textContent=t.slice(0,++i);if(i>=t.length){clearInterval(k);done&&done()}},ms)}
 /* ---- OPSEC browser: DuckDuckGo search, tabs, bookmarks, shields ---- */
-const OB=Object.assign({ads:0,params:0,searches:0,bar:true,ext:false,bm:null},LS.get("ob",{}));
+const OB=Object.assign({ads:0,params:0,searches:0,bar:true,ext:false,eng:"d",bm:null},LS.get("ob",{}));
 OB.sh=Object.assign({ads:true,params:true,ref:true},OB.sh||{});
 if(!OB.bm)OB.bm=[["Wikipedia","https://en.wikipedia.org/"],["GitHub","https://github.com/"],["Hacker News","https://news.ycombinator.com/"],["Reddit","https://www.reddit.com/"],["YouTube","https://www.youtube.com/"],["Internet Archive","https://archive.org/"],["OpenStreetMap","https://www.openstreetmap.org/"],["Stack Overflow","https://stackoverflow.com/"]];
 const obSave=()=>LS.set("ob",OB);
@@ -389,20 +391,32 @@ const OLOGO=`<svg viewBox="0 0 48 48" width="52" height="52"><defs><linearGradie
 const OTRK=/^(utm_|fbclid$|gclid$|msclkid$|mc_eid$|mc_cid$|igshid$|yclid$|_hsenc$|_hsmi$|dclid$|twclid$|ttclid$|ref_src$)/i;
 function cleanUrl(u){try{const x=new URL(u);let n=0;[...x.searchParams.keys()].forEach(k=>{if(OTRK.test(k)){x.searchParams.delete(k);n++}});return[n?x.href:u,n]}catch(_){return[u,0]}}
 const obHost=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(_){return String(u)}};
-const obTile=(name,url)=>{const h=obHost(url),c=[...h].reduce((a,ch)=>a+ch.charCodeAt(0),0)%360;return `<span class="ob-fav" style="--c:hsl(${c} 42% 36%)"><i>${esc(((name||h)[0]||"?").toUpperCase())}</i><img src="https://icons.duckduckgo.com/ip3/${esc(h)}.ico" alt="" onload="this.parentNode.classList.add('ld')" onerror="this.remove()"></span>`};
+const obTile=(name,url)=>{const h=obHost(url),c=[...h].reduce((a,ch)=>a+ch.charCodeAt(0),0)%360;return `<span class="ob-fav" style="--c:hsl(${c} 42% 36%)"><i>${esc(((name||h)[0]||"?").toUpperCase())}</i><img loading="lazy" decoding="async" src="https://icons.duckduckgo.com/ip3/${esc(h)}.ico" alt="" onload="this.parentNode.classList.add('ld')" onerror="this.remove()"></span>`};
 function obResolve(v){v=v.trim();if(/^https?:\/\/\S+$/i.test(v))return{url:v};if(/^localhost(:\d+)?([\/?#]\S*)?$/i.test(v))return{url:"http://"+v};if(/^([\w-]+\.)+[a-z]{2,}(:\d+)?([\/?#]\S*)?$/i.test(v))return{url:"https://"+v};return{q:v}}
 const obBang=q=>/(^|\s)![a-z0-9]{1,12}(\s|$)/i.test(q);
-async function obSearch(q){const target="https://html.duckduckgo.com/html/?q="+encodeURIComponent(q);let d=null;
-  for(const u of["/p?url="+encodeURIComponent(target),proxy+encodeURIComponent(target)]){try{const r=await fetch(u);if(!r.ok)continue;const x=new DOMParser().parseFromString(await r.text(),"text/html");if(x.querySelector(".result")){d=x;break}}catch(_){}}
-  if(!d)throw new Error("no-results");
-  let ads=0,pr=0;const items=[];
-  d.querySelectorAll(".result").forEach(r=>{const a=r.querySelector(".result__a");if(!a)return;let u=a.getAttribute("href")||"";
-    if(OB.sh.ads&&(r.classList.contains("result--ad")||/[?&]ad_/.test(u)||/\/y\.js/.test(u))){ads++;return}
-    const m=u.match(/[?&]uddg=([^&]+)/);u=m?decodeURIComponent(m[1]):u;if(u.startsWith("//"))u="https:"+u;if(!/^https?:/i.test(u))return;
-    if(OB.sh.params){const[c,n]=cleanUrl(u);u=c;pr+=n}
-    items.push({t:a.textContent.trim(),u,s:(r.querySelector(".result__snippet")?.textContent||"").trim()})});
-  return{items,ads,pr}}
-const obChips=(q,extra="")=>{const e=encodeURIComponent(q),L=(n,p)=>`<button class="ob-chip" data-l="${esc(`https://duckduckgo.com/?q=${e}&${p}`)}">${n}</button>`;return `<div class="ob-chips"><span class="ob-chip on">Web</span>${L("Images","iax=images&ia=images")}${L("Videos","iax=videos&ia=videos")}${L("News","iar=news&ia=news")}${L("Maps","iaxm=maps&ia=maps")}${extra}</div>`};
+const OENG={d:{n:"DuckDuckGo",u:q=>"https://html.duckduckgo.com/html/?q="+encodeURIComponent(q)},b:{n:"Bing",u:q=>"https://www.bing.com/search?q="+encodeURIComponent(q)+"&setlang=en-US&cc=US"},g:{n:"Google",open:q=>"https://www.google.com/search?q="+encodeURIComponent(q)}};
+/* sites that refuse to be shown inside another page: skip the wait and show the open-in-new-tab card right away */
+const OBLK=/(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com|youtube\.com|youtu\.be|github\.com|reddit\.com|x\.com|twitter\.com|facebook\.com|instagram\.com|linkedin\.com|netflix\.com|paypal\.com|discord\.com|twitch\.tv|tiktok\.com|spotify\.com|amazon\.[a-z.]+|ycombinator\.com)$/i;
+const obKey=(e,q)=>e+"|"+q,obSess=k=>{try{return JSON.parse(sessionStorage.getItem("obc:"+k))}catch(_){return null}},obSessSet=(k,v)=>{try{sessionStorage.setItem("obc:"+k,JSON.stringify(v))}catch(_){}},obSessDel=k=>{try{sessionStorage.removeItem("obc:"+k)}catch(_){}};
+/* ask our own server first; if it is slow or fails, hedge with the public proxy instead of waiting for a timeout */
+function obFetch(urls,ok){return new Promise((res,rej)=>{let done=false,started=0,failed=0;const next=()=>{if(done||started>=urls.length)return;const u=urls[started++];setTimeout(next,1200);(async()=>{try{const r=await fetch(u);if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),"text/html");if(!ok(d))throw 0;if(!done){done=true;res(d)}}catch(_){failed++;if(!done){if(failed>=urls.length)rej(new Error("no-results"));else next()}}})()};next()})}
+function bingUrl(h){try{const x=new URL(h,"https://www.bing.com");if(/(^|\.)bing\.com$/.test(x.hostname)&&x.pathname.startsWith("/ck/")){let u=x.searchParams.get("u")||"";if(u.startsWith("a1")){u=u.slice(2).replace(/-/g,"+").replace(/_/g,"/");while(u.length%4)u+="=";try{return decodeURIComponent(escape(atob(u)))}catch(_){return atob(u)}}}return x.href}catch(_){return h}}
+function obFinish(raw,ads){let pr=0;const items=[];raw.forEach(x=>{if(!/^https?:/i.test(x.u))return;let u=x.u;if(OB.sh.params){const[c,n]=cleanUrl(u);u=c;pr+=n}items.push({t:x.t,u,s:x.s})});return{items,ads,pr}}
+function parseDDG(d){let ads=0;const raw=[];d.querySelectorAll(".result").forEach(r=>{const a=r.querySelector(".result__a");if(!a)return;let u=a.getAttribute("href")||"";
+  if(OB.sh.ads&&(r.classList.contains("result--ad")||/[?&]ad_/.test(u)||/\/y\.js/.test(u))){ads++;return}
+  const m=u.match(/[?&]uddg=([^&]+)/);u=m?decodeURIComponent(m[1]):u;if(u.startsWith("//"))u="https:"+u;
+  raw.push({t:a.textContent.trim(),u,s:(r.querySelector(".result__snippet")?.textContent||"").trim()})});return obFinish(raw,ads)}
+function parseBing(d){let ads=0;const raw=[];d.querySelectorAll("li.b_algo").forEach(li=>{const a=li.querySelector("h2 a");if(!a)return;
+  raw.push({t:a.textContent.trim(),u:bingUrl(a.getAttribute("href")||""),s:(li.querySelector(".b_caption p,.b_algoSlug,p")?.textContent||"").trim()})});
+  if(OB.sh.ads)ads=d.querySelectorAll("li.b_ad").length;return obFinish(raw,ads)}
+async function obSearch(q,e){const eng=OENG[e]||OENG.d,target=eng.u(q),isB=e==="b";
+  const d=await obFetch(["/p?url="+encodeURIComponent(target),proxy+encodeURIComponent(target)],d=>!!d.querySelector(isB?"li.b_algo":".result"));
+  return isB?parseBing(d):parseDDG(d)}
+const obChips=(q,e,extra="")=>{const en=encodeURIComponent(q),eb=(k,n)=>`<button class="ob-chip${e===k?" on":""}" data-e="${k}">${n}</button>`,
+  cat={d:[["Images",`https://duckduckgo.com/?q=${en}&iax=images&ia=images`],["Videos",`https://duckduckgo.com/?q=${en}&iax=videos&ia=videos`],["News",`https://duckduckgo.com/?q=${en}&iar=news&ia=news`],["Maps",`https://duckduckgo.com/?q=${en}&iaxm=maps&ia=maps`]],
+  b:[["Images",`https://www.bing.com/images/search?q=${en}`],["Videos",`https://www.bing.com/videos/search?q=${en}`],["News",`https://www.bing.com/news/search?q=${en}`],["Maps",`https://www.bing.com/maps?q=${en}`]],
+  g:[["Images",`https://www.google.com/search?q=${en}&tbm=isch`],["Videos",`https://www.google.com/search?q=${en}&tbm=vid`],["News",`https://www.google.com/search?q=${en}&tbm=nws`],["Maps",`https://www.google.com/maps/search/${en}`]]}[e]||[];
+  return `<div class="ob-chips">${eb("d","DuckDuckGo")}${eb("b","Bing")}${eb("g","Google")}<span class="ob-sep"></span>${cat.map(c=>`<button class="ob-chip" data-l="${esc(c[1])}">${c[0]}</button>`).join("")}${extra}</div>`};
 
 function openWeb(){openWin("web","",960,650,(b,el)=>{
   typeInto(el.querySelector(".tb b"),"OPSEC",140);
@@ -424,38 +438,43 @@ function openWeb(){openWin("web","",960,650,(b,el)=>{
     q$("#obb").disabled=t.hi<=0;q$("#obf").disabled=t.hi>=t.hist.length-1;
     const pg=t.kind==="page",bk=pg&&OB.bm.some(x=>x[1]===t.url),st=q$("#obst");st.innerHTML=bk?OI.starOn:OI.star;st.style.visibility=pg?"visible":"hidden";
     const lk=q$("#obl"),ins=pg&&!/^https:/i.test(t.url);lk.innerHTML=ins?OI.warn:OI.lock;lk.classList.toggle("no",ins);lk.title=ins?"Not secure":"Private search and connections";
-    q$("#obsn").textContent=OB.ads+OB.params;
+    q$("#obsn").textContent=OB.ads+OB.params;inp.placeholder=`Search ${OENG[OB.eng].n} or enter address`;
     const sig=JSON.stringify([OB.bm,OB.bar]);if(sig!==bmSig){bmSig=sig;const bm=q$("#obbm");bm.hidden=!OB.bar;bm.innerHTML=OB.bm.map((x,i)=>`<button class="ob-bk" data-i="${i}" title="${esc(x[1])}">${obTile(x[0],x[1])}<span>${esc(x[0])}</span></button>`).join("")}
     }
   function pane(t){const p=t.el;p.className="ob-pane";p.innerHTML="";if(t.kind==="new")return newPage(t,p);if(t.kind==="page")return pageView(t,p);return searchView(t,p)}
   function newPage(t,p){
-    p.innerHTML=`<div class="ob-nt"><div class="ob-brand">${OLOGO}<span>OPSEC</span></div><div class="ob-sbox">${OI.search}<input placeholder="Search privately with DuckDuckGo" spellcheck="false"><button title="Search">${OI.arrow}</button></div>
+    p.innerHTML=`<div class="ob-nt"><div class="ob-brand">${OLOGO}<span>OPSEC</span></div><div class="ob-sbox">${OI.search}<input placeholder="Search the web privately" spellcheck="false"><button title="Search">${OI.arrow}</button></div>
+    <div class="ob-chips" style="margin-top:14px;justify-content:center">${["d","b","g"].map(k=>`<button class="ob-chip${OB.eng===k?" on":""}" data-e="${k}">${OENG[k].n}</button>`).join("")}</div>
     <div class="ob-fv">${OB.bm.slice(0,8).map(x=>`<button class="ob-ft" data-u="${esc(x[1])}">${obTile(x[0],x[1])}<span class="n">${esc(x[0])}</span></button>`).join("")}</div>
     <div class="ob-st"><div class="ob-sc"><b>${OB.ads}</b><small>ads removed</small></div><div class="ob-sc"><b>${OB.params}</b><small>tracking params stripped</small></div><div class="ob-sc"><b>${OB.searches}</b><small>private searches</small></div></div>
-    <div class="ob-ft2">Search by DuckDuckGo &middot; ad and tracker filtering happens on this device</div></div>`;
+    <div class="ob-ft2">Ad and tracker filtering happens on this device</div></div>`;
     const i=p.querySelector("input"),go=()=>{if(i.value.trim())nav(t,i.value)};i.onkeydown=e=>{if(e.key==="Enter")go()};p.querySelector(".ob-sbox button").onclick=go;
-    p.querySelectorAll(".ob-ft").forEach(x=>x.onclick=()=>nav(t,x.dataset.u));if(t.id===cur)setTimeout(()=>i.focus(),0)}
+    p.querySelectorAll(".ob-ft").forEach(x=>x.onclick=()=>nav(t,x.dataset.u));p.querySelectorAll("[data-e]").forEach(x=>x.onclick=()=>{OB.eng=x.dataset.e;obSave();newPage(t,p);chrome()});if(t.id===cur)setTimeout(()=>i.focus(),0)}
   function pageView(t,p){p.classList.add("pg");
+    if(!t.force&&OBLK.test(obHost(t.url))){p.classList.remove("pg");t.loading=false;p.innerHTML=`<div class="ob-err" style="padding-top:12vh">${obTile(t.title,t.url)}<h3>${esc(obHost(t.url))} doesn't allow being opened here</h3><p>This is a rule the site sets itself, so no browser running inside a web page can show it. It opens fine in a real tab.</p><button data-o>Open in a new tab</button><a href="#" data-force>Try loading it here anyway</a></div>`;
+      p.querySelector("[data-o]").onclick=()=>window.open(t.url,"_blank","noopener,noreferrer");p.querySelector("[data-force]").onclick=ev=>{ev.preventDefault();t.force=true;pane(t)};return}
     p.innerHTML=`<div class="ob-note"><span>Blank page? Some sites don't allow being shown inside other pages.</span><button class="ob-nb" data-o>Open in a new tab ${OI.ext}</button><button class="ob-nx" data-x title="Dismiss">${OI.x}</button></div><iframe sandbox="allow-scripts allow-forms allow-popups allow-same-origin allow-downloads" allow="fullscreen" ${OB.sh.ref?'referrerpolicy="no-referrer"':""}></iframe>`;
     const f=p.querySelector("iframe");p.querySelector("[data-o]").onclick=()=>window.open(t.url,"_blank","noopener,noreferrer");p.querySelector("[data-x]").onclick=()=>p.querySelector(".ob-note").remove();
     t.loading=true;bar.classList.remove("ld");void bar.offsetWidth;bar.classList.add("ld");f.onload=()=>{t.loading=false;if(t===cT())bar.classList.remove("ld");chrome()};f.src=t.url}
-  async function searchView(t,p){const q=t.q,tok=t.tok=(t.tok||0)+1;
-    p.innerHTML=`<div class="ob-rs">${obChips(q)}${'<div class="ob-sk"></div>'.repeat(5)}</div>`;wireChips(p);t.loading=true;chrome();
-    const body=html=>{if(t.tok!==tok||!p.isConnected)return false;t.loading=false;p.innerHTML=html;wireChips(p);return true};
-    try{let r=cache.get(q);if(!r){r=await obSearch(q);cache.set(q,r);OB.ads+=r.ads;OB.params+=r.pr;OB.searches++;obSave()}
+  async function searchView(t,p){const q=t.q,e=t.e||OB.eng,tok=t.tok=(t.tok||0)+1;
+    if(e==="g"){p.innerHTML=`<div class="ob-rs">${obChips(q,e)}<div class="ob-err"><h3>Google opens in its own tab</h3><p>Google doesn't allow its results to be shown inside other pages, so it can't load here.</p><a href="${esc(OENG.g.open(q))}" target="_blank" rel="noopener noreferrer" style="background:#de5833">Open Google results</a></div></div>`;wireChips(p,t);t.loading=false;chrome();return}
+    p.innerHTML=`<div class="ob-rs">${obChips(q,e)}${'<div class="ob-sk"></div>'.repeat(5)}</div>`;wireChips(p,t);t.loading=true;chrome();
+    const body=html=>{if(t.tok!==tok||!p.isConnected)return false;t.loading=false;p.innerHTML=html;wireChips(p,t);return true};
+    try{const key=obKey(e,q);let r=cache.get(key)||obSess(key),fresh=false;if(!r){r=await obSearch(q,e);fresh=true;obSessSet(key,r)}cache.set(key,r);if(fresh){OB.ads+=r.ads;OB.params+=r.pr;OB.searches++;obSave()}
       const rm=r.ads?`<span class="ob-rm">${OI.shield}${r.ads} ad${r.ads>1?"s":""} removed</span>`:"";
       const list=r.items.length?r.items.map((x,i)=>`<div class="ob-r"><div class="ob-rh">${obTile("",x.u)}<span>${esc(obHost(x.u))}</span><button class="ob-ext" data-o="${i}" title="Open in a new browser tab">${OI.ext}</button></div><a class="t" href="${esc(x.u)}" data-i="${i}">${esc(x.t)}</a><p>${esc(x.s)}</p></div>`).join(""):`<div class="ob-err"><h3>No results</h3><p>Nothing came back for "${esc(q)}".</p></div>`;
-      if(!body(`<div class="ob-rs">${obChips(q,rm)}${list}<div class="ob-more">Want more? <a href="${esc("https://duckduckgo.com/?q="+encodeURIComponent(q))}" target="_blank" rel="noopener noreferrer">See all results on DuckDuckGo</a></div></div>`))return;
-      p.querySelectorAll("a.t").forEach(a=>a.onclick=e=>{e.preventDefault();const u=r.items[+a.dataset.i].u;if(OB.ext||e.ctrlKey||e.metaKey)window.open(u,"_blank","noopener,noreferrer");else nav(t,u)});
+      if(!body(`<div class="ob-rs">${obChips(q,e,rm)}${list}<div class="ob-more">Want more? <a href="${esc(e==="b"?OENG.b.u(q).replace("&setlang=en-US&cc=US",""):"https://duckduckgo.com/?q="+encodeURIComponent(q))}" target="_blank" rel="noopener noreferrer">See all results on ${OENG[e].n}</a></div></div>`))return;
+      p.querySelectorAll("a.t").forEach(a=>a.onclick=ev=>{ev.preventDefault();const u=r.items[+a.dataset.i].u;if(OB.ext||ev.ctrlKey||ev.metaKey)window.open(u,"_blank","noopener,noreferrer");else nav(t,u)});
       p.querySelectorAll(".ob-ext").forEach(x=>x.onclick=()=>window.open(r.items[+x.dataset.o].u,"_blank","noopener,noreferrer"))}
-    catch(_){body(`<div class="ob-rs">${obChips(q)}<div class="ob-err"><h3>Couldn't load results</h3><p>The search proxy didn't answer. This usually clears up in a few seconds.</p><button data-retry>Try again</button><a href="${esc("https://duckduckgo.com/?q="+encodeURIComponent(q))}" target="_blank" rel="noopener noreferrer">Open on DuckDuckGo</a></div></div>`)&&(p.querySelector("[data-retry]").onclick=()=>pane(t))}
+    catch(_){const alt=e==="b"?OENG.b.u(q):"https://duckduckgo.com/?q="+encodeURIComponent(q);body(`<div class="ob-rs">${obChips(q,e)}<div class="ob-err"><h3>Couldn't load ${OENG[e].n} results</h3><p>The search proxy didn't answer. This usually clears up in a few seconds, or try another engine above.</p><button data-retry>Try again</button><a href="${esc(alt)}" target="_blank" rel="noopener noreferrer">Open on ${OENG[e].n}</a></div></div>`)&&(p.querySelector("[data-retry]").onclick=()=>{obSessDel(obKey(e,q));cache.delete(obKey(e,q));pane(t)})}
     chrome()}
-  function wireChips(p){p.querySelectorAll("[data-l]").forEach(x=>x.onclick=()=>window.open(x.dataset.l,"_blank","noopener,noreferrer"))}
+  function wireChips(p,t){p.querySelectorAll("[data-l]").forEach(x=>x.onclick=()=>window.open(x.dataset.l,"_blank","noopener,noreferrer"));p.querySelectorAll("[data-e]").forEach(x=>x.onclick=()=>engineGo(t,x.dataset.e))}
+  function engineGo(t,e){OB.eng=e;obSave();if(t.kind!=="search"){if(t.kind==="new")pane(t);return}if(e==="g"){const w=window.open(OENG.g.open(t.q),"_blank");if(w)w.opener=null}commit(t,{k:"search",q:t.q,e})}
 
   function commit(t,e,push=true){if(push){t.hist=t.hist.slice(0,t.hi+1);t.hist.push(e);t.hi=t.hist.length-1;const s=e.q||e.url;if(s&&!sess.includes(s))sess.unshift(s)}apply(t,e)}
-  function apply(t,e){t.kind=e.k;t.q=e.q||"";t.url=e.url||"";t.title=e.k==="search"?e.q:e.k==="page"?obHost(e.url):"New Tab";t.loading=false;bar.classList.remove("ld");pane(t);chrome()}
+  function apply(t,e){t.kind=e.k;t.q=e.q||"";t.url=e.url||"";t.e=e.e||OB.eng;t.force=false;t.title=e.k==="search"?e.q:e.k==="page"?obHost(e.url):"New Tab";t.loading=false;bar.classList.remove("ld");pane(t);chrome()}
   function nav(t,v){const r=obResolve(v);
-    if(r.q){if(obBang(r.q)){window.open("https://duckduckgo.com/?q="+encodeURIComponent(r.q),"_blank","noopener,noreferrer");return}commit(t,{k:"search",q:r.q})}
+    if(r.q){if(obBang(r.q)){window.open("https://duckduckgo.com/?q="+encodeURIComponent(r.q),"_blank","noopener,noreferrer");return}if(OB.eng==="g"){const w=window.open(OENG.g.open(r.q),"_blank");if(w){w.opener=null;if(!sess.includes(r.q))sess.unshift(r.q);return}}commit(t,{k:"search",q:r.q,e:OB.eng})}
     else{let u=r.url;if(OB.sh.params){const[c,n]=cleanUrl(u);if(n){OB.params+=n;obSave()}u=c}commit(t,{k:"page",url:u})}}
   const go=d=>{const t=cT(),i=t.hi+d;if(i<0||i>=t.hist.length)return;t.hi=i;apply(t,t.hist[i])};
   function newTab(url){const t={id:++uid,kind:"new",q:"",url:"",title:"New Tab",hist:[{k:"new"}],hi:0,loading:false,el:document.createElement("div")};tabs.push(t);view.appendChild(t.el);switchTab(t.id);if(url)nav(t,url)}
@@ -479,7 +498,7 @@ function openWeb(){openWin("web","",960,650,(b,el)=>{
 
   /* toolbar */
   q$("#obb").onclick=()=>go(-1);q$("#obf").onclick=()=>go(1);
-  q$("#obr").onclick=()=>{const t=cT(),e=t.hist[t.hi];if(e.k==="search")cache.delete(e.q);apply(t,e)};
+  q$("#obr").onclick=()=>{const t=cT(),e=t.hist[t.hi];if(e.k==="search"){const k=obKey(e.e||OB.eng,e.q);cache.delete(k);obSessDel(k)}apply(t,e)};
   q$("#obh").onclick=()=>commit(cT(),{k:"new"});q$("#obnt").onclick=()=>newTab();
   q$("#obst").onclick=()=>{const t=cT();if(t.kind!=="page")return;const i=OB.bm.findIndex(x=>x[1]===t.url);if(i>=0)OB.bm.splice(i,1);else OB.bm.push([obHost(t.url),t.url]);obSave();chrome()};
   tabsEl.onclick=e=>{const x=e.target.closest("[data-x]");if(x)return closeTab(+x.dataset.x);const t=e.target.closest("[data-id]");if(t)switchTab(+t.dataset.id)};
