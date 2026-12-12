@@ -200,7 +200,8 @@ canvas:T("gR",`<g fill="#fff"><circle cx="24" cy="11" r="3.200"/><circle cx="24"
 ratdos:T("gK",`<g transform="translate(6 7) scale(.3)" fill="none" stroke="#ff4b4b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="36" r="17"/><circle cx="90" cy="36" r="17"/><path d="M28 62C28 44 42 34 60 34s32 10 32 28c0 16-10 28-24 34l-8 5-8-5C38 90 28 78 28 62z"/><path d="M66 50l-12 18h14l-10 18" stroke="#39ff7a"/></g>`),
 yt:T("gY",`<circle cx="24" cy="24" r="14" fill="none" stroke="#fff" stroke-width="2.600" opacity=".55"/><path fill="#fff" d="M20 16.500l13 7.500-13 7.500z"/>`)};
 IC.start=T("gW",`<g style="fill:var(--acc)"><rect x="11" y="11" width="12" height="12" rx="2.500"/><rect x="25" y="11" width="12" height="12" rx="2.500"/><rect x="11" y="25" width="12" height="12" rx="2.500"/><rect x="25" y="25" width="12" height="12" rx="2.500" style="fill:var(--acc2)"/></g>`);
-const APPS=[["ai","&#129302;","Assistant",openAI],["web","&#128374;&#65039;","OPSEC",openWeb],["games","&#127918;","Games",openGames],["scrape","&#11015;","Page Saver",openScraper],["yt","&#9654;&#65039;","YouTube",openYT],["canvas","","Canvas",openCanvas],["ratdos","","RATDoS",openRat]];
+IC.proxy=IC.web;
+const APPS=[["ai","&#129302;","Assistant",openAI],["web","&#128374;&#65039;","OPSEC",()=>{openWeb();addSwitch("web","Proxy",openProxyWeb)}],["proxy","&#128737;&#65039;","OPSEC Proxy",()=>{openProxyWeb();addSwitch("proxy","Original",()=>{openWeb();addSwitch("web","Proxy",openProxyWeb)})}],["games","&#127918;","Games",openGames],["scrape","&#11015;","Page Saver",openScraper],["yt","&#9654;&#65039;","YouTube",openYT],["canvas","","Canvas",openCanvas],["ratdos","","RATDoS",openRat]];
 function dock(){const a=Object.entries(wins).find(([k,w])=>w.el.dataset.f==="1"&&!w.el.classList.contains("min"));activeId=a?a[0]:null;$("#mbapp").textContent=a?((APPS.find(x=>x[0]===a[0])||[])[2]||"Game"):"Desktop";$("#tbtn").innerHTML=APPS.map(([id,ic,n])=>`<button class="ti ${wins[id]?"on":""}" data-i="${id}" title="${n}">${IC[id]}</button>`).join("");
   $("#tbtn").querySelectorAll("button").forEach(b=>b.onclick=()=>{const w=wins[b.dataset.i];if(w&&!w.el.classList.contains("min")&&w.el.dataset.f==="1"){w.el.classList.add("min");dock()}else APPS.find(a=>a[0]===b.dataset.i)[3]()})}
 $("#icons").innerHTML=APPS.map(([id,ic,n])=>`<div class="ic" data-i="${id}"><i>${IC[id]}</i>${n}</div>`).join("");
@@ -320,6 +321,23 @@ async function ask(key,model,H){
 /* ---- browser ---- */
 let proxy=LS.get("proxy","https://api.allorigins.win/raw?url=");
 function typeInto(el,t,ms,done){let i=0;el.textContent="";const k=setInterval(()=>{if(!el.isConnected)return clearInterval(k);el.textContent=t.slice(0,++i);if(i>=t.length){clearInterval(k);done&&done()}},ms)}
+function openWeb(){openWin("web","",780,580,(b,el)=>{
+  typeInto(el.querySelector(".tb b"),"OPSEC",140);
+  b.innerHTML=`<div class="bar op"><button id="wh" title="Home">&#8962;</button><span id="ws" class="sec">search</span><input id="wq" placeholder="Search DuckDuckGo or enter a web address"><button class="go" id="wg">Search</button><button id="wx" title="Open in new tab">&#8599;</button></div><div id="wr" style="flex:1;overflow:auto;display:flex;flex-direction:column"></div>`;
+  let last="";
+  const home=()=>{$("#ws").textContent="search";$("#ws").className="sec";$("#wr").innerHTML=`<div class="start"><h1><span id="wt"></span><i class="cur"></i></h1><p id="wp"></p><p class="note">Some sites refuse to load inside other pages. Use &#8599; to open those in a new tab.</p></div>`;typeInto($("#wt"),"OPSEC",160,()=>typeInto($("#wp"),"search the web without leaving your desktop",28))};
+  const show=u=>{last=u;const ok=/^https:/i.test(u);$("#ws").textContent=ok?"https":"http";$("#ws").className="sec"+(ok?"":" no");$("#wr").innerHTML=`<iframe style="height:100%" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-popups allow-same-origin" src="${esc(u)}"></iframe>`};
+  const go=async()=>{const v=$("#wq").value.trim();if(!v)return;if(/^(https?:\/\/|[\w-]+\.[a-z]{2,}(\/|$))/i.test(v)){show(/^https?:/i.test(v)?v:"https://"+v);return}
+    $("#wr").innerHTML="<p class='note'>Searching...</p>";$("#ws").textContent="search";$("#ws").className="sec";
+    try{const t=await(await fetch(proxy+encodeURIComponent("https://html.duckduckgo.com/html/?q="+encodeURIComponent(v)))).text(),d=new DOMParser().parseFromString(t,"text/html");
+      const rs=[...d.querySelectorAll(".result")].map(r=>{const a=r.querySelector(".result__a");if(!a)return"";let u=a.getAttribute("href")||"";const m=u.match(/uddg=([^&]+)/);u=m?decodeURIComponent(m[1]):u;if(!/^https?:/.test(u))return"";return`<div class="res"><a href="#" data-u="${esc(u)}">${esc(a.textContent)}</a><small>${esc(u)}</small><p>${esc(r.querySelector(".result__snippet")?.textContent||"")}</p></div>`}).join("");
+      $("#wr").innerHTML=rs||"<p class='note'>No results came back. The search proxy may be busy; try again.</p>";
+      $("#wr").querySelectorAll("a[data-u]").forEach(a=>a.onclick=e=>{e.preventDefault();$("#wq").value=a.dataset.u;show(a.dataset.u)})}
+    catch(_){$("#wr").innerHTML="<p class='note'>Search failed. Check your connection, or set a different proxy in Page Saver.</p>"}};
+  $("#wg").onclick=go;$("#wh").onclick=()=>{$("#wq").value="";home()};$("#wq").onkeydown=e=>{if(e.key==="Enter")go()};$("#wx").onclick=()=>window.open(last||"https://duckduckgo.com","_blank","noopener");
+  home();$("#wq").focus();
+})}
+
 /* ---- games (stored in IndexedDB) ---- */
 const DB=new Promise(r=>{const q=indexedDB.open("ratos",1);q.onupgradeneeded=()=>q.result.createObjectStore("g",{keyPath:"name"});q.onsuccess=()=>r(q.result)});
 const dbx=async(m,...a)=>{const d=await DB;return new Promise(r=>{const q=d.transaction("g",m==="getAll"?"readonly":"readwrite").objectStore("g")[m](...a);q.onsuccess=()=>r(q.result)})};
