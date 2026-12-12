@@ -19,9 +19,9 @@ async function grab(u) {
 http.createServer(async (req, res) => {
   if (proxy.handle(req, res)) return;
   const url = new URL(req.url, "http://x");
-  if (url.pathname === "/browser.js") {
-    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" });
-    return fs.createReadStream(path.join(__dirname, "browser.js")).pipe(res);
+  if (url.pathname === "/browser.js" || url.pathname === "/music.js" || url.pathname === "/music.json") {
+    res.writeHead(200, { "content-type": url.pathname.endsWith(".json") ? "application/json; charset=utf-8" : "text/javascript; charset=utf-8", "cache-control": "no-cache" });
+    return fs.createReadStream(path.join(__dirname, url.pathname.slice(1))).pipe(res);
   }
   if (url.pathname === "/p") {
     try {
