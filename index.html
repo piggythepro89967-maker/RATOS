@@ -66,8 +66,8 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 .comp{margin:0 14px 14px;background:#30302e;border:1px solid #4a4a46;border-radius:20px;padding:10px 12px;flex:none}.comp textarea{width:100%;border:0;background:none;resize:none;outline:0;font:16px Georgia,serif;color:#ece9e1;max-height:140px}.crow{display:flex;align-items:center;gap:8px;margin-top:6px}
 .shbtn{display:flex;align-items:center;gap:6px;background:#3a3935;border-radius:18px}.shbtn.on{background:#d97757;color:#fff}.cl .go,#qgo{background:#d97757;color:#fff;border-radius:50%;width:34px;height:34px;padding:0;margin-left:auto}
 
-.cl.tab{background:#060b17}.cl:not(.tab)>#shp{display:none}.cl.tab>:not(#shp){display:none}
-#shp{flex:1;height:100%;display:flex;flex-direction:column;min-height:0;position:relative;color:#e8eaf0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#shp{width:100%;height:100%;display:flex;flex-direction:column;min-height:0;position:relative;background:#060b17;box-sizing:border-box;color:#e8eaf0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#shp.float{position:fixed;right:16px;bottom:16px;width:380px;height:540px;z-index:2000;border-radius:18px;border:1px solid #1f2a44;overflow:hidden;box-shadow:0 24px 70px #000c}
 #shx{position:absolute;top:10px;right:12px;background:#ffffff12;color:#9aa1b2;border-radius:14px;padding:4px 12px;font-size:12px;z-index:1}#shx:hover{background:#ffffff1f;color:#e8eaf0}
 #shm{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:44px 28px 16px}
 #shm .shi{width:76px;height:76px;border-radius:22px;background:#2c1620;display:grid;place-items:center;color:#f0707a;margin-bottom:22px}
@@ -240,11 +240,30 @@ const md=t=>esc(t).replace(/```(?:\w+)?\n?([\s\S]*?)```/g,"<pre>$1</pre>").repla
 const SHI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
 const SCN=n=>`<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h8M7 12h10M7 16h6"/></svg>`;
 const SHDEF=()=>`<div class="shi">${SCN(34)}</div><h3>Ask about the shared tab</h3><p>Every question takes a new screenshot and starts fresh, earlier answers are not remembered.</p>`;
-function shReset(){const m=document.querySelector("#shm");if(m){m.classList.remove("has");m.innerHTML=SHDEF()}}
-function shareUI(){const sp=document.querySelector("#shp");if(sp)sp.parentElement.classList.toggle("tab",!!stream);document.querySelectorAll(".shbtn").forEach(b=>{b.classList.toggle("on",!!stream);b.innerHTML=SHI+`<span>${stream?"Sharing screen":"Share screen"}</span>`;b.title=stream?"Stop sharing":"Share your screen with the assistant"});const t=$("#ast");if(t)t.textContent=stream?"Your screen is attached to each message":""}
-function stopShare(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;shReset();shareUI()}
-async function toggleShare(){if(stream)return stopShare();try{stream=await navigator.mediaDevices.getDisplayMedia({video:true});stream.getVideoTracks()[0].onended=stopShare;shReset();shareUI()}catch(_){const t=$("#ast");if(t)t.textContent="Screen sharing was cancelled or isn't allowed here"}}
-async function frame(){if(!stream)return null;const v=document.createElement("video");v.srcObject=stream;v.muted=true;await v.play();await new Promise(r=>setTimeout(r,200));const c=document.createElement("canvas"),k=Math.min(1,1600/v.videoWidth);c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.8)}
+function shareUI(){document.querySelectorAll(".shbtn").forEach(b=>{b.classList.toggle("on",!!stream);b.innerHTML=SHI+`<span>${stream?"Sharing screen":"Share screen"}</span>`;b.title=stream?"Stop sharing":"Share your screen with the assistant"});const t=$("#ast");if(t)t.textContent=stream?"Your screen is attached to each message":""}
+let shw=null,shpip=null;
+function shReset(){const m=shw&&shw.querySelector("#shm");if(m){m.classList.remove("has");m.innerHTML=SHDEF()}}
+function buildShare(doc){const d=doc.createElement("div");d.id="shp";
+  d.innerHTML=`<button id="shx" title="Stop sharing">Stop sharing</button><div id="shm">${SHDEF()}</div><div class="shb"><button id="shs">${SCN(22)}<span>Solve this page</span></button><input id="shi" placeholder="Ask about this tab..." autocomplete="off"></div>`;
+  const m=d.querySelector("#shm"),btn=d.querySelector("#shs"),inp=d.querySelector("#shi");
+  const ask=async q=>{if(!stream||btn.disabled)return;m.classList.remove("has");m.innerHTML=`<div class="spin">${SPARK(34,"#f0707a")}</div><p style="margin-top:14px">Looking at the tab...</p>`;btn.disabled=true;
+    try{const img=await frame();const r=await chat(q,img,true);m.classList.add("has");m.innerHTML=`<div class="ans">${md(r)}</div>`}catch(e){m.classList.add("has");m.innerHTML=`<div class="ans err">Error: ${esc(e.message)}</div>`}btn.disabled=false};
+  btn.onclick=()=>ask("Solve this page. Work out what is being asked or shown and give the answer with a short explanation.");
+  inp.onkeydown=e=>{const q=inp.value.trim();if(e.key==="Enter"&&q){inp.value="";ask(q)}};d.querySelector("#shx").onclick=stopShare;return d}
+function closeSharePanel(){const w=shpip;shpip=null;if(shw){shw.remove();shw=null}if(w)try{w.close()}catch(_){}}
+async function openSharePanel(pipP){closeSharePanel();const w=pipP?await pipP:null;
+  if(w){shpip=w;[...document.querySelectorAll("style")].forEach(x=>w.document.head.appendChild(x.cloneNode(true)));w.document.body.style.cssText="margin:0;height:100vh;background:#060b17;overflow:hidden";shw=buildShare(w.document);w.document.body.appendChild(shw);w.addEventListener("pagehide",stopShare);setTimeout(()=>shw&&shw.querySelector("#shi").focus(),100)}
+  else{shw=buildShare(document);shw.classList.add("float");document.body.appendChild(shw)}}
+function stopShare(){const was=!!stream;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;closeSharePanel();shareUI();if(was)openAI()}
+async function toggleShare(){if(stream)return stopShare();
+  /* the floating window must be requested right in the click, before the share picker eats the user gesture */
+  let pipP=null;if(window.documentPictureInPicture)try{pipP=documentPictureInPicture.requestWindow({width:380,height:560}).catch(()=>null)}catch(_){}
+  try{stream=await navigator.mediaDevices.getDisplayMedia({video:true});stream.getVideoTracks()[0].onended=stopShare;await openSharePanel(pipP);shareUI()}
+  catch(_){if(pipP)pipP.then(w=>w&&w.close());stream=null;const t=$("#ast");if(t)t.textContent="Screen sharing was cancelled or isn't allowed here"}}
+async function frame(){if(!stream)return null;let src,w,h;
+  try{if(window.ImageCapture){src=await new ImageCapture(stream.getVideoTracks()[0]).grabFrame();w=src.width;h=src.height}}catch(_){src=null}
+  if(!src){const v=document.createElement("video");v.srcObject=stream;v.muted=true;await v.play();await new Promise(r=>setTimeout(r,200));src=v;w=v.videoWidth;h=v.videoHeight}
+  const k=Math.min(1,1600/w),c=document.createElement("canvas");c.width=w*k;c.height=h*k;c.getContext("2d").drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.8)}
 async function chat(text,img,fresh){const p=aiCfg.p,key=aiCfg.keys[p],model=aiCfg.models[p]||PROV[p].model;
   if(!key&&p!=="custom")throw new Error("Add your API key first: open the Assistant app and tap the gear.");if(!model)throw new Error("Enter a model name in the Assistant settings.");
   const msg={role:"user",text:text||"Help me with what's on my screen.",img};
@@ -266,17 +285,12 @@ function openAI(){openWin("ai","Assistant",560,640,b=>{
   b.innerHTML=`<div class="clh">${SPARK(22,"#d97757")}<b>Assistant</b><button id="cg" title="Settings">&#9881;</button></div>
   <div id="cset" hidden><select id="ap">${Object.entries(PROV).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("")}</select><input id="am" placeholder="Model"><input id="ak" type="password" placeholder="API key"><input id="ab" placeholder="Base URL"></div>
   <div class="chat" id="ac"><div class="empty">${SPARK(54,"#d97757")}<h2>How can I help you today?</h2></div></div>
-  <div class="comp"><textarea id="ai" rows="1" placeholder="How can I help you today?"></textarea><div class="crow"><button class="shbtn" id="ash"></button><span class="note" id="ast"></span><button id="acl">New chat</button><button class="go" id="as" title="Send">&#8593;</button></div></div>
-  <div id="shp"><button id="shx" title="Stop sharing">Stop sharing</button><div id="shm">${SHDEF()}</div><div class="shb"><button id="shs">${SCN(22)}<span>Solve this page</span></button><input id="shi" placeholder="Ask about this tab..." autocomplete="off"></div></div>`;
+  <div class="comp"><textarea id="ai" rows="1" placeholder="How can I help you today?"></textarea><div class="crow"><button class="shbtn" id="ash"></button><span class="note" id="ast"></span><button id="acl">New chat</button><button class="go" id="as" title="Send">&#8593;</button></div></div>`;
   const fill=()=>{$("#ap").value=sel();$("#am").value=aiCfg.models[sel()]||P().model;$("#ak").value=aiCfg.keys[sel()]||"";$("#ab").hidden=sel()!=="custom"&&sel()!=="openai";$("#ab").value=aiCfg.bases[sel()]||P().base||""};
   fill();shareUI();$("#cg").onclick=()=>$("#cset").hidden=!$("#cset").hidden;$("#ap").onchange=e=>{aiCfg.p=e.target.value;save();fill()};
   $("#am").oninput=e=>{aiCfg.models[sel()]=e.target.value;save()};$("#ak").oninput=e=>{aiCfg.keys[sel()]=e.target.value.trim();save()};$("#ab").oninput=e=>{aiCfg.bases[sel()]=e.target.value.trim();save()};
   $("#ash").onclick=toggleShare;$("#acl").onclick=()=>{aiHist=[];$("#ac").innerHTML=`<div class="empty">${SPARK(54,"#d97757")}<h2>How can I help you today?</h2></div>`};
   aiHist.forEach(m=>addM(m.role,m.text));
-  const shAsk=async q=>{if(!stream)return;const m=$("#shm"),btn=$("#shs");m.classList.remove("has");m.innerHTML=`<div class="spin">${SPARK(34,"#f0707a")}</div><p style="margin-top:14px">Looking at the tab...</p>`;btn.disabled=true;
-    try{const img=await frame();const r=await chat(q,img,true);m.classList.add("has");m.innerHTML=`<div class="ans">${md(r)}</div>`}catch(e){m.classList.add("has");m.innerHTML=`<div class="ans err">Error: ${esc(e.message)}</div>`}btn.disabled=false};
-  $("#shs").onclick=()=>shAsk("Solve this page. Work out what is being asked or shown and give the answer with a short explanation.");
-  $("#shi").onkeydown=e=>{const q=e.target.value.trim();if(e.key==="Enter"&&q){e.target.value="";shAsk(q)}};$("#shx").onclick=stopShare;
   const send=async()=>{const t=$("#ai").value.trim();if(!t&&!stream)return;$("#ai").value="";$("#ai").style.height="";const img=await frame();addM("user",t||"(screen)",img);const o=addM("assistant","\u2026");o.classList.add("th");const d=o.querySelector("div");
     try{d.innerHTML=md(await chat(t,img))}catch(e){d.textContent="Error: "+e.message}o.classList.remove("th");$("#ac").scrollTop=1e9};
   $("#as").onclick=send;$("#ai").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}};$("#ai").oninput=e=>{e.target.style.height="auto";e.target.style.height=e.target.scrollHeight+"px"};
