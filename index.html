@@ -130,6 +130,7 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 <div id="spot" hidden><div class="sp"><input id="spi" placeholder="Spotlight Search" autocomplete="off"><div id="spr"></div></div></div>
 <div id="task"><button class="ti" id="sbtn" title="Start"></button><i class="dsep"></i><span id="tbtn"></span></div>
 <script src="/browser.js"></script>
+<script src="/music.js"></script>
 <script>
 /* ======== PUT YOUR YOUTUBE PLAYER HTML HERE (optional) ========
    Paste your full player page between the backticks. It loads automatically when the YouTube app opens.
@@ -200,8 +201,8 @@ canvas:T("gR",`<g fill="#fff"><circle cx="24" cy="11" r="3.200"/><circle cx="24"
 ratdos:T("gK",`<g transform="translate(6 7) scale(.3)" fill="none" stroke="#ff4b4b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="36" r="17"/><circle cx="90" cy="36" r="17"/><path d="M28 62C28 44 42 34 60 34s32 10 32 28c0 16-10 28-24 34l-8 5-8-5C38 90 28 78 28 62z"/><path d="M66 50l-12 18h14l-10 18" stroke="#39ff7a"/></g>`),
 yt:T("gY",`<circle cx="24" cy="24" r="14" fill="none" stroke="#fff" stroke-width="2.600" opacity=".55"/><path fill="#fff" d="M20 16.500l13 7.500-13 7.500z"/>`)};
 IC.start=T("gW",`<g style="fill:var(--acc)"><rect x="11" y="11" width="12" height="12" rx="2.500"/><rect x="25" y="11" width="12" height="12" rx="2.500"/><rect x="11" y="25" width="12" height="12" rx="2.500"/><rect x="25" y="25" width="12" height="12" rx="2.500" style="fill:var(--acc2)"/></g>`);
-IC.proxy=IC.web;
-const APPS=[["ai","&#129302;","Assistant",openAI],["web","&#128374;&#65039;","OPSEC",()=>{openWeb();addSwitch("web","Proxy",openProxyWeb)}],["proxy","&#128737;&#65039;","OPSEC Proxy",()=>{openProxyWeb();addSwitch("proxy","Original",()=>{openWeb();addSwitch("web","Proxy",openProxyWeb)})}],["games","&#127918;","Games",openGames],["scrape","&#11015;","Page Saver",openScraper],["yt","&#9654;&#65039;","YouTube",openYT],["canvas","","Canvas",openCanvas],["ratdos","","RATDoS",openRat]];
+IC.proxy=IC.web;IC.music=T("gC",`<path d="M19 34V14l18-4v20" fill="none" stroke="#fff" stroke-width="3.2"/><circle cx="14" cy="34" r="5" fill="#fff"/><circle cx="32" cy="30" r="5" fill="#fff"/>`);
+const APPS=[["music","&#127925;","RatMusic",openRatMusic],["ai","&#129302;","Assistant",openAI],["web","&#128374;&#65039;","OPSEC",()=>{openWeb();addSwitch("web","Proxy",openProxyWeb)}],["proxy","&#128737;&#65039;","OPSEC Proxy",()=>{openProxyWeb();addSwitch("proxy","Original",()=>{openWeb();addSwitch("web","Proxy",openProxyWeb)})}],["games","&#127918;","Games",openGames],["scrape","&#11015;","Page Saver",openScraper],["yt","&#9654;&#65039;","YouTube",openYT],["canvas","","Canvas",openCanvas],["ratdos","","RATDoS",openRat]];
 function dock(){const a=Object.entries(wins).find(([k,w])=>w.el.dataset.f==="1"&&!w.el.classList.contains("min"));activeId=a?a[0]:null;$("#mbapp").textContent=a?((APPS.find(x=>x[0]===a[0])||[])[2]||"Game"):"Desktop";$("#tbtn").innerHTML=APPS.map(([id,ic,n])=>`<button class="ti ${wins[id]?"on":""}" data-i="${id}" title="${n}">${IC[id]}</button>`).join("");
   $("#tbtn").querySelectorAll("button").forEach(b=>b.onclick=()=>{const w=wins[b.dataset.i];if(w&&!w.el.classList.contains("min")&&w.el.dataset.f==="1"){w.el.classList.add("min");dock()}else APPS.find(a=>a[0]===b.dataset.i)[3]()})}
 $("#icons").innerHTML=APPS.map(([id,ic,n])=>`<div class="ic" data-i="${id}"><i>${IC[id]}</i>${n}</div>`).join("");
