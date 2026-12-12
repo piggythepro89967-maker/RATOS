@@ -85,7 +85,8 @@ function html(src, page, token, cookie) {
     if (!script) tags = css(tags, base, token);
     return tags + part.slice(end);
   }).join("");
-  const boot = `<script>(${shim})(${js(token)},${js(page.href)},${js(cookie)})</script>`;
+  const based = /<base\b/i.test(parts) ? "" : `<base href="${attr(wrap(page.href, page, token))}">`;
+  const boot = based + `<script>(${shim})(${js(token)},${js(page.href)},${js(cookie)})</script>`;
   return /<head\b[^>]*>/i.test(parts) ? parts.replace(/<head\b[^>]*>/i, m => m + boot) : boot + parts;
 }
 
@@ -93,7 +94,13 @@ function html(src, page, token, cookie) {
 function shim(token, real, cookie) {
   const root = location.origin + "/x/" + token + "/";
   const send = m => parent.postMessage({ ratos: 1, ...m }, "*");
-  const toReal = v => { const u = new URL(v, document.baseURI); if (u.href.startsWith(root)) { const m = u.href.slice(root.length).match(/^(https?)\/(.*)$/); if (m) return m[1] + "://" + m[2]; } if (u.origin === location.origin) return new URL(u.pathname + u.search + u.hash, real).href; return u.href; };
+  const mark = "__rx=" + token + "~" + real.split(":")[0] + "~" + new URL(real).host;
+  const clean = v => { const u = new URL(v); return u.pathname + u.search + (u.search ? "&" : "?") + mark + u.hash; };
+  const bare = s => s.replace(/([?&])__rx=[^&#]*&?/, "$1").replace(/[?&](?=#|$)/, "");
+  try { history.replaceState(history.state, "", clean(real)); } catch {}
+  Object.defineProperty(navigator, "serviceWorker", { value: undefined, configurable: true });
+  for (const k of ["indexedDB", "caches"]) Object.defineProperty(window, k, { value: undefined, configurable: true });
+  const toReal = v => { const u = new URL(bare(String(v)), document.baseURI); if (u.href.startsWith(root)) { const m = u.href.slice(root.length).match(/^(https?)\/(.*)$/); if (m) return m[1] + "://" + m[2]; } if (u.origin === location.origin) return new URL(u.pathname + u.search + u.hash, real).href; return u.href; };
   const wrap = v => { try { const u = new URL(toReal(v)); return /^https?:$/.test(u.protocol) ? root + u.protocol.slice(0, -1) + "/" + u.host + u.pathname + u.search + u.hash : v; } catch { return v; } };
   // opaque origins have no storage or cookies, so give scripts in-memory stand-ins
   const store = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
@@ -111,11 +118,12 @@ function shim(token, real, cookie) {
     Object.defineProperty(C.prototype, p, { ...d, set(v) { d.set.call(this, /^(https?:)?\//.test(v) ? wrap(String(v)) : v); } });
   }
   const moved = () => send({ type: "page", url: toReal(location.href), title: document.title });
-  for (const k of ["pushState", "replaceState"]) { const o = history[k].bind(history); history[k] = (s, t, u) => { if (u != null) real = toReal(u); try { o(s, t, u == null ? u : wrap(u)); } catch {} send({ type: "page", url: real, title: document.title }); }; }
+  for (const k of ["pushState", "replaceState"]) { const o = history[k].bind(history); history[k] = (s, t, u) => { if (u != null) real = toReal(u); try { o(s, t, u == null ? u : clean(real)); } catch {} send({ type: "page", url: real, title: document.title }); }; }
   window.open = u => { if (u) send({ type: "open", url: toReal(u), tab: true }); return null; };
   addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("a[href]"); if (!a || e.defaultPrevented) return;
-    const h = a.getAttribute("href"); if (/^(#|javascript:|mailto:|tel:)/i.test(h)) return;
+    const h = a.getAttribute("href"); if (h[0] === "#") { e.preventDefault(); location.hash = h; return; }
+    if (/^(javascript:|mailto:|tel:)/i.test(h)) return;
     e.preventDefault(); send({ type: "open", url: toReal(a.href), tab: e.ctrlKey || e.metaKey || a.target === "_blank" });
   });
   addEventListener("submit", e => {
@@ -127,7 +135,7 @@ function shim(token, real, cookie) {
   addEventListener("DOMContentLoaded", moved); addEventListener("load", moved); addEventListener("hashchange", moved);
 }
 
-const SANDBOX = "sandbox allow-scripts allow-forms allow-modals";
+const SANDBOX = "sandbox allow-scripts allow-forms allow-modals allow-pointer-lock";
 function reply(req, res, status, type, body, extra = {}) {
   const h = { "content-type": type, "access-control-allow-origin": "*", "content-security-policy": SANDBOX, "referrer-policy": "unsafe-url", "x-content-type-options": "nosniff", "cache-control": "no-store", ...extra };
   if (body.length > 1000 && /text|javascript|json|xml|svg/.test(type) && /gzip/.test(req.headers["accept-encoding"] || "")) { body = zlib.gzipSync(body); h["content-encoding"] = "gzip"; }
@@ -142,13 +150,14 @@ async function proxy(req, res, token, target) {
   if (!info) return notice(req, res, target.href, "This tab's session expired. Press reload.");
   const own = siteOf(target) === info.site, doc = /^(iframe|document)$/.test(req.headers["sec-fetch-dest"] || "");
   const headers = {};
-  for (const k of ["accept", "content-type", "authorization", "x-requested-with", "x-csrf-token"]) if (req.headers[k]) headers[k] = req.headers[k];
+  for (const k of ["accept", "content-type", "authorization", "x-requested-with", "range"]) if (req.headers[k]) headers[k] = req.headers[k];
+  for (const k in req.headers) if (/^x-(?!forwarded|real-ip|ratos|key|render)/.test(k)) headers[k] = req.headers[k];
   const sent = own ? cookiesFor(info.sid, target) : [];
   if (sent.length) headers.cookie = sent.map(c => c.name + "=" + c.value).join("; ");
   if (req.method !== "GET" && req.method !== "HEAD") { headers.origin = target.origin; headers.referer = target.href; }
   const body = /GET|HEAD/.test(req.method) ? undefined : await readBody(req);
   if (body) headers["content-length"] = body.length;
-  const plain = req.method === "GET" && !doc && !sent.length && !headers.authorization;
+  const plain = req.method === "GET" && !doc && !sent.length && !headers.authorization && !headers.range;
   let r = plain && cache.get(target.href);
   if (!r || r.until < Date.now()) {
     r = await request(target, { method: req.method, headers, body });
@@ -167,7 +176,6 @@ async function proxy(req, res, token, target) {
     res.writeHead(r.status, { location: wrap(next.href, target, token), "access-control-allow-origin": "*", "referrer-policy": "unsafe-url" }); return res.end();
   }
   let type = r.headers["content-type"] || "application/octet-stream", out = r.body;
-  if (doc && (r.headers["x-frame-options"] || /frame-ancestors(?!\s+\*)/i.test(r.headers["content-security-policy"] || ""))) return notice(req, res, target.href, "The site doesn't allow itself to be shown inside other pages.");
   if (/text\/(html|css)/i.test(type)) {
     let text; try { text = new TextDecoder(/charset=["']?([\w-]+)/i.exec(type)?.[1] || "utf-8").decode(out); } catch { text = out.toString(); }
     const visible = own ? cookiesFor(info.sid, target).filter(c => !c.httpOnly).map(c => c.name + "=" + c.value).join("; ") : "";
@@ -177,6 +185,7 @@ async function proxy(req, res, token, target) {
   }
   const extra = r.until ? { "cache-control": "private, max-age=" + Math.floor((r.until - Date.now()) / 1000) } : {};
   if (r.headers["content-disposition"]) extra["content-disposition"] = r.headers["content-disposition"];
+  for (const k of ["content-range", "accept-ranges"]) if (r.headers[k]) extra[k] = r.headers[k];
   reply(req, res, r.status, type, out, extra);
 }
 
@@ -224,9 +233,12 @@ async function api(req, res, url) {
 function handle(req, res) {
   const run = (p, fallback) => p.catch(e => { if (!res.headersSent) fallback(e); });
   const m = /^\/x\/([\w-]+)\/(https?)\/(.*)$/.exec(req.url);
-  if (m) { let t; try { t = new URL(m[2] + "://" + m[3]); } catch { res.writeHead(400); res.end(); return true; } run(proxy(req, res, m[1], t), e => notice(req, res, t.href, e.message)); return true; }
+  if (m) { let t; try { t = new URL(m[2] + "://" + m[3]); } catch { res.writeHead(400); res.end(); return true; } run(proxy(req, res, m[1], t), e => /^(iframe|document)$/.test(req.headers["sec-fetch-dest"]) ? notice(req, res, t.href, e.message) : reply(req, res, 502, "text/plain", Buffer.from(e.message))); return true; }
   if (req.url.startsWith("/api/")) { run(Promise.resolve().then(() => api(req, res, new URL(req.url, "http://x"))), e => { res.writeHead(502, { "content-type": "application/json" }); res.end(JSON.stringify({ error: e.message })); }); return true; }
   // root-relative requests made by a proxied page: send them back to that page's site
+  const mk = /[?&]__rx=([\w-]+)~(https?)~([^&#]+)/, own = mk.exec(req.url), from = mk.exec(req.headers.referer || "");
+  const back = own || (from && !/^\/(x|api)\//.test(req.url) && from);
+  if (back) { res.writeHead(307, { location: `/x/${back[1]}/${back[2]}/${back[3]}` + req.url.replace(/([?&])__rx=[^&#]*&?/, "$1").replace(/[?&]$/, ""), "access-control-allow-origin": "*" }); res.end(); return true; }
   const ref = /^https?:\/\/([^/]+)(\/x\/[\w-]+\/https?\/[^/?#]+)/.exec(req.headers.referer || "");
   if (ref && ref[1] === req.headers.host) { res.writeHead(307, { location: ref[2] + req.url, "access-control-allow-origin": "*" }); res.end(); return true; }
   return false;
