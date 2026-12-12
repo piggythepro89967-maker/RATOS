@@ -1,6 +1,6 @@
 // Serves RatOS (index.html) and a small allow-listed proxy at /p?url=...
 const http = require("http"), fs = require("fs"), path = require("path");
-const OK = /^https:\/\/(html\.duckduckgo\.com|raw\.githubusercontent\.com|[\w-]+\.github\.io)\//;
+const OK = /^https:\/\/(html\.duckduckgo\.com\/|duckduckgo\.com\/ac\/|raw\.githubusercontent\.com\/|[\w-]+\.github\.io\/)/;
 
 async function grab(u) {
   for (let i = 0; i < 4; i++) {
