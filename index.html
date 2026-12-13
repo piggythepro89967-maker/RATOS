@@ -372,33 +372,15 @@ let SAVED=new Set(),CURLS=[];
 const loadSaved=async()=>{SAVED=new Set((await dbc("getAllKeys"))||[])};
 function renderCat(){if(!$("#gcat"))return;const q=$("#gq").value.trim().toLowerCase(),fv=$("#gfv").classList.contains("on");
   const l=CAT.games.filter(g=>(!q||g.title.toLowerCase().includes(q))&&(!fv||CAT.fav.has(gkey(g)))).sort((a,b)=>a.title.localeCompare(b.title)),n=l.length;
-  $("#gstat").textContent=`${n} of ${CAT.games.length} games, ${SAVED.size} downloaded`+(CAT.scanning?" - scanning...":"")+(CAT.status?" - "+CAT.status:"");
-  $("#ghelp").textContent=CAT.ext?(CAT.games.length?"":"Press Refresh to scan the game list."):"Extension not detected. Install the RatOS Game Scraper, open its popup, paste this site's address and press Connect, then reload this page.";
+  $("#gstat").textContent=`${n} of ${CAT.games.length} games indexed, ${SAVED.size} existing local copies`+(CAT.scanning?" - syncing...":"")+(CAT.status?" - "+CAT.status:"");
+  $("#ghelp").textContent=CAT.ext?(CAT.games.length?"":"Press Refresh to sync the public game catalog."):"Extension not detected. Install the RatOS Game Scraper, open its popup, paste this site's address and press Connect, then reload this page.";
   CURLS.forEach(u=>URL.revokeObjectURL(u));CURLS=[];
-  $("#ggrid").innerHTML=l.slice(0,CAT.lim).map(g=>{const k=gkey(g),sv=SAVED.has(k),e=esc(k);return`<div class="gc${sv?" sv":""}" data-k="${e}" title="${esc(g.desc||g.title)}"><img loading="lazy" referrerpolicy="no-referrer" ${sv?`data-sk="${e}"`:""} src="${esc(g.icon)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(g.title)}</b><span><button class="go" data-a="p">Play</button><button data-a="f" title="Fullscreen">&#9974;</button><button data-a="s" class="${CAT.fav.has(k)?"on":""}" title="Favorite">&#9733;</button>${sv?"":'<button data-a="d" class="dl" title="Download this game">&#11015;</button>'}</span></div>`}).join("")+(n>CAT.lim?`<button id="gmore">Show more (${n-CAT.lim})</button>`:"");
+  $("#ggrid").innerHTML=l.slice(0,CAT.lim).map(g=>{const k=gkey(g),sv=SAVED.has(k),e=esc(k);return`<div class="gc${sv?" sv":""}" data-k="${e}" title="${esc(g.desc||g.title)}"><img loading="lazy" referrerpolicy="no-referrer" ${sv?`data-sk="${e}"`:""} src="${esc(g.icon)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(g.title)}</b><span><button class="go" data-a="p">Play</button><button data-a="f" title="Fullscreen">&#9974;</button><button data-a="s" class="${CAT.fav.has(k)?"on":""}" title="Favorite">&#9733;</button><button data-a="o" title="Open original game page">&#8599;</button></span></div>`}).join("")+(n>CAT.lim?`<button id="gmore">Show more (${n-CAT.lim})</button>`:"");
   $("#ggrid").querySelectorAll("img[data-sk]").forEach(async im=>{const r=await dbv("get",im.dataset.sk);if(r&&r.blob){const u=URL.createObjectURL(r.blob);CURLS.push(u);im.src=u;im.style.visibility=""}})}
-/* ---- download games + covers into this browser ---- */
-const DL={on:false,cancel:false,done:0,fail:0,total:0},MAXB=60e6,sleep_=ms=>new Promise(r=>setTimeout(r,ms));
-async function dlGame(g){const k=gkey(g);if(SAVED.has(k))return"skip";
-  const cands=[g.entry,g.id!==""?`https://cdn.jsdelivr.net/gh/gn-math/html@main/${g.id}.html`:""].filter((u,i,a)=>https_(u)&&a.indexOf(u)===i);
-  let html=null,used="";
-  for(const u of cands){try{const r=await fetch(u);if(!r.ok||(+r.headers.get("content-length")||0)>MAXB)continue;const t=await r.text();if(t.length>MAXB||t.length<50)continue;html=t;used=u;break}catch(_){}}
-  if(!html)return"fail";
-  if(g.icon){try{const r=await fetch(g.icon);if(r.ok)await dbv("put",{key:k,blob:await r.blob()})}catch(_){}}
-  if(await dbc("put",{key:k,html,src:used,size:html.length,ts:Date.now()})===null){DL.cancel=true;CAT.status="Browser storage looks full. Free some space and try again.";return"fail"}
-  SAVED.add(k);if(!g.entry){g.entry=used;LS.set("gcat",CAT.games)}return"ok"}
-function renderDL(){const p=$("#gdp");if(p)p.textContent=DL.on?`Downloading ${DL.done+DL.fail}/${DL.total} (${DL.fail} failed)`:""}
-async function dlRun(list){if(DL.on){CAT.status="A download is already running";renderCat();return}
-  list=list.filter(g=>g&&!SAVED.has(gkey(g)));if(!list.length){CAT.status="Nothing left to download";renderCat();return}
-  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
-  DL.on=true;DL.cancel=false;DL.done=DL.fail=0;DL.total=list.length;CAT.status="";let i=0;
-  const worker=async()=>{while(!DL.cancel&&i<list.length){const g=list[i++],r=await dlGame(g);r==="fail"?DL.fail++:DL.done++;renderDL();if((DL.done+DL.fail)%8===0)renderCat();await sleep_(150)}};
-  await Promise.all([worker(),worker(),worker()]);DL.on=false;
-  let u="";try{const e=await navigator.storage.estimate();u=` Using ${(e.usage/1048576).toFixed(0)} MB.`}catch(_){}
-  CAT.status=(DL.cancel?"Stopped. ":"Finished. ")+`${DL.done} saved, ${DL.fail} couldn't be downloaded.`+u;renderDL();renderCat()}
+/* Existing saved games can still be opened from My files. New catalog items open from their original source. */
 async function playCat(k,full){const g=CAT.games.find(x=>gkey(x)===k);if(!g)return;
   const rec=await dbc("get",k),ok=u=>{try{const x=new URL(u);return x.protocol==="https:"&&x.origin!==location.origin}catch(_){return false}},online=ok(g.entry);
-  if(!rec&&!online){if(ok(g.url))window.open(g.url,"_blank","noopener");CAT.status="No direct game link yet, so its page opened in a new tab. Try the download button, or play it there once with the extension on.";renderCat();return}
+  if(!rec&&!online){if(ok(g.url))window.open(g.url,"_blank","noopener");CAT.status="No direct game link yet, so its page opened in a new tab. Open the original page or sync the catalog again.";renderCat();return}
   let mode=rec?"saved":"online",saves=false,compat="";
   openWin("cat:"+k,esc(g.title),860,600,b=>{
     b.innerHTML=`<div class="bar"><button class="go" data-x="f">Fullscreen</button><button data-x="r">Reload</button>${rec&&online?'<button data-x="m">Play online</button>':""}${rec?'<button data-x="s" title="Lets the game save progress, but gives it access to this site\'s data">Allow saves</button>':'<button data-x="c" title="Load a local copy if the game won\'t start">Compat mode</button>'}${online?'<button data-x="o">Open in tab</button>':""}</div><div data-x="w" style="flex:1;min-height:0;display:flex"></div>`;
@@ -416,7 +398,7 @@ async function playCat(k,full){const g=CAT.games.find(x=>gkey(x)===k);if(!g)retu
   if(full){const w=wins["cat:"+k],f=w&&w.el.querySelector("iframe");if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{})}}
 function openGames(){openWin("games","Games",780,580,b=>{
   b.innerHTML=`<div class="bar gt"><button class="go" id="tcat">Catalog</button><button id="tmine">My files</button></div>
-  <div id="gcat"><div class="bar"><input id="gq" placeholder="Search games"><button id="gfv" title="Show favorites only">&#9733;</button><button id="grf" title="Rescan the game list">Refresh</button><button id="gcl" title="Clear the saved list">Clear</button></div><div class="bar"><button class="go" id="gdl" title="Save every game and cover into this browser">Download all</button><button id="gdx">Stop</button><button id="gdd" title="Remove downloaded copies">Delete downloads</button><span class="note gdp" id="gdp"></span></div><div class="note" id="gstat"></div><div class="note" id="ghelp"></div><div class="gg" id="ggrid"></div></div>
+  <div id="gcat"><div class="bar"><input id="gq" placeholder="Search games"><button id="gfv" title="Show favorites only">&#9733;</button><button id="grf" title="Rescan the game list">Refresh</button><button id="gcl" title="Clear the saved list">Clear</button></div><div class="bar"><span class="note">Catalog entries link to their original game files. Use My files for HTML games you own or are authorized to use.</span></div><div class="note" id="gstat"></div><div class="note" id="ghelp"></div><div class="gg" id="ggrid"></div></div>
   <div id="gmine" hidden><div class="bar"><input id="gn" placeholder="Game name (for pasted code)"><button id="gu">Upload .html</button><input id="gfi" type="file" accept=".html,.htm,text/html" multiple hidden></div>
   <label class="f">Or paste HTML code<textarea id="gp" rows="4" placeholder="<!DOCTYPE html>..."></textarea></label><div class="bar"><button class="go" id="gs">Save &amp; play</button></div>
   <div class="note" id="gd">You can also drop .html files anywhere in this window.</div><div class="lib" id="gl"></div></div>`;
@@ -426,10 +408,8 @@ function openGames(){openWin("games","Games",780,580,b=>{
   $("#grf").onclick=()=>{if(!CAT.ext){CAT.status="Extension not detected yet";renderCat();return}CAT.scanning=true;CAT.status="Asking the extension to rescan...";extSend("scan");renderCat()};
   $("#gcl").onclick=()=>{if(confirm("Clear the saved game list? You can rescan it any time.")){CAT.games=[];LS.set("gcat",[]);renderCat()}};
   $("#ggrid").onclick=e=>{if(e.target.id==="gmore"){CAT.lim+=120;renderCat();return}const c=e.target.closest(".gc");if(!c)return;const a=e.target.dataset.a,k=c.dataset.k;
-    if(a==="s"){CAT.fav.has(k)?CAT.fav.delete(k):CAT.fav.add(k);LS.set("gfav",[...CAT.fav]);renderCat()}else if(a==="d"){dlRun([CAT.games.find(x=>gkey(x)===k)])}else playCat(k,a==="f")};
-  $("#gdl").onclick=()=>dlRun(CAT.games);$("#gdx").onclick=()=>{DL.cancel=true};
-  $("#gdd").onclick=async()=>{if(!confirm("Delete all downloaded game copies and covers from this browser? The game list stays."))return;await dbc("clear");await dbv("clear");SAVED=new Set();CAT.status="Downloads deleted";renderCat()};
-  loadSaved().then(renderCat);renderDL();renderCat();extSend("getGames");
+    if(a==="s"){CAT.fav.has(k)?CAT.fav.delete(k):CAT.fav.add(k);LS.set("gfav",[...CAT.fav]);renderCat()}else if(a==="o"){const g=CAT.games.find(x=>gkey(x)===k);if(g)window.open(g.url||g.entry,"_blank","noopener,noreferrer")}else playCat(k,a==="f")};
+  loadSaved().then(renderCat);renderCat();extSend("getGames");
   renderLib=async()=>{const l=await dbx("getAll");$("#gl").innerHTML=l.length?l.map(g=>`<div class="gm"><b>${esc(g.name)}</b><button class="go" data-p="${esc(g.name)}">Play</button><button data-d="${esc(g.name)}">Delete</button></div>`).join(""):"<p class='note'>No games yet. Upload, paste, or save one with Page Saver.</p>";
     $("#gl").querySelectorAll("[data-p]").forEach(x=>x.onclick=async()=>{const g=l.find(y=>y.name===x.dataset.p);playGame(g.name,g.html)});
     $("#gl").querySelectorAll("[data-d]").forEach(x=>x.onclick=async()=>{await dbx("delete",x.dataset.d);renderLib()})};renderLib();
