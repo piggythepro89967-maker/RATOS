@@ -19,6 +19,20 @@ async function grab(u) {
 http.createServer(async (req, res) => {
   if (proxy.handle(req, res)) return;
   const url = new URL(req.url, "http://x");
+  if (url.pathname === "/studio.mp4") {
+    const f = path.join(__dirname, "studio.mp4");
+    let st; try { st = fs.statSync(f); } catch (_) { res.writeHead(404); return res.end("studio.mp4 is missing"); }
+    const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || "");
+    if (m && (m[1] || m[2])) {
+      let a = m[1] ? +m[1] : st.size - +m[2], z = m[1] && m[2] ? +m[2] : st.size - 1;
+      z = Math.min(z, st.size - 1);
+      if (a > z || a >= st.size) { res.writeHead(416, { "content-range": `bytes */${st.size}` }); return res.end(); }
+      res.writeHead(206, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-range": `bytes ${a}-${z}/${st.size}`, "content-length": z - a + 1 });
+      return fs.createReadStream(f, { start: a, end: z }).pipe(res);
+    }
+    res.writeHead(200, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": st.size, "cache-control": "public, max-age=86400" });
+    return fs.createReadStream(f).pipe(res);
+  }
   if (url.pathname === "/browser.js" || url.pathname === "/music.js" || url.pathname === "/music.json" || url.pathname === "/tube.html") {
     res.writeHead(200, { "content-type": url.pathname.endsWith(".html") ? "text/html; charset=utf-8" : url.pathname.endsWith(".json") ? "application/json; charset=utf-8" : "text/javascript; charset=utf-8", "cache-control": "no-cache" });
     return fs.createReadStream(path.join(__dirname, url.pathname.slice(1))).pipe(res);
