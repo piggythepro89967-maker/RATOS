@@ -668,7 +668,7 @@ function openPS(){PSX.hack=false;openWin("ps","Student Online Testing",1100,700,
 addEventListener("keydown",e=>{if(e.key==="Escape"&&PSX.hack)psHack(false)});
 /* ---- Grand Theft Auto VI port: fake launcher (simulated extraction, then your own videos) ---- */
 const GTA6_GAMEPLAY_URL=""; // paste your GitHub Release link to the gameplay .mp4 here, or set it inside the app
-const G6_INTRO_SECS=10;     // how long studio.mp4 plays before the gameplay video starts
+const G6_INTRO_SECS=0;      // 0 = studio.mp4 plays all the way to the end; set a number to cut it off after that many seconds
 const g6play=v=>{try{const p=v.play();if(p&&p.catch)p.catch(()=>{v.muted=true;try{const q=v.play();q&&q.catch&&q.catch(()=>{})}catch(_){}})}catch(_){}};
 function openGTA6(){openWin("gta6","Grand Theft Auto VI port",980,620,(b,el)=>{
   b.classList.add("g6");
@@ -698,7 +698,7 @@ function openGTA6(){openWin("gta6","Grand Theft Auto VI port",980,620,(b,el)=>{
   function playIntro(){box.hidden=true;V.hidden=false;
     V.innerHTML=`<video id="g6iv" src="/studio.mp4" autoplay playsinline></video><button class="g6skip" id="g6sk">Skip &rsaquo;</button>`;const v=q("#g6iv");let went=false;
     const go=()=>{if(went)return;went=true;clearTimeout(introT);playGame()};
-    v.onplaying=()=>{if(!introT)introT=setTimeout(go,G6_INTRO_SECS*1000)};v.onended=go;v.onerror=go;g6play(v);q("#g6sk").onclick=go}
+    v.onplaying=()=>{if(!introT&&G6_INTRO_SECS>0)introT=setTimeout(go,G6_INTRO_SECS*1000)};v.onended=go;v.onerror=go;g6play(v);q("#g6sk").onclick=go}
   function playGame(){if(!alive())return;const u=GTA6_GAMEPLAY_URL||LS.get("g6url","")||local;if(u)startGame(u);else gameSetup()}
   function gameSetup(){clearInterval(logT);V.hidden=false;box.hidden=true;
     V.innerHTML=`<div class="g6set"><h3>Link your gameplay video</h3><p>Upload the gameplay .mp4 to a GitHub Release (up to 2 GB per file), then paste the link to the .mp4 here.<br>Or pick a file from this computer to play it right now.</p>
