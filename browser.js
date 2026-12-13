@@ -70,3 +70,14 @@ function openProxyWeb(){openWin("proxy","",900,620,(b,el)=>{
   addEventListener("message",onMsg);
   add();input.focus();
 })}
+// The original browser, run unchanged inside the new one's window.
+function classicToggle(){
+  const w=wins.proxy.el,body=w.querySelector(".body"),btn=w.querySelector('button[title="Switch browser"]');
+  let c=body.querySelector(":scope>.op-classic");
+  if(!c){c=document.createElement("div");c.className="op-classic";c.style.cssText="flex:1;min-height:0;display:none;flex-direction:column";body.appendChild(c);
+    const real=openWin;openWin=(id,t,wd,h,build)=>build(c,{querySelector:()=>document.createElement("b")});
+    try{openWeb()}finally{openWin=real}}
+  const show=c.style.display==="none";
+  for(const x of body.children)x.style.display=x===c?(show?"flex":"none"):(show?"none":"");
+  btn.textContent=show?"New browser":"Classic";
+}
