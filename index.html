@@ -667,7 +667,7 @@ function renderPS(){const root=$("#psroot");if(!root)return;
 function openPS(){PSX.hack=false;openWin("ps","Student Online Testing",1100,700,b=>{b.innerHTML='<div class="psp" id="psroot"></div>';renderPS()})}
 addEventListener("keydown",e=>{if(e.key==="Escape"&&PSX.hack)psHack(false)});
 /* ---- Grand Theft Auto VI port: fake launcher (simulated extraction, then your own videos) ---- */
-const GTA6_GAMEPLAY_URL=""; // paste your GitHub Release link to the gameplay .mp4 here, or set it inside the app
+const GTA6_GAMEPLAY_URL="/gameplay.mp4"; // the gameplay video sits next to index.html in your repo; set to "" to ask for a link instead
 const G6_INTRO_SECS=0;      // 0 = studio.mp4 plays all the way to the end; set a number to cut it off after that many seconds
 const g6play=v=>{try{const p=v.play();if(p&&p.catch)p.catch(()=>{v.muted=true;try{const q=v.play();q&&q.catch&&q.catch(()=>{})}catch(_){}})}catch(_){}};
 function openGTA6(){openWin("gta6","Grand Theft Auto VI port",980,620,(b,el)=>{
@@ -711,7 +711,7 @@ function openGTA6(){openWin("gta6","Grand Theft Auto VI port",980,620,(b,el)=>{
   function startGame(src){clearInterval(logT);V.hidden=false;box.hidden=true;
     V.innerHTML=`<video id="g6gv" src="${esc(src)}" autoplay playsinline></video><div class="g6load" id="g6ld">Loading gameplay... it is a big file, give it a moment</div><div class="g6log" id="g6log"></div><div class="g6bt"><button id="g6fs">Fullscreen</button><button id="g6cv">Change video</button></div>`;
     const v=q("#g6gv"),lg=q("#g6log");v.onplaying=()=>{const l=q("#g6ld");if(l)l.remove()};v.onwaiting=()=>{if(!q("#g6ld"))V.insertAdjacentHTML("beforeend",'<div class="g6load" id="g6ld" style="background:#0007">Buffering...</div>')};v.oncanplay=()=>{const l=q("#g6ld");if(l)l.remove()};
-    v.onerror=()=>{const l=q("#g6ld");if(l){l.textContent="Couldn't load that video. Check the link, then press Change video.";l.style.color="#ff8a8a"}};
+    v.onerror=()=>{const l=q("#g6ld");if(l){l.textContent="Couldn't load the gameplay video. Make sure gameplay.mp4 is in the repo next to index.html, or press Change video.";l.style.color="#ff8a8a"}};
     v.onclick=()=>v.paused?g6play(v):v.pause();g6play(v);q("#g6fs").onclick=()=>{const f=b.requestFullscreen?b.requestFullscreen():null;if(f&&f.catch)f.catch(()=>{})};q("#g6cv").onclick=()=>{v.pause();gameSetup()};
     logT=setInterval(()=>{if(!alive()){clearInterval(logT);return}if(v.paused&&v.currentTime>0)return;const r=LOGS[rr(LOGS.length)](),a=Array.isArray(r)?r:[r],d=document.createElement("div");d.textContent=a[0];if(a[1])d.className=a[1];lg.appendChild(d);while(lg.children.length>7)lg.firstChild.remove()},420)}
   run()})}
