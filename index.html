@@ -26,7 +26,7 @@ iframe{border:0;width:100%;flex:1;min-height:0;background:#fff}
 .chat{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}.m{max-width:85%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:#1c2e3c;align-self:flex-start}.m.u{background:#1f5d4b;align-self:flex-end}.m img{max-width:100%;border-radius:8px;display:block;margin-bottom:6px}
 .res{padding:10px 14px;border-bottom:1px solid #1c2e3c}.res a{color:#7fd6ff;font-size:15px;text-decoration:none}.res small{display:block;color:var(--mute)}.res p{margin:3px 0;color:#cbd6de}
 .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:10px}.gc{background:#182632;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer}.gc:hover{outline:2px solid var(--acc)}
-.gc img{width:100%;aspect-ratio:1;object-fit:cover;background:#0e1a24;display:block}.gc b{padding:6px 8px 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gc span{display:flex;gap:4px;padding:6px 8px 8px}.gc button{padding:4px 8px;font-size:12px}.gc button.on,#gfv.on{background:#d4a017;color:#000}.gt{gap:6px}
+.gc img{width:100%;aspect-ratio:1;object-fit:cover;background:#0e1a24;display:block}.gc b{padding:6px 8px 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gc span{display:flex;gap:4px;padding:6px 8px 8px}.gc button{padding:4px 8px;font-size:12px}.gc button.on,#gfv.on{background:#d4a017;color:#000}.gt{gap:6px}.gc.sv b:before{content:"\2713 ";color:var(--acc)}.gc .dl{padding:4px 8px}.gdp{flex:1}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:10px}.gm{background:#182632;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}.gm b{overflow-wrap:anywhere}
 label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f input,label.f textarea,label.f select{display:block;width:100%;margin-top:3px;color:var(--txt)}
 #bg{position:fixed;inset:0;z-index:0;width:100%;height:100%}
@@ -343,7 +343,9 @@ function openWeb(){openWin("web","",780,580,(b,el)=>{
 })}
 
 /* ---- games (stored in IndexedDB) ---- */
-const DB=new Promise(r=>{const q=indexedDB.open("ratos",1);q.onupgradeneeded=()=>q.result.createObjectStore("g",{keyPath:"name"});q.onsuccess=()=>r(q.result)});
+const DB=new Promise(r=>{const q=indexedDB.open("ratos",2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains("g"))d.createObjectStore("g",{keyPath:"name"});if(!d.objectStoreNames.contains("c"))d.createObjectStore("c",{keyPath:"key"});if(!d.objectStoreNames.contains("cv"))d.createObjectStore("cv",{keyPath:"key"})};q.onsuccess=()=>r(q.result)});
+const dbs=async(st,m,...a)=>{const d=await DB;return new Promise(r=>{try{const t=d.transaction(st,["get","getAllKeys","count"].includes(m)?"readonly":"readwrite"),q=t.objectStore(st)[m](...a);q.onsuccess=()=>r(q.result===undefined?null:q.result);q.onerror=()=>r(null);t.onabort=()=>r(null)}catch(_){r(null)}})};
+const dbc=(m,...a)=>dbs("c",m,...a),dbv=(m,...a)=>dbs("cv",m,...a);
 const dbx=async(m,...a)=>{const d=await DB;return new Promise(r=>{const q=d.transaction("g",m==="getAll"?"readonly":"readwrite").objectStore("g")[m](...a);q.onsuccess=()=>r(q.result)})};
 async function saveGame(name,html){await dbx("put",{name,html});if(wins.games)renderLib()}
 let renderLib=()=>{};
@@ -366,26 +368,55 @@ addEventListener("message",e=>{const d=e.data;if(e.source!==window||e.origin!==l
   if(d.type==="add"&&d.game){CAT.ext=true;catMerge([d.game]);openGames();setTimeout(()=>{if($("#gq")){$("#gq").value=String(d.game.title||"");CAT.lim=120;renderCat()}},60)}
   if($("#gcat"))renderCat()});
 extSend("getGames");setTimeout(()=>extSend("getGames"),1500);
+let SAVED=new Set(),CURLS=[];
+const loadSaved=async()=>{SAVED=new Set((await dbc("getAllKeys"))||[])};
 function renderCat(){if(!$("#gcat"))return;const q=$("#gq").value.trim().toLowerCase(),fv=$("#gfv").classList.contains("on");
   const l=CAT.games.filter(g=>(!q||g.title.toLowerCase().includes(q))&&(!fv||CAT.fav.has(gkey(g)))).sort((a,b)=>a.title.localeCompare(b.title)),n=l.length;
-  $("#gstat").textContent=`${n} of ${CAT.games.length} games`+(CAT.scanning?" - scanning...":"")+(CAT.status?" - "+CAT.status:"");
+  $("#gstat").textContent=`${n} of ${CAT.games.length} games, ${SAVED.size} downloaded`+(CAT.scanning?" - scanning...":"")+(CAT.status?" - "+CAT.status:"");
   $("#ghelp").textContent=CAT.ext?(CAT.games.length?"":"Press Refresh to scan the game list."):"Extension not detected. Install the RatOS Game Scraper, open its popup, paste this site's address and press Connect, then reload this page.";
-  $("#ggrid").innerHTML=l.slice(0,CAT.lim).map(g=>{const k=esc(gkey(g));return`<div class="gc" data-k="${k}" title="${esc(g.desc||g.title)}"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(g.icon)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(g.title)}</b><span><button class="go" data-a="p">Play</button><button data-a="f" title="Fullscreen">&#9974;</button><button data-a="s" class="${CAT.fav.has(gkey(g))?"on":""}" title="Favorite">&#9733;</button></span></div>`}).join("")+(n>CAT.lim?`<button id="gmore">Show more (${n-CAT.lim})</button>`:"")}
-function playCat(k,full){const g=CAT.games.find(x=>gkey(x)===k);if(!g)return;
-  const ok=u=>{try{const x=new URL(u);return x.protocol==="https:"&&x.origin!==location.origin}catch(_){return false}};
-  if(!ok(g.entry)){if(ok(g.url))window.open(g.url,"_blank","noopener");CAT.status="No direct game link yet, so its page opened in a new tab. Play it there once with the extension on and RatOS will remember the link.";renderCat();return}
+  CURLS.forEach(u=>URL.revokeObjectURL(u));CURLS=[];
+  $("#ggrid").innerHTML=l.slice(0,CAT.lim).map(g=>{const k=gkey(g),sv=SAVED.has(k),e=esc(k);return`<div class="gc${sv?" sv":""}" data-k="${e}" title="${esc(g.desc||g.title)}"><img loading="lazy" referrerpolicy="no-referrer" ${sv?`data-sk="${e}"`:""} src="${esc(g.icon)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(g.title)}</b><span><button class="go" data-a="p">Play</button><button data-a="f" title="Fullscreen">&#9974;</button><button data-a="s" class="${CAT.fav.has(k)?"on":""}" title="Favorite">&#9733;</button>${sv?"":'<button data-a="d" class="dl" title="Download this game">&#11015;</button>'}</span></div>`}).join("")+(n>CAT.lim?`<button id="gmore">Show more (${n-CAT.lim})</button>`:"");
+  $("#ggrid").querySelectorAll("img[data-sk]").forEach(async im=>{const r=await dbv("get",im.dataset.sk);if(r&&r.blob){const u=URL.createObjectURL(r.blob);CURLS.push(u);im.src=u;im.style.visibility=""}})}
+/* ---- download games + covers into this browser ---- */
+const DL={on:false,cancel:false,done:0,fail:0,total:0},MAXB=60e6,sleep_=ms=>new Promise(r=>setTimeout(r,ms));
+async function dlGame(g){const k=gkey(g);if(SAVED.has(k))return"skip";
+  const cands=[g.entry,g.id!==""?`https://cdn.jsdelivr.net/gh/gn-math/html@main/${g.id}.html`:""].filter((u,i,a)=>https_(u)&&a.indexOf(u)===i);
+  let html=null,used="";
+  for(const u of cands){try{const r=await fetch(u);if(!r.ok||(+r.headers.get("content-length")||0)>MAXB)continue;const t=await r.text();if(t.length>MAXB||t.length<50)continue;html=t;used=u;break}catch(_){}}
+  if(!html)return"fail";
+  if(g.icon){try{const r=await fetch(g.icon);if(r.ok)await dbv("put",{key:k,blob:await r.blob()})}catch(_){}}
+  if(await dbc("put",{key:k,html,src:used,size:html.length,ts:Date.now()})===null){DL.cancel=true;CAT.status="Browser storage looks full. Free some space and try again.";return"fail"}
+  SAVED.add(k);if(!g.entry){g.entry=used;LS.set("gcat",CAT.games)}return"ok"}
+function renderDL(){const p=$("#gdp");if(p)p.textContent=DL.on?`Downloading ${DL.done+DL.fail}/${DL.total} (${DL.fail} failed)`:""}
+async function dlRun(list){if(DL.on){CAT.status="A download is already running";renderCat();return}
+  list=list.filter(g=>g&&!SAVED.has(gkey(g)));if(!list.length){CAT.status="Nothing left to download";renderCat();return}
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  DL.on=true;DL.cancel=false;DL.done=DL.fail=0;DL.total=list.length;CAT.status="";let i=0;
+  const worker=async()=>{while(!DL.cancel&&i<list.length){const g=list[i++],r=await dlGame(g);r==="fail"?DL.fail++:DL.done++;renderDL();if((DL.done+DL.fail)%8===0)renderCat();await sleep_(150)}};
+  await Promise.all([worker(),worker(),worker()]);DL.on=false;
+  let u="";try{const e=await navigator.storage.estimate();u=` Using ${(e.usage/1048576).toFixed(0)} MB.`}catch(_){}
+  CAT.status=(DL.cancel?"Stopped. ":"Finished. ")+`${DL.done} saved, ${DL.fail} couldn't be downloaded.`+u;renderDL();renderCat()}
+async function playCat(k,full){const g=CAT.games.find(x=>gkey(x)===k);if(!g)return;
+  const rec=await dbc("get",k),ok=u=>{try{const x=new URL(u);return x.protocol==="https:"&&x.origin!==location.origin}catch(_){return false}},online=ok(g.entry);
+  if(!rec&&!online){if(ok(g.url))window.open(g.url,"_blank","noopener");CAT.status="No direct game link yet, so its page opened in a new tab. Try the download button, or play it there once with the extension on.";renderCat();return}
+  let mode=rec?"saved":"online",saves=false,compat="";
   openWin("cat:"+k,esc(g.title),860,600,b=>{
-    b.innerHTML=`<div class="bar"><button class="go" data-x="f">Fullscreen</button><button data-x="r">Reload</button><button data-x="c" title="Load a local copy if the game won't start">Compat mode</button><button data-x="o">Open in tab</button></div><div data-x="w" style="flex:1;min-height:0;display:flex"></div>`;
-    const w=b.querySelector('[data-x="w"]'),mk=doc=>{const f=document.createElement("iframe");f.allow="fullscreen;gamepad;autoplay;pointer-lock";f.style.flex="1";
-      if(doc!=null){f.setAttribute("sandbox","allow-scripts allow-pointer-lock allow-forms allow-popups allow-modals");f.srcdoc=doc}else{f.setAttribute("sandbox","allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups allow-modals");f.src=g.entry}w.replaceChildren(f);return f};
-    mk();const cur=()=>w.querySelector("iframe");
-    b.onclick=async e=>{const x=e.target.dataset&&e.target.dataset.x;if(x==="f"){const f=cur();f.requestFullscreen&&f.requestFullscreen()}
+    b.innerHTML=`<div class="bar"><button class="go" data-x="f">Fullscreen</button><button data-x="r">Reload</button>${rec&&online?'<button data-x="m">Play online</button>':""}${rec?'<button data-x="s" title="Lets the game save progress, but gives it access to this site\'s data">Allow saves</button>':'<button data-x="c" title="Load a local copy if the game won\'t start">Compat mode</button>'}${online?'<button data-x="o">Open in tab</button>':""}</div><div data-x="w" style="flex:1;min-height:0;display:flex"></div>`;
+    const w=b.querySelector('[data-x="w"]'),base=online?g.entry.replace(/[^/]*$/,""):"",wb=t=>base?(/<head[^>]*>/i.test(t)?t.replace(/<head[^>]*>/i,m=>m+`<base href="${base}">`):`<base href="${base}">`+t):t;
+    const mk=()=>{const f=document.createElement("iframe");f.allow="fullscreen;gamepad;autoplay;pointer-lock";f.style.flex="1";
+      if(mode==="online"){f.setAttribute("sandbox","allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups allow-modals");f.src=g.entry}
+      else{f.setAttribute("sandbox","allow-scripts allow-pointer-lock allow-forms allow-popups allow-modals"+(saves?" allow-same-origin":""));f.srcdoc=wb(mode==="saved"?rec.html:compat)}
+      w.replaceChildren(f);return f};
+    mk();b.onclick=async e=>{const x=e.target.dataset&&e.target.dataset.x;
+      if(x==="f"){const f=w.querySelector("iframe");f.requestFullscreen&&f.requestFullscreen()}
       if(x==="r")mk();if(x==="o")window.open(g.entry,"_blank","noopener");
-      if(x==="c"){try{const t=await(await fetch(g.entry)).text(),base=g.entry.replace(/[^/]*$/,"");mk(/<head[^>]*>/i.test(t)?t.replace(/<head[^>]*>/i,m=>m+`<base href="${base}">`):`<base href="${base}">`+t)}catch(_){e.target.textContent="Couldn't fetch"}}}});
+      if(x==="m"){mode=mode==="saved"?"online":"saved";e.target.textContent=mode==="saved"?"Play online":"Play saved copy";mk()}
+      if(x==="s"&&confirm("Allow this game to save its progress? This also lets the game read this site's stored data, so only do it for games you trust.")){saves=true;mode="saved";mk()}
+      if(x==="c"){try{compat=await(await fetch(g.entry)).text();mode="compat";mk()}catch(_){e.target.textContent="Couldn't fetch"}}}});
   if(full){const w=wins["cat:"+k],f=w&&w.el.querySelector("iframe");if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{})}}
 function openGames(){openWin("games","Games",780,580,b=>{
   b.innerHTML=`<div class="bar gt"><button class="go" id="tcat">Catalog</button><button id="tmine">My files</button></div>
-  <div id="gcat"><div class="bar"><input id="gq" placeholder="Search games"><button id="gfv" title="Show favorites only">&#9733;</button><button id="grf" title="Rescan the game list">Refresh</button><button id="gcl" title="Clear the saved list">Clear</button></div><div class="note" id="gstat"></div><div class="note" id="ghelp"></div><div class="gg" id="ggrid"></div></div>
+  <div id="gcat"><div class="bar"><input id="gq" placeholder="Search games"><button id="gfv" title="Show favorites only">&#9733;</button><button id="grf" title="Rescan the game list">Refresh</button><button id="gcl" title="Clear the saved list">Clear</button></div><div class="bar"><button class="go" id="gdl" title="Save every game and cover into this browser">Download all</button><button id="gdx">Stop</button><button id="gdd" title="Remove downloaded copies">Delete downloads</button><span class="note gdp" id="gdp"></span></div><div class="note" id="gstat"></div><div class="note" id="ghelp"></div><div class="gg" id="ggrid"></div></div>
   <div id="gmine" hidden><div class="bar"><input id="gn" placeholder="Game name (for pasted code)"><button id="gu">Upload .html</button><input id="gfi" type="file" accept=".html,.htm,text/html" multiple hidden></div>
   <label class="f">Or paste HTML code<textarea id="gp" rows="4" placeholder="<!DOCTYPE html>..."></textarea></label><div class="bar"><button class="go" id="gs">Save &amp; play</button></div>
   <div class="note" id="gd">You can also drop .html files anywhere in this window.</div><div class="lib" id="gl"></div></div>`;
@@ -395,8 +426,10 @@ function openGames(){openWin("games","Games",780,580,b=>{
   $("#grf").onclick=()=>{if(!CAT.ext){CAT.status="Extension not detected yet";renderCat();return}CAT.scanning=true;CAT.status="Asking the extension to rescan...";extSend("scan");renderCat()};
   $("#gcl").onclick=()=>{if(confirm("Clear the saved game list? You can rescan it any time.")){CAT.games=[];LS.set("gcat",[]);renderCat()}};
   $("#ggrid").onclick=e=>{if(e.target.id==="gmore"){CAT.lim+=120;renderCat();return}const c=e.target.closest(".gc");if(!c)return;const a=e.target.dataset.a,k=c.dataset.k;
-    if(a==="s"){CAT.fav.has(k)?CAT.fav.delete(k):CAT.fav.add(k);LS.set("gfav",[...CAT.fav]);renderCat()}else playCat(k,a==="f")};
-  renderCat();extSend("getGames");
+    if(a==="s"){CAT.fav.has(k)?CAT.fav.delete(k):CAT.fav.add(k);LS.set("gfav",[...CAT.fav]);renderCat()}else if(a==="d"){dlRun([CAT.games.find(x=>gkey(x)===k)])}else playCat(k,a==="f")};
+  $("#gdl").onclick=()=>dlRun(CAT.games);$("#gdx").onclick=()=>{DL.cancel=true};
+  $("#gdd").onclick=async()=>{if(!confirm("Delete all downloaded game copies and covers from this browser? The game list stays."))return;await dbc("clear");await dbv("clear");SAVED=new Set();CAT.status="Downloads deleted";renderCat()};
+  loadSaved().then(renderCat);renderDL();renderCat();extSend("getGames");
   renderLib=async()=>{const l=await dbx("getAll");$("#gl").innerHTML=l.length?l.map(g=>`<div class="gm"><b>${esc(g.name)}</b><button class="go" data-p="${esc(g.name)}">Play</button><button data-d="${esc(g.name)}">Delete</button></div>`).join(""):"<p class='note'>No games yet. Upload, paste, or save one with Page Saver.</p>";
     $("#gl").querySelectorAll("[data-p]").forEach(x=>x.onclick=async()=>{const g=l.find(y=>y.name===x.dataset.p);playGame(g.name,g.html)});
     $("#gl").querySelectorAll("[data-d]").forEach(x=>x.onclick=async()=>{await dbx("delete",x.dataset.d);renderLib()})};renderLib();
