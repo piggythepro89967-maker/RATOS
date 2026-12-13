@@ -354,6 +354,46 @@ function playGame(name,html){openWin("play:"+name,esc(name),720,520,b=>{b.innerH
 const CAT={games:LS.get("gcat",[]),fav:new Set(LS.get("gfav",[])),ext:false,scanning:false,status:"",lim:120};
 const gkey=g=>g.id!=null&&g.id!==""?"id:"+g.id:"u:"+String(g.url||g.title||"").toLowerCase();
 const https_=u=>typeof u==="string"&&/^https:\/\//i.test(u)?u.slice(0,600):"";
+/* Official GN-Math catalog loader: no extension required. */
+let officialCatalogLoading=false;
+async function loadOfficialGNCatalog(){
+  if(officialCatalogLoading)return;
+  officialCatalogLoading=true;CAT.scanning=true;CAT.status="Loading the official GN-Math catalog…";renderCat();
+  const sources=[
+    "https://raw.githubusercontent.com/gn-math/assets/main/zones.json",
+    "https://cdn.jsdelivr.net/gh/gn-math/assets@main/zones.json",
+    "https://cdn.jsdelivr.net/gh/gn-math/assets@latest/zones.json"
+  ];
+  let lastError=null,rows=null,source="";
+  try{
+    for(const url of sources){
+      try{
+        const r=await fetch(url+(url.includes("?")?"&":"?")+"ratos="+Date.now(),{cache:"no-store"});
+        if(!r.ok)throw new Error("HTTP "+r.status+" from "+new URL(url).hostname);
+        const data=await r.json();
+        if(!Array.isArray(data)||!data.length)throw new Error("Catalog response was not a game list.");
+        rows=data;source=url;break;
+      }catch(e){lastError=e}
+    }
+    if(!rows)throw lastError||new Error("All catalog sources failed.");
+    const htmlBase="https://cdn.jsdelivr.net/gh/gn-math/html@main";
+    const coverBase="https://cdn.jsdelivr.net/gh/gn-math/covers@main";
+    const games=rows.filter(z=>z&&z.id!=null&&Number(z.id)>=0&&String(z.name||z.title||"").trim()).map(z=>{
+      const raw=String(z.url||"");
+      const entry=raw.replace(/\{HTML_URL\}/g,htmlBase).replace(/\{COVER_URL\}/g,coverBase);
+      const cover=String(z.cover||"").replace(/\{HTML_URL\}/g,htmlBase).replace(/\{COVER_URL\}/g,coverBase);
+      const direct=/^https:\/\//i.test(entry)?entry:(htmlBase+"/"+encodeURIComponent(z.id)+".html");
+      return {id:String(z.id),title:String(z.name||z.title),icon:/^https:\/\//i.test(cover)?cover:coverBase+"/"+encodeURIComponent(z.id)+".png",
+        url:"https://gn-math.dev/games.html?id="+encodeURIComponent(z.id),entry:direct,
+        desc:String(z.description||z.desc||z.author||"GN-Math game").slice(0,300)};
+    });
+    const added=catMerge(games);
+    CAT.status=`Loaded ${games.length} official GN-Math listings (${added} new).`;
+    CAT.ext=CAT.ext||false;
+    LS.set("gcat",CAT.games);
+  }catch(e){CAT.status="GN-Math catalog failed: "+(e&&e.message||String(e));}
+  finally{CAT.scanning=false;officialCatalogLoading=false;renderCat()}
+}
 function catMerge(list){const m=new Map(CAT.games.map(g=>[gkey(g),g]));let add=0;
   for(const r of Array.isArray(list)?list:[]){if(!r||typeof r!=="object")continue;
     const g={id:r.id!=null?String(r.id).slice(0,20):"",title:String(r.title||"").slice(0,120),icon:https_(r.icon),url:https_(r.url),entry:https_(r.entry),desc:String(r.desc||"").slice(0,300)},k=gkey(g),o=m.get(k);
@@ -373,7 +413,7 @@ const loadSaved=async()=>{SAVED=new Set((await dbc("getAllKeys"))||[])};
 function renderCat(){if(!$("#gcat"))return;const q=$("#gq").value.trim().toLowerCase(),fv=$("#gfv").classList.contains("on");
   const l=CAT.games.filter(g=>(!q||g.title.toLowerCase().includes(q))&&(!fv||CAT.fav.has(gkey(g)))).sort((a,b)=>a.title.localeCompare(b.title)),n=l.length;
   $("#gstat").textContent=`${n} of ${CAT.games.length} games indexed, ${SAVED.size} existing local copies`+(CAT.scanning?" - syncing...":"")+(CAT.status?" - "+CAT.status:"");
-  $("#ghelp").textContent=CAT.ext?(CAT.games.length?"":"Press Refresh to sync the public game catalog."):"Extension not detected. Install the RatOS Game Scraper, open its popup, paste this site's address and press Connect, then reload this page.";
+  $("#ghelp").textContent="GN-Math catalog loads directly from its public GitHub repository. The browser extension is optional.";
   CURLS.forEach(u=>URL.revokeObjectURL(u));CURLS=[];
   $("#ggrid").innerHTML=l.slice(0,CAT.lim).map(g=>{const k=gkey(g),sv=SAVED.has(k),e=esc(k);return`<div class="gc${sv?" sv":""}" data-k="${e}" title="${esc(g.desc||g.title)}"><img loading="lazy" referrerpolicy="no-referrer" ${sv?`data-sk="${e}"`:""} src="${esc(g.icon)}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(g.title)}</b><span><button class="go" data-a="p">Play</button><button data-a="f" title="Fullscreen">&#9974;</button><button data-a="s" class="${CAT.fav.has(k)?"on":""}" title="Favorite">&#9733;</button><button data-a="o" title="Open original game page">&#8599;</button><button data-a="gh" title="Save an authorized copy to your GitHub repository">GitHub</button></span></div>`}).join("")+(n>CAT.lim?`<button id="gmore">Show more (${n-CAT.lim})</button>`:"");
   $("#ggrid").querySelectorAll("img[data-sk]").forEach(async im=>{const r=await dbv("get",im.dataset.sk);if(r&&r.blob){const u=URL.createObjectURL(r.blob);CURLS.push(u);im.src=u;im.style.visibility=""}})}
@@ -423,7 +463,7 @@ function openGames(){openWin("games","Games",780,580,b=>{
   const tab=m=>{$("#gcat").hidden=m;$("#gmine").hidden=!m;$("#tcat").classList.toggle("go",!m);$("#tmine").classList.toggle("go",m)};$("#tcat").onclick=()=>tab(0);$("#tmine").onclick=()=>tab(1);
   let tm;$("#gq").oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{CAT.lim=120;renderCat()},120)};
   $("#gfv").onclick=()=>{$("#gfv").classList.toggle("on");CAT.lim=120;renderCat()};
-  $("#grf").onclick=()=>{if(!CAT.ext){CAT.status="Extension not detected yet";renderCat();return}CAT.scanning=true;CAT.status="Asking the extension to rescan...";extSend("scan");renderCat()};
+  $("#grf").onclick=()=>loadOfficialGNCatalog();
   $("#gcl").onclick=()=>{if(confirm("Clear the saved game list? You can rescan it any time.")){CAT.games=[];LS.set("gcat",[]);renderCat()}};
   const gcfg=GGH();$("#ggh-repo").value=gcfg.repo||"";$("#ggh-token").value=gcfg.token||"";$("#ggh-branch").value=gcfg.branch||"main";$("#ggh-folder").value=gcfg.folder||"games/gn-math";
   $("#ggh-toggle").onclick=()=>{$("#ggh-panel").hidden=!$("#ggh-panel").hidden};
@@ -431,7 +471,7 @@ function openGames(){openWin("games","Games",780,580,b=>{
   $("#ggh-load").onclick=async()=>{try{const n=await loadGitHubGamesIntoRatOS();CAT.status=`Loaded ${n} HTML game(s) from your GitHub folder into My files.`;await renderLib();renderCat()}catch(err){CAT.status="GitHub load failed: "+err.message;renderCat()}};
   $("#ggrid").onclick=async e=>{if(e.target.id==="gmore"){CAT.lim+=120;renderCat();return}const c=e.target.closest(".gc");if(!c)return;const a=e.target.dataset.a,k=c.dataset.k,g=CAT.games.find(x=>gkey(x)===k);
     if(a==="s"){CAT.fav.has(k)?CAT.fav.delete(k):CAT.fav.add(k);LS.set("gfav",[...CAT.fav]);renderCat()}else if(a==="o"){if(g)window.open(g.url||g.entry,"_blank","noopener,noreferrer")}else if(a==="gh"&&g){if(!confirm(`Save "${g.title}" to your GitHub repository? Confirm that you have permission under the game's license or from its creator to copy and host this game.`))return;e.target.disabled=true;e.target.textContent="Saving…";try{const path=await saveCatalogGameToGitHub(g);e.target.textContent="Saved";CAT.status="Saved to GitHub: "+path;renderCat()}catch(err){e.target.disabled=false;e.target.textContent="GitHub";CAT.status="GitHub save failed: "+err.message;renderCat()}}else playCat(k,a==="f")};
-  loadSaved().then(renderCat);renderCat();extSend("getGames");
+  loadSaved().then(renderCat);renderCat();loadOfficialGNCatalog();extSend("getGames");
   renderLib=async()=>{const l=await dbx("getAll");$("#gl").innerHTML=l.length?l.map(g=>`<div class="gm"><b>${esc(g.name)}</b><button class="go" data-p="${esc(g.name)}">Play</button><button data-d="${esc(g.name)}">Delete</button></div>`).join(""):"<p class='note'>No games yet. Upload, paste, or save one with Page Saver.</p>";
     $("#gl").querySelectorAll("[data-p]").forEach(x=>x.onclick=async()=>{const g=l.find(y=>y.name===x.dataset.p);playGame(g.name,g.html)});
     $("#gl").querySelectorAll("[data-d]").forEach(x=>x.onclick=async()=>{await dbx("delete",x.dataset.d);renderLib()})};renderLib();
