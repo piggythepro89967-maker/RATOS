@@ -1,5 +1,7 @@
-// Serves RatOS (index.html) and a small allow-listed proxy at /p?url=...
+// Serves RatOS (index.html), the OPSEC browser backend (proxy.js: /api/* and /x/*) and a small allow-listed proxy at /p?url=...
+// This file is the ONLY place that creates an HTTP server. proxy.js is a plain module and never listens on a port.
 const http = require("http"), fs = require("fs"), path = require("path");
+const proxy = require("./proxy");
 const OK = /^https:\/\/(html\.duckduckgo\.com|raw\.githubusercontent\.com|[\w-]+\.github\.io)\//;
 
 async function grab(u) {
@@ -23,8 +25,17 @@ function pipeFile(res, file, opts) {
   return s.pipe(res);
 }
 
+const wantsJson = (req, url) => url.pathname.startsWith("/api/") || /application\/json/.test(req.headers.accept || "") && !/text\/html/.test(req.headers.accept || "");
+function notFound(req, res, url) {
+  if (wantsJson(req, url)) { res.writeHead(404, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ error: "Not found: " + url.pathname })); }
+  res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); res.end("not found");
+}
+
 async function handle(req, res) {
+  // OPSEC browser backend first: /x/<token>/... (proxied pages) and /api/token, /api/search, /api/suggest
+  if (proxy.handle(req, res)) return;
   const url = new URL(req.url, "http://x");
+  if (url.pathname === "/healthz") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()) })); }
   if (url.pathname === "/studio.mp4" || url.pathname === "/gameplay.mp4") {
     const name = url.pathname.slice(1), f = path.join(__dirname, name);
     let st; try { st = fs.statSync(f); } catch (_) { res.writeHead(404); return res.end(name + " is missing"); }
@@ -60,24 +71,35 @@ async function handle(req, res) {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     return pipeFile(res, path.join(__dirname, "index.html"));
   }
-  res.writeHead(404); res.end("not found");
+  notFound(req, res, url);
 }
 
 const server = http.createServer((req, res) => {
-  handle(req, res).catch(() => { try { if (!res.headersSent) res.writeHead(500); res.end(); } catch (_) {} });
+  handle(req, res).catch((e) => {
+    try {
+      if (!res.headersSent) { res.writeHead(500, { "content-type": "application/json" }); res.end(JSON.stringify({ error: "Server error: " + (e && e.message || e) })); }
+      else res.end();
+    } catch (_) {}
+  });
 });
 
-// If the port is taken (usually an old copy still running), try the next one instead of crashing.
-// On Render the port is fixed by the PORT variable, so there it just reports the problem.
-let port = Number(process.env.PORT) || 3000, tries = 0;
-server.on("error", (e) => {
-  if (e.code === "EADDRINUSE" && !process.env.PORT && tries++ < 20) {
-    console.log(`Port ${port} is busy (an old copy is probably still running). Trying ${port + 1}...`);
-    port++; server.listen(port);
-  } else {
-    console.error(e.code === "EADDRINUSE" ? `Port ${port} is already in use. Stop the other copy of the server, then try again.` : e);
-    process.exit(1);
-  }
-});
-server.on("listening", () => console.log(`RatOS is running at http://localhost:${port}`));
-server.listen(port);
+// Render gives us the port in PORT (10000) and needs the server on 0.0.0.0.
+// Locally, if the port is taken (usually an old copy still running), try the next one instead of crashing.
+function start() {
+  let port = Number(process.env.PORT) || 3000, tries = 0;
+  server.on("error", (e) => {
+    if (e.code === "EADDRINUSE" && !process.env.PORT && tries++ < 20) {
+      console.log(`Port ${port} is busy (an old copy is probably still running). Trying ${port + 1}...`);
+      port++; server.listen(port, "0.0.0.0");
+    } else {
+      console.error(e.code === "EADDRINUSE" ? `Port ${port} is already in use. Stop the other copy of the server, then try again.` : e);
+      process.exit(1);
+    }
+  });
+  server.on("listening", () => console.log(`RatOS is running on port ${server.address().port}`));
+  server.listen(port, "0.0.0.0");
+  const quit = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+  process.on("SIGTERM", quit); process.on("SIGINT", quit);
+}
+if (require.main === module) start();
+module.exports = { server, handle, start };
