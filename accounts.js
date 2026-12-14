@@ -101,6 +101,7 @@ function limited(req, max) {
 const send = (res, code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
 const readBody = req => new Promise((ok, no) => { let b = ""; req.on("data", c => { b += c; if (b.length > 8192) { no(new Error("too big")); req.destroy(); } }); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch (_) { no(new Error("bad json")); } }); req.on("error", no); });
 const NAME = /^[A-Za-z0-9_.-]{3,20}$/;
+const PUBLIC_PW = new Set(["rat is the best"]); // the old lock-screen password, readable by anyone who viewed the page source
 
 // prank queue + "who is online" live in memory only (never saved to GitHub)
 const pending = new Map(), seen = new Map(), PRANKS = ["jumpscare", "virus"];
@@ -139,6 +140,7 @@ async function route(req, res, url) {
     if (act === "register") {
       if (!NAME.test(name)) return send(res, 400, { error: "Username: 3-20 letters, numbers, . _ -" });
       if (pw.length < 8 || pw.length > 200) return send(res, 400, { error: "Password must be at least 8 characters" });
+      if (PUBLIC_PW.has(pw.trim().toLowerCase())) return send(res, 400, { error: "That password was public (it used to be in the website's code). Pick a different one." });
       const salt = crypto.randomBytes(16).toString("hex"), hash = await hashPw(pw, salt);
       try {
         const role = await update("new account", db => {
