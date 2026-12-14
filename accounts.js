@@ -92,6 +92,10 @@ function remember(u, req) { // note which devices / networks an account has used
 }
 
 // ---- tiny rate limit (per IP) ----
+const bad = new Map();
+function failCount(k) { const a = (bad.get(k) || []).filter(t => Date.now() - t < 6e4); bad.set(k, a); return a.length; }
+const tooManyFails = (req, key) => failCount(clientIp(req) + "|" + key) >= 8 || failCount(clientIp(req)) >= 60;
+function noteFail(req, key) { for (const k of [clientIp(req) + "|" + key, clientIp(req)]) { failCount(k); bad.get(k).push(Date.now()); } if (bad.size > 8000) bad.clear(); }
 const hits = new Map();
 function limited(req, max) {
   const ip = clientIp(req), now = Date.now(), a = (hits.get(ip) || []).filter(t => now - t < 6e4);
@@ -112,7 +116,7 @@ async function route(req, res, url) {
   const act = url.pathname.slice("/api/auth/".length), GET = req.method === "GET";
   if (!GET && req.method !== "POST") return send(res, 405, { error: "Use GET or POST" });
   if (GET && !["status", "me", "users", "check", "poll", "online"].includes(act)) return send(res, 404, { error: "Not found" });
-  if (GET && act === "status") return send(res, 200, { storage: useGH ? "github" : "local" });
+  if (GET && act === "status") return send(res, 200, { storage: useGH ? "github" : "local", ownerReset: resetState });
   const banned = why => send(res, 403, { banned: true, reason: why });
 
   if (GET && act === "check") { // called when the page opens: is this device (or signed-in account) banned?
@@ -134,8 +138,9 @@ async function route(req, res, url) {
   }
 
   if (act === "register" || act === "login") {
-    if (limited(req, 10)) return send(res, 429, { error: "Too many tries, wait a minute" });
+    if (act === "register" && limited(req, 30)) return send(res, 429, { error: "Too many tries, wait a minute" });
     const b = await readBody(req), name = String(b.username || "").trim(), pw = String(b.password || ""), key = name.toLowerCase();
+    if (act === "login" && tooManyFails(req, key)) return send(res, 429, { error: "Too many wrong tries, wait a minute" });
     const db0 = await load(true), hit = banHit(db0, req); if (hit !== null) return banned(hit); // banned device/network: ban screen, no new accounts
     if (act === "register") {
       if (!NAME.test(name)) return send(res, 400, { error: "Username: 3-20 letters, numbers, . _ -" });
@@ -154,7 +159,7 @@ async function route(req, res, url) {
     }
     const u = db0.users[key];
     const hash = await hashPw(pw, u ? u.salt : "0".repeat(32)); // same work whether or not the user exists
-    if (!u || !same(hash, u.hash)) return send(res, 401, { error: "Wrong username or password" });
+    if (!u || !same(hash, u.hash)) { noteFail(req, key); return send(res, 401, { error: "Wrong username or password" }); }
     if (u.banned) return banned(u.banned.reason);
     if (remember(u, req)) update("device seen", d => { const x = d.users[key]; if (x) remember(x, req); }).catch(() => {});
     return send(res, 200, { token: mint(key), username: u.name, role: roleOf(key, u) });
@@ -223,8 +228,9 @@ function handle(req, res) {
 // On your host set OWNER_USERNAME (the name to use) and RESET_OWNER_PASSWORD (the new password), then redeploy.
 // That account is created (or fixed) as the owner with that password. REMOVE RESET_OWNER_PASSWORD afterwards,
 // otherwise the password is reset again on every restart.
-const RESET_PW = process.env.RESET_OWNER_PASSWORD, OWNER_NAME = (process.env.OWNER_USERNAME || "").trim();
-if (RESET_PW) (async () => {
+let resetState = process.env.RESET_OWNER_PASSWORD ? "starting" : "off"; // shown on /api/auth/status
+const RESET_PW = (process.env.RESET_OWNER_PASSWORD || "").trim(), OWNER_NAME = (process.env.OWNER_USERNAME || "").trim();
+if (process.env.RESET_OWNER_PASSWORD) (async () => {
   if (!NAME.test(OWNER_NAME)) throw new Error("set OWNER_USERNAME (3-20 letters, numbers, . _ -) to use RESET_OWNER_PASSWORD");
   if (RESET_PW.length < 8) throw new Error("RESET_OWNER_PASSWORD must be at least 8 characters");
   const salt = crypto.randomBytes(16).toString("hex"), hash = await hashPw(RESET_PW, salt), key = OWNER_NAME.toLowerCase();
@@ -233,7 +239,8 @@ if (RESET_PW) (async () => {
     Object.assign(u, { salt, hash, role: "owner" }); delete u.banned;
     for (const [k, x] of Object.entries(db.users)) if (k !== key && x.role === "owner") x.role = "admin"; // only one owner
   });
+  resetState = `done: "${OWNER_NAME}" is the owner with the password you set`;
   console.log(`accounts: owner "${OWNER_NAME}" password was reset. Remove RESET_OWNER_PASSWORD from your settings now.`);
-})().catch(e => console.error("accounts: owner reset failed:", e.message));
+})().catch(e => { resetState = "FAILED: " + e.message; console.error("accounts: owner reset failed:", e.message); });
 if (!useGH) console.log("accounts: no GITHUB_TOKEN/GITHUB_REPO set, saving accounts to ./data/accounts.json");
 module.exports = { handle };
