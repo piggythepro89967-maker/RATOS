@@ -219,5 +219,21 @@ function handle(req, res) {
   route(req, res, url).catch(e => { if (!res.headersSent) send(res, 500, { error: /GitHub/.test(e.message) ? "Account storage is unavailable right now" : e.message }); console.error("accounts:", e.message); });
   return true;
 }
+// ---- locked out? one-time owner reset ----
+// On your host set OWNER_USERNAME (the name to use) and RESET_OWNER_PASSWORD (the new password), then redeploy.
+// That account is created (or fixed) as the owner with that password. REMOVE RESET_OWNER_PASSWORD afterwards,
+// otherwise the password is reset again on every restart.
+const RESET_PW = process.env.RESET_OWNER_PASSWORD, OWNER_NAME = (process.env.OWNER_USERNAME || "").trim();
+if (RESET_PW) (async () => {
+  if (!NAME.test(OWNER_NAME)) throw new Error("set OWNER_USERNAME (3-20 letters, numbers, . _ -) to use RESET_OWNER_PASSWORD");
+  if (RESET_PW.length < 8) throw new Error("RESET_OWNER_PASSWORD must be at least 8 characters");
+  const salt = crypto.randomBytes(16).toString("hex"), hash = await hashPw(RESET_PW, salt), key = OWNER_NAME.toLowerCase();
+  await update("owner password reset", db => {
+    const u = db.users[key] || (db.users[key] = { name: OWNER_NAME, created: new Date().toISOString() });
+    Object.assign(u, { salt, hash, role: "owner" }); delete u.banned;
+    for (const [k, x] of Object.entries(db.users)) if (k !== key && x.role === "owner") x.role = "admin"; // only one owner
+  });
+  console.log(`accounts: owner "${OWNER_NAME}" password was reset. Remove RESET_OWNER_PASSWORD from your settings now.`);
+})().catch(e => console.error("accounts: owner reset failed:", e.message));
 if (!useGH) console.log("accounts: no GITHUB_TOKEN/GITHUB_REPO set, saving accounts to ./data/accounts.json");
 module.exports = { handle };
