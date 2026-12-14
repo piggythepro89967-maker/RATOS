@@ -9,7 +9,7 @@ button{cursor:pointer;border:0;border-radius:8px;background:#2a3f50;padding:7px 
 input,select,textarea{background:#16242f;border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
 #lock{position:fixed;inset:0;z-index:999;display:grid;place-items:center;text-align:center;background:rgba(6,12,18,.5);backdrop-filter:blur(8px)}
 #lock h1{font-size:84px;font-weight:200;margin:0}#lock p{color:var(--mute);margin:0 0 28px}
-#lock input{width:260px;text-align:center;font-size:16px;padding:11px}#lock.bad input{animation:sh .3s;border-color:#e5646e}
+#lf{display:flex;flex-direction:column;align-items:center;gap:10px}#le{color:#ff8b94;min-height:18px;font-size:13px;max-width:280px}#lf button{padding:9px 28px}#lock input{width:260px;text-align:center;font-size:16px;padding:11px}#lock.bad input{animation:sh .3s;border-color:#e5646e}
 @keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 #desk{position:fixed;inset:0 0 56px 0;z-index:1}
 #icons{display:grid;grid-template-columns:repeat(auto-fill,84px);grid-auto-rows:92px;gap:6px;padding:14px;height:100%;grid-auto-flow:column;align-content:start;justify-content:start}
@@ -177,7 +177,7 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 <path class="dr hd" pathLength="1" d="M28 62C28 44 42 34 60 34s32 10 32 28c0 16-10 28-24 34l-8 5-8-5C38 90 28 78 28 62z"/><path class="dr" pathLength="1" d="M42 84L10 77M42 91L12 98M78 84l32-7M78 91l30 7"/>
 <circle class="fd" cx="46" cy="60" r="4.5" style="fill:var(--acc)"/><circle class="fd" cx="74" cy="60" r="4.5" style="fill:var(--acc)"/><circle class="fd" cx="60" cy="88" r="5" style="fill:var(--acc2)"/></svg><div id="bl">RAT<b>OS</b></div><pre id="blog"></pre><div id="bbar"><i></i></div><small>Press any key to skip</small></div></div>
 <div id="setup" hidden><div class="su" id="suc"></div><div class="snav" id="snav"></div></div>
-<div id="lock"><div><h1 id="lt"></h1><p id="ld"></p><div class="lav">R</div><div class="lnm">Rat</div><form id="lf"><input id="pw" type="password" placeholder="Password" autocomplete="off" autofocus></form></div></div>
+<div id="lock"><div><h1 id="lt"></h1><p id="ld"></p><div class="lav">R</div><div class="lnm">Rat</div><form id="lf"><input id="lu" placeholder="Username" autocomplete="username" maxlength="20"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus><div id="le"></div><button class="go" type="submit">Sign in</button></form></div></div>
 <div id="desk"><div id="icons"></div></div>
 <div id="menubar"><button data-m="rat" title="RatOS"><svg viewBox="0 0 120 120" width="17" height="17"><g style="fill:none;stroke:currentColor;stroke-width:9;stroke-linecap:round"><circle cx="30" cy="36" r="17"/><circle cx="90" cy="36" r="17"/><path d="M28 62C28 44 42 34 60 34s32 10 32 28c0 16-10 28-24 34l-8 5-8-5C38 90 28 78 28 62z"/></g></svg></button><b id="mbapp">Desktop</b>
 <button data-m="File">File</button><button data-m="View">View</button><button data-m="Window">Window</button><button data-m="Help">Help</button>
@@ -197,7 +197,6 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
    You can also paste/upload/drop it inside the app and it will be remembered in this browser. */
 const YOUR_YOUTUBE_PLAYER_HTML = ``;
 /* ============================================================== */
-const PASSWORD="rat is the best"; // cosmetic lock: anyone who views the page source can read this
 const $=s=>document.querySelector(s),LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){alert("Browser storage is full")}}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -305,12 +304,15 @@ addEventListener("pointerup",()=>down=false);
 const BOOT=["RatOS firmware 1.0","Memory check: 16384 MB","Mounting /home/rat","Loading modules: net, ai, games, media","Starting OPSEC browser service","Starting assistant service","Drawing desktop"];let skip=false;
 addEventListener("keydown",()=>skip=true);$("#boot").onclick=()=>skip=true;const sl=ms=>skip?0:new Promise(r=>setTimeout(r,ms));
 (async()=>{const L=$("#blog");for(let i=0;i<BOOT.length&&!skip;i++){for(const c of"[ OK ] "+BOOT[i]){L.textContent+=c;await sl(10)}L.textContent+="\n";$("#bbar i").style.width=(i+1)/BOOT.length*100+"%";await sl(150)}
-  $("#bbar i").style.width="100%";await sl(450);$("#boot").style.opacity=0;setTimeout(()=>{$("#boot").remove();$("#pw").focus()},650)})();
+  $("#bbar i").style.width="100%";await sl(450);$("#boot").style.opacity=0;setTimeout(()=>{$("#boot").remove();focusLock()},650)})();
 
 /* ---- lock ---- */
 const tick=()=>{const d=new Date();$("#lt").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});$("#ld").textContent=d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"});$("#clock").textContent=d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+"  "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})};
 tick();setInterval(tick,10000);
-$("#lf").onsubmit=e=>{e.preventDefault();if($("#pw").value===PASSWORD){$("#lock").style.display="none"}else{$("#lock").classList.add("bad");$("#pw").value="";setTimeout(()=>$("#lock").classList.remove("bad"),400)}};
+$("#lu").value=LS.get("lastuser","");
+$("#lf").onsubmit=async e=>{e.preventDefault();const L=$("#lock"),er=$("#le");er.textContent="";
+  try{const r=await authApi("login",{username:$("#lu").value,password:$("#pw").value});AUTH.tok=r.token;LS.set("lastuser",r.username);LS.set("name",r.username);applyName();setMe({username:r.username,role:r.role});$("#pw").value="";L.style.display="none"}
+  catch(x){er.textContent=x.message;$("#pw").value="";L.classList.add("bad");setTimeout(()=>L.classList.remove("bad"),400)}};
 
 /* ---- window manager ---- */
 let z=10,activeId=null;const wins={};
@@ -590,7 +592,8 @@ rebuildApps();renderShell();
 
 /* ---- mac + windows shell ---- */
 function closeW(id){const w=wins[id];if(w){w.el.remove();delete wins[id];dock()}}
-function lockNow(){$("#lock").style.display="";$("#pw").value="";$("#pw").focus()}
+function focusLock(){($("#lu").value?$("#pw"):$("#lu")).focus()}
+function lockNow(){$("#lock").style.display="";$("#pw").value="";$("#le").textContent="";focusLock()}
 const MENU={rat:[["About RatOS",()=>alert("RatOS 2.0\nA one-file web desktop.")],["Change theme",()=>{pi=(pi+1)%PAL.length;setPal()}],["Next background",()=>setBg(bgi+1,1)],0,["Lock screen",lockNow],["Run setup again",()=>{LS.set("setupDone",false);location.reload()}],["Restart",()=>location.reload()]],
  File:[["Open App Store",()=>openStore("discover")],["Close window",()=>activeId&&closeW(activeId)]],
  View:[["Toggle full screen",()=>activeId&&wins[activeId].el.classList.toggle("max")],["Spotlight search",()=>openSpot()],0,...BGS.map((m,i)=>["Background: "+m.n,()=>setBg(i,1)])],
@@ -1020,17 +1023,21 @@ function openRat(){openWin("ratdos","RATDoS",760,560,b=>{b.classList.add("rd");
 const LANGS=["Hello","Hola","Bonjour","\u4f60\u597d","\u3053\u3093\u306b\u3061\u306f","Hallo","Ciao","Ol\u00e1","\uc548\ub155\ud558\uc138\uc694","\u041f\u0440\u0438\u0432\u0435\u0442","\u0645\u0631\u062d\u0628\u0627","\u0928\u092e\u0938\u094d\u0924\u0947"],REG=["United States","Canada","United Kingdom","Australia","Germany","France","Japan","Brazil","India","Mexico"];
 const su={region:LS.get("region","United States"),name:LS.get("name","")};let suT;
 function applyName(){const n=LS.get("name","")||"Rat";document.querySelectorAll(".lnm,.sf b").forEach(e=>e.textContent=n);document.querySelectorAll(".lav").forEach(e=>e.textContent=n[0].toUpperCase())}
-function setupDone(){clearInterval(suT);LS.set("setupDone",true);$("#setup").style.opacity=0;setTimeout(()=>{$("#setup").hidden=true;$("#setup").style.opacity="";$("#pw").focus()},600)}
+function setupDone(){clearInterval(suT);LS.set("setupDone",true);$("#setup").style.opacity=0;setTimeout(()=>{$("#setup").hidden=true;$("#setup").style.opacity="";focusLock()},600)}
 function setupGo(n){clearInterval(suT);$("#setup").hidden=false;let h="";
   if(n===0){h='<div class="hi" id="hi">Hello</div>';let i=0;suT=setInterval(()=>{const e=$("#hi");if(!e)return;e.textContent=LANGS[++i%LANGS.length];e.style.animation="none";void e.offsetWidth;e.style.animation=""},1800)}
   if(n===1)h=`<h1>Select Your Country or Region</h1><div class="rl">${REG.map(r=>`<div class="${r===su.region?"on":""}">${r}</div>`).join("")}</div>`;
-  if(n===2)h=`<h1>Create a Computer Account</h1><p>Fill in the following information to set up your account.</p><input id="sun" placeholder="Full name" maxlength="24" value="${esc(su.name)}"><p style="font-size:12px">This is a demo setup. Your lock screen password stays the same.</p>`;
+  if(n===2){su.mode=su.mode||"up";const up=su.mode==="up";h=`<h1>${up?"Create Your Account":"Sign In"}</h1><p>${up?"Pick a username and password. This is how you'll sign in to RatOS.":"Sign in with the account you already made."}</p><input id="sun" placeholder="Username" autocomplete="username" maxlength="20" value="${esc(su.name)}"><input id="spw" type="password" placeholder="Password${up?" (8+ characters)":""}" autocomplete="${up?"new-password":"current-password"}">${up?'<input id="spw2" type="password" placeholder="Confirm password" autocomplete="new-password">':""}<p id="serr" style="color:#ffb3ba;font-size:13px;min-height:18px"></p><p style="font-size:13px"><a href="#" id="sali" style="color:#9fd0ff">${up?"I already have an account":"I need to create an account"}</a></p>`}
   if(n===3)h=`<h1>Choose Your Look</h1><p>Pick an accent color. You can change it any time from the menu bar.</p><div class="sw">${PAL.map((p,i)=>`<i data-i="${i}" class="${i===pi?"on":""}" style="background:linear-gradient(135deg,${p[0]},${p[1]})"></i>`).join("")}</div>`;
   if(n===4){h='<div class="spn"></div><h1>Setting Up Your RatOS</h1><p id="sst">Creating your account...</p>';const L=["Creating your account...","Applying your look...","Almost ready..."];let i=0;suT=setInterval(()=>{const e=$("#sst");if(e&&++i<L.length)e.textContent=L[i]},1200);setTimeout(setupDone,3800)}
   $("#suc").innerHTML=h;$("#snav").innerHTML=(n>0&&n<4?'<button id="sb">Back</button>':"<span></span>")+(n<4?'<button class="blue" id="sn">Continue</button>':"");
-  $("#suc").onclick=e=>{const r=e.target.closest(".rl div"),w=e.target.closest(".sw i");if(r){su.region=r.textContent;LS.set("region",su.region);$("#suc").querySelectorAll(".rl div").forEach(x=>x.classList.toggle("on",x===r))}
+  $("#suc").onclick=e=>{if(e.target.id==="sali"){e.preventDefault();su.mode=su.mode==="in"?"up":"in";setupGo(2);return}const r=e.target.closest(".rl div"),w=e.target.closest(".sw i");if(r){su.region=r.textContent;LS.set("region",su.region);$("#suc").querySelectorAll(".rl div").forEach(x=>x.classList.toggle("on",x===r))}
     if(w){pi=+w.dataset.i;setPal();$("#suc").querySelectorAll(".sw i").forEach(x=>x.classList.toggle("on",x===w))}};
-  $("#snav").onclick=e=>{if(e.target.id==="sb")setupGo(n-1);if(e.target.id==="sn"){if(n===2){const v=$("#sun").value.trim();if(!v)return $("#sun").focus();su.name=v;LS.set("name",v);applyName()}setupGo(n+1)}};
+  $("#snav").onclick=async e=>{if(e.target.id==="sb")setupGo(n-1);if(e.target.id==="sn"){if(n===2){const u=$("#sun").value.trim(),p=$("#spw").value,er=$("#serr"),up=su.mode==="up";er.textContent="";
+    if(!u||!p){er.textContent="Enter a username and password";return}if(up&&p!==$("#spw2").value){er.textContent="The passwords don't match";return}
+    e.target.disabled=true;try{const r=await authApi(up?"register":"login",{username:u,password:p});AUTH.tok=r.token;LS.set("lastuser",r.username);LS.set("name",r.username);su.name=r.username;applyName();setMe({username:r.username,role:r.role})}catch(x){er.textContent=x.message;e.target.disabled=false;return}}
+    setupGo(n+1)}};
+  $("#suc").onkeydown=e=>{if(e.key==="Enter"){const b=$("#sn");if(b)b.click()}};
 }
 applyName();if(!LS.get("setupDone",false))setupGo(0);
 </script></body></html>
