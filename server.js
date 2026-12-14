@@ -1,6 +1,5 @@
 // Serves RatOS (index.html) and a small allow-listed proxy at /p?url=...
 const http = require("http"), fs = require("fs"), path = require("path");
-const proxy = require("./proxy");
 const OK = /^https:\/\/(html\.duckduckgo\.com|raw\.githubusercontent\.com|[\w-]+\.github\.io)\//;
 
 async function grab(u) {
@@ -25,7 +24,6 @@ function pipeFile(res, file, opts) {
 }
 
 async function handle(req, res) {
-  if (proxy.handle(req, res)) return;
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/studio.mp4" || url.pathname === "/gameplay.mp4") {
     const name = url.pathname.slice(1), f = path.join(__dirname, name);
