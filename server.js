@@ -57,6 +57,14 @@ async function handle(req, res) {
     res.writeHead(200, { "content-type": url.pathname.endsWith(".html") ? "text/html; charset=utf-8" : url.pathname.endsWith(".json") ? "application/json; charset=utf-8" : "text/javascript; charset=utf-8", "cache-control": "no-cache" });
     return pipeFile(res, path.join(__dirname, url.pathname.slice(1)));
   }
+  // images and sounds for the Doors prank (fixed list, so nothing else on disk is reachable)
+  const asset = /^\/ransom\/(ransom_idle\.png|ransom_attack\.png|stop_sign\.png|Gold\.png|spawn\.wav|attack\.wav|install\.wav)$/.exec(url.pathname);
+  if (asset) {
+    const f = path.join(__dirname, "ransom", asset[1]);
+    if (!fs.existsSync(f)) { res.writeHead(404); return res.end(asset[1] + " is missing"); }
+    res.writeHead(200, { "content-type": asset[1].endsWith(".png") ? "image/png" : "audio/wav", "cache-control": "public, max-age=86400" });
+    return pipeFile(res, f);
+  }
   if (url.pathname === "/p") {
     try {
       const r = await grab(url.searchParams.get("url") || "");
