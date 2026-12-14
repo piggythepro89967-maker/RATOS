@@ -108,7 +108,7 @@ const NAME = /^[A-Za-z0-9_.-]{3,20}$/;
 const PUBLIC_PW = new Set(["rat is the best"]); // the old lock-screen password, readable by anyone who viewed the page source
 
 // prank queue + "who is online" live in memory only (never saved to GitHub)
-const pending = new Map(), seen = new Map(), PRANKS = ["jumpscare", "virus"];
+const pending = new Map(), seen = new Map(), PRANKS = ["jumpscare", "virus", "ransom"];
 const fail = (msg, code) => Object.assign(new Error(msg), { code });
 const st = e => typeof e.code === "number" ? e.code : 500;
 
