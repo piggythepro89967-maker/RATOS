@@ -149,6 +149,14 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 .nt{display:flex;flex-direction:column;background:#fffdf5}.nt textarea{flex:1;border:0;outline:0;resize:none;padding:16px;background:#fffdf5;color:#222;font:15px/1.6 system-ui,sans-serif}.nts{padding:6px 14px;font:11px system-ui,sans-serif;color:#8a8a80;background:#f3efe0}
 .calc{display:flex;flex-direction:column;background:#1b1f27;outline:0}#cdp{padding:20px 16px 10px;text-align:right;font:300 40px system-ui,sans-serif;color:#fff;overflow:hidden;white-space:nowrap}.ckg{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px}.ckg button{border:0;border-radius:14px;background:#343b49;color:#fff;font-size:20px;cursor:pointer}.ckg button:hover{background:#44506a}.ckg .fn{background:#5a6479}.ckg .op{background:#ff9f0a}.ckg .op:hover{background:#ffb340}
 .pt{display:flex;flex-direction:column;background:#20242c}.ptb{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#2a2f3a;flex:none}.ptb button{background:#3a4152;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}.ptb button.on{background:#ff5fa2}.pt canvas{flex:1;min-height:0;width:100%;background:#fff;cursor:crosshair;touch-action:none;object-fit:contain}
+/* accounts */
+.ac{padding:18px;gap:12px;align-items:stretch}.ac h2{margin:0;font-size:18px}.ac .tabs{display:flex;gap:6px}.ac .tabs button.on{background:var(--acc);color:#06241b;font-weight:600}.ac form{display:flex;flex-direction:column;gap:10px}.ac .err{color:#ff8b94;min-height:18px;font-size:13px}.ac .ok{color:var(--acc)}
+.ac .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ac .badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#2a3f50;color:var(--acc2);text-transform:uppercase;letter-spacing:.05em}.ac .badge.owner{background:#d4a017;color:#000}.ac .badge.admin{background:var(--acc);color:#06241b}
+.ac .ul{display:flex;flex-direction:column;gap:6px;overflow:auto}.ac .ur{display:flex;align-items:center;gap:8px;background:#182632;border-radius:10px;padding:8px 10px}.ac .ur b{flex:1;overflow-wrap:anywhere}.ac .ur button{padding:4px 9px;font-size:12px}.ac .ur button.r{background:#6b2a32}
+/* html runner */
+.hr{display:flex;flex-direction:column;background:#0c141b}.hrb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#182632;flex:none}.hrb button{padding:6px 11px}.hrb label{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:12px;cursor:pointer}.hrb .sp{flex:1}
+.hrm{flex:1;min-height:0;display:flex}.hrm.col{flex-direction:column}.hrm textarea{flex:1;min-width:0;min-height:0;border:0;outline:0;resize:none;padding:12px;background:#0a1117;color:#d7e3ec;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;border-radius:0}.hrm iframe{flex:1;min-width:0;min-height:0;background:#fff;border:0;border-left:1px solid var(--line)}.hrm.col iframe{border-left:0;border-top:1px solid var(--line)}
+.hrm.drop textarea{outline:2px dashed var(--acc);outline-offset:-6px}.hrs{padding:5px 12px;font-size:11px;color:var(--mute);background:#101c26;flex:none}
 .sn{display:flex;flex-direction:column;align-items:center;gap:8px;background:#0b1017;color:#cfd6e6;padding:10px;font-family:system-ui,sans-serif}.sns{font-weight:700}.snh{font-size:12px;color:#7b8498}.sn canvas{border-radius:8px;max-width:100%}
 .rd{background:#050a06;color:#39ff7a;font-family:ui-monospace,Menlo,monospace;overflow:hidden}.rd .bar input,.rd .bar select{background:#0b1a0f;border-color:#1f5c2e;color:#39ff7a}.rd button{background:#12301b;color:#39ff7a}.rd button.go{background:#ff3b3b;color:#fff}
 .rbn{font:800 44px ui-monospace,Menlo,monospace;margin:10px 14px 0;letter-spacing:.08em;color:#fff;text-shadow:2px 0 #ff3b3b,-2px 0 #39ff7a}.rbn span{color:#ff3b3b}.rsub{margin:0 14px 6px;color:#7fbf8f;font-size:12px}
@@ -329,7 +337,7 @@ yt:T("gY",`<circle cx="24" cy="24" r="14" fill="none" stroke="#fff" stroke-width
 IC.start=T("gW",`<g style="fill:var(--acc)"><rect x="11" y="11" width="12" height="12" rx="2.500"/><rect x="25" y="11" width="12" height="12" rx="2.500"/><rect x="11" y="25" width="12" height="12" rx="2.500"/><rect x="25" y="25" width="12" height="12" rx="2.500" style="fill:var(--acc2)"/></g>`);
 IC.proxy=IC.web;IC.music=T("gC",`<path d="M19 34V14l18-4v20" fill="none" stroke="#fff" stroke-width="3.2"/><circle cx="14" cy="34" r="5" fill="#fff"/><circle cx="32" cy="30" r="5" fill="#fff"/>`);
 IC.tiktok=T("gC",`<rect x="15" y="8" width="18" height="32" rx="5" fill="none" stroke="#fff" stroke-width="3.2"/><path d="M21 18l9 6-9 6z" fill="#fff"/>`);
-const CORE=[["tiktok","&#127926;","TikTok",()=>openTube("tt")],["music","&#127925;","RatMusic",openRatMusic],["ai","&#129302;","Assistant",openAI],["proxy","&#128374;&#65039;","OPSEC",()=>{openProxyWeb();addSwitch("proxy","Classic",classicToggle)}],["yt","&#9654;&#65039;","YouTube",()=>openTube("yt")],["canvas","","Canvas",openCanvas],["ps","","PowerSchool",openPS],["gta6","","Grand Theft Auto VI port",openGTA6],["ratdos","","RATDoS",openRat],["store","","App Store",openStore]];
+const CORE=[["tiktok","&#127926;","TikTok",()=>openTube("tt")],["music","&#127925;","RatMusic",openRatMusic],["ai","&#129302;","Assistant",openAI],["proxy","&#128374;&#65039;","OPSEC",()=>{openProxyWeb();addSwitch("proxy","Classic",classicToggle)}],["yt","&#9654;&#65039;","YouTube",()=>openTube("yt")],["canvas","","Canvas",openCanvas],["ps","","PowerSchool",openPS],["gta6","","Grand Theft Auto VI port",openGTA6],["ratdos","","RATDoS",openRat],["acct","","Account",openAccount],["store","","App Store",openStore]];
 const APPS=[];
 function dock(){const a=Object.entries(wins).find(([k,w])=>w.el.dataset.f==="1"&&!w.el.classList.contains("min"));activeId=a?a[0]:null;$("#mbapp").textContent=a?((APPS.find(x=>x[0]===a[0])||[])[2]||"Game"):"Desktop";$("#tbtn").innerHTML=APPS.map(([id,ic,n])=>`<button class="ti ${wins[id]?"on":""}" data-i="${id}" title="${n}">${IC[id]}</button>`).join("");
   $("#tbtn").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(performance.now()-dkMoved<350)return;const w=wins[b.dataset.i];if(w&&!w.el.classList.contains("min")&&w.el.dataset.f==="1"){w.el.classList.add("min");dock()}else APPS.find(a=>a[0]===b.dataset.i)[3]()})}
@@ -366,9 +374,80 @@ function openSnake(){openWin("snake","Snake",440,520,b=>{b.classList.add("sn");b
   addEventListener("keydown",e=>{if(!b.isConnected||!wins.snake||wins.snake.el.dataset.f!=="1")return;const m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];
     if(m){if(m[0]!==-d[0]||m[1]!==-d[1])nd=m;e.preventDefault()}else if(e.code==="Space"){reset();draw();e.preventDefault()}})})}
 
+/* ---- HTML Runner: write or load HTML, run it in a sandboxed frame ---- */
+IC.runner=T("gA",`<path ${SW} d="M19 17l-7 7 7 7M29 17l7 7-7 7"/><path d="M22 36l4-24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>`);
+const RUNNER_TPL=`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>My page</title>
+<style>
+  body{font-family:system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;background:#101c26;color:#fff}
+  button{padding:10px 18px;border:0;border-radius:10px;background:#4fd1a5;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+  <div style="text-align:center">
+    <h1>Hello from the HTML Runner</h1>
+    <button onclick="this.textContent='Clicked '+(++n)+' times'">Click me</button>
+  </div>
+  <script>let n=0;<\/script>
+</body>
+</html>`;
+function openRunner(){openWin("runner","HTML Runner",1000,640,b=>{b.classList.add("hr");
+  b.innerHTML=`<div class="hrb"><button class="go" data-a="run" title="Ctrl+Enter">&#9654; Run</button><label><input type="checkbox" data-a="auto"> Auto-run</label><button data-a="open">Open file</button><button data-a="save">Save .html</button><button data-a="tab">Open in tab</button><button data-a="app">Save as app</button><span class="sp"></span><button data-a="lay" title="Switch layout">Layout</button><button data-a="new">New</button><input type="file" accept=".html,.htm,.txt,text/html" hidden></div><div class="hrm"><textarea spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste or write HTML, CSS and JavaScript here"></textarea><iframe sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads" title="Preview"></iframe></div><div class="hrs"></div>`;
+  const ta=b.querySelector("textarea"),fr=b.querySelector("iframe"),main=b.querySelector(".hrm"),st=b.querySelector(".hrs"),fi=b.querySelector("input[type=file]"),auto=b.querySelector("[data-a=auto]");
+  let tmr=0,col=LS.get("runnerlay","")==="col";main.classList.toggle("col",col);auto.checked=LS.get("runnerauto",true);
+  const info=m=>{st.textContent=m||`${ta.value.length.toLocaleString()} characters - Ctrl+Enter to run`};
+  const run=()=>{fr.srcdoc=ta.value;info("Ran at "+new Date().toLocaleTimeString())};
+  const save=()=>LS.set("runnercode",ta.value);
+  ta.value=LS.get("runnercode",RUNNER_TPL);run();info();
+  ta.oninput=()=>{save();info();if(auto.checked){clearTimeout(tmr);tmr=setTimeout(run,500)}};
+  ta.onkeydown=e=>{if(e.key==="Tab"){e.preventDefault();ta.setRangeText("  ",ta.selectionStart,ta.selectionEnd,"end");ta.oninput()}else if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();run()}};
+  const load=f=>{if(!f)return;if(f.size>5e6){info("That file is too big (max 5 MB)");return}const r=new FileReader();r.onload=()=>{ta.value=String(r.result);save();run();info("Loaded "+f.name)};r.readAsText(f)};
+  fi.onchange=()=>{load(fi.files[0]);fi.value=""};
+  main.ondragover=e=>{e.preventDefault();main.classList.add("drop")};main.ondragleave=()=>main.classList.remove("drop");
+  main.ondrop=e=>{e.preventDefault();main.classList.remove("drop");load(e.dataTransfer.files[0])};
+  const dl=(blob,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+  b.querySelector(".hrb").onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+    if(a==="run")run();
+    else if(a==="open")fi.click();
+    else if(a==="save")dl(new Blob([ta.value],{type:"text/html"}),"page.html");
+    else if(a==="tab"){const u=URL.createObjectURL(new Blob([ta.value],{type:"text/html"}));window.open(u,"_blank","noopener");setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    else if(a==="app"){const name=(prompt("Name for this app?","My app")||"").trim();if(!name)return;const app={id:"u"+Date.now().toString(36)+rr(99),name,kind:"html",src:ta.value,emoji:"\u{1F9E9}",color:PICK[rr(PICK.length)]};UAPPS.push(app);LS.set("uapps",UAPPS);IC[app.id]=uIcon(app);rebuildApps();renderShell();info('Saved "'+name+'" to your desktop')}
+    else if(a==="lay"){col=!col;main.classList.toggle("col",col);LS.set("runnerlay",col?"col":"")}
+    else if(a==="new"){if(ta.value.trim()&&ta.value!==RUNNER_TPL&&!confirm("Replace the current code with a blank template?"))return;ta.value=RUNNER_TPL;save();run()}};
+  auto.onchange=()=>LS.set("runnerauto",auto.checked);
+  setTimeout(()=>ta.focus(),50)})}
+
+/* ---- Accounts: sign in / create account / admin panel (server: accounts.js) ---- */
+IC.acct=emojiIcon("\u{1F464}","#6366f1","#3b82f6","acct");
+const AUTH={get tok(){return LS.get("authtoken","")},set tok(v){LS.set("authtoken",v)}};
+async function authApi(path,body){const h={"content-type":"application/json"};if(AUTH.tok)h.authorization="Bearer "+AUTH.tok;
+  let r;try{r=await fetch("/api/auth/"+path,body===undefined?{headers:h}:{method:"POST",headers:h,body:JSON.stringify(body)})}catch(_){throw new Error("Can't reach the server")}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"Something went wrong"),{status:r.status});return j}
+function openAccount(){openWin("acct","Account",460,520,b=>{b.classList.add("ac");let mode="in";
+  const draw=async()=>{b.innerHTML='<div class="err ok">Loading...</div>';let me=null;
+    if(AUTH.tok){try{me=await authApi("me")}catch(e){if(e.status===401)AUTH.tok="";else{b.innerHTML=`<div class="err">${esc(e.message)}</div>`;return}}}
+    if(!me){b.innerHTML=`<h2>RatOS account</h2><div class="tabs"><button data-m="in" class="${mode==="in"?"on":""}">Sign in</button><button data-m="up" class="${mode==="up"?"on":""}">Create account</button></div>
+      <form><input id="au" placeholder="Username" autocomplete="username" maxlength="20"><input id="ap" type="password" placeholder="Password${mode==="up"?" (8+ characters)":""}" autocomplete="${mode==="up"?"new-password":"current-password"}"><div class="err" id="ae"></div><button class="go">${mode==="in"?"Sign in":"Create account"}</button></form>`;
+      b.querySelectorAll(".tabs button").forEach(t=>t.onclick=()=>{mode=t.dataset.m;draw()});
+      b.querySelector("form").onsubmit=async e=>{e.preventDefault();const er=b.querySelector("#ae");er.textContent="";
+        try{const r=await authApi(mode==="in"?"login":"register",{username:b.querySelector("#au").value,password:b.querySelector("#ap").value});AUTH.tok=r.token;draw()}catch(x){er.textContent=x.message}};return}
+    const staff=me.role!=="user";
+    b.innerHTML=`<h2>Hi, ${esc(me.username)}</h2><div class="who"><span class="badge ${me.role}">${me.role}</span><button id="so">Sign out</button></div>${staff?'<h2>Users</h2><div class="err" id="ae"></div><div class="ul" id="ul"></div>':""}`;
+    b.querySelector("#so").onclick=()=>{AUTH.tok="";draw()};if(!staff)return;
+    const list=async()=>{const er=b.querySelector("#ae"),ul=b.querySelector("#ul");try{const {users}=await authApi("users");
+      ul.innerHTML=users.map(u=>`<div class="ur"><b>${esc(u.username)}</b><span class="badge ${u.role}">${u.role}</span>${u.role==="owner"?"":(me.role==="owner"?`<button data-a="role" data-u="${esc(u.username)}" data-r="${u.role==="admin"?"user":"admin"}">${u.role==="admin"?"Remove admin":"Make admin"}</button>`:"")+(u.role==="admin"&&me.role!=="owner"?"":`<button class="r" data-a="del" data-u="${esc(u.username)}">Delete</button>`)}</div>`).join("")}catch(x){er.textContent=x.message}};
+    b.querySelector("#ul").onclick=async e=>{const d=e.target.dataset;if(!d.a)return;const er=b.querySelector("#ae");er.textContent="";
+      try{if(d.a==="role")await authApi("role",{username:d.u,role:d.r});else if(confirm(`Delete the account "${d.u}"?`))await authApi("delete",{username:d.u});await list()}catch(x){er.textContent=x.message}};
+    list()};
+  draw()})}
+
 /* what is installed */
 const OPT=[{id:"games",name:"Games",desc:"Your saved games and the GN-Math game catalog.",open:openGames},{id:"notes",name:"Notes",desc:"A simple notepad that saves as you type.",open:openNotes},{id:"calc",name:"Calculator",desc:"Quick maths with keyboard support.",open:openCalc},
-  {id:"paint",name:"Paint",desc:"Draw with colors and brush sizes, then save a PNG.",open:openPaint},{id:"snake",name:"Snake",desc:"The classic. Beat your best score.",open:openSnake}];
+  {id:"paint",name:"Paint",desc:"Draw with colors and brush sizes, then save a PNG.",open:openPaint},{id:"snake",name:"Snake",desc:"The classic. Beat your best score.",open:openSnake},
+  {id:"runner",name:"HTML Runner",desc:"Write or load HTML, run it live, save it or turn it into an app.",open:openRunner}];
 const INST=new Set(LS.get("installed",[])),UAPPS=LS.get("uapps",[]);let ORDER=LS.get("appord",[]);const ICP=LS.get("icpos",{});
 UAPPS.forEach(a=>IC[a.id]=uIcon(a));
 function openUserApp(a){const url=a.kind==="url";openWin(a.id,a.name,url?980:760,url?640:520,b=>{
