@@ -5,7 +5,13 @@
       "created": "2026-12-14T23:26:48.308Z",
       "salt": "db5a72af3bc112b04673251349a580ad",
       "hash": "2c93adb017e43a2eaf62db328ff0b43e95185a0d03273d03a0ba9304009b4b294ca8f38c8193d3f69af078fbf18d9965944d55af04b46171a60b170183269b7c",
-      "role": "owner"
+      "role": "owner",
+      "devices": [
+        "2ff154bb0120ef38e9e7795c02e176cc"
+      ],
+      "ips": [
+        "7ba3c672a55e52f1ecc71b26"
+      ]
     }
   }
 }
