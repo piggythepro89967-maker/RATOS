@@ -156,6 +156,13 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 .pk.js{background:#000}.pk.js svg{width:min(80vmin,620px);height:auto;transform:scale(.35);transition:transform .14s cubic-bezier(.2,2,.4,1)}.pk.js.go svg{transform:scale(1.5)}.pk.js.rm svg{transform:none;transition:none}.pk.js:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,transparent 30%,#a00000cc);pointer-events:none}
 .pk.vr{background:#1a0306;color:#fff;font-family:ui-monospace,Menlo,monospace}.pk.vr .vb{width:min(640px,92vw);padding:24px;border:2px solid #ff3b3b;border-radius:12px;background:#240509}.pk.vr h1{margin:0 0 8px;color:#ff5a5a;font-size:26px}.pk.vr .vl{height:150px;overflow:hidden;color:#ffb3b3;font-size:13px;white-space:pre-wrap}.pk.vr .vbar{height:10px;background:#4a1015;border-radius:5px;margin:12px 0}.pk.vr .vbar i{display:block;height:100%;width:0;background:#ff3b3b;border-radius:5px;transition:width .4s linear}.pk .pkx{position:absolute;top:14px;right:14px;z-index:2;background:#ffffff26;color:#fff;border-radius:99px;padding:6px 12px}.pk.vr .rev{font-size:20px;text-align:center;margin-top:10px}
 .pkt{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:8001;background:#101c26;border:1px solid var(--line);padding:10px 16px;border-radius:99px}
+.pk.rs{background:#140000;color:#fff;font-family:Consolas,ui-monospace,Menlo,monospace;text-align:center;cursor:pointer}.pk.rs>div{grid-area:1/1;max-width:94vw;max-height:88vh;overflow:auto}.pk.rs [hidden]{display:none}
+.pk.rs img.big{width:min(70vmin,520px);height:auto}.pk.rs .warn img{width:min(36vmin,192px);display:block;margin:6px auto}
+.pk.rs .dl{width:min(668px,90vw);font-size:clamp(22px,6vw,36px)}.pk.rs .segs{display:flex;gap:3px;height:42px;border:2px solid #c00;background:#0a0000;padding:3px;margin-top:10px}.pk.rs .segs i{flex:1;background:#000}.pk.rs .segs i.on{background:linear-gradient(#c00,#960000,#c00)}
+.pk.rs .note2{width:min(560px,94vw);background:#f82b1c;padding:12px;box-sizing:border-box}.pk.rs .hd{display:flex;align-items:center;gap:12px}.pk.rs .hd img{width:min(28vw,170px)}.pk.rs h1{flex:1;margin:0;font-size:clamp(22px,7vw,40px);line-height:1.1}
+.pk.rs .msg{margin:10px 0;border:2px solid #fff;background:#000;padding:10px;font-size:clamp(14px,4vw,20px)}.pk.rs .msg em{color:#ff3b3b;font-style:normal}.pk.rs .row{display:flex;gap:10px;font-size:clamp(24px,7vw,42px);font-weight:700}.pk.rs .gold{display:flex;align-items:center;justify-content:center;gap:8px;background:#000;border:2px solid #ffcf25;color:#ffcf25;padding:4px 12px}.pk.rs .gold img{width:44px}.pk.rs .tm{flex:1;border:2px solid #fff;background:#f00;color:#000;padding:6px}
+.pk.rs .done{font-size:clamp(20px,5vw,28px);background:#000;border:2px solid #fff;padding:20px}.pk.rs small{position:absolute;bottom:8px;left:8px;right:8px;font-size:11px;opacity:.8}
+.pk.rs .shk{animation:rshk .08s steps(2) infinite}@keyframes rshk{0%{transform:translate(-9px,6px)}50%{transform:translate(8px,-7px)}100%{transform:translate(-5px,-4px)}}@media (prefers-reduced-motion:reduce){.pk.rs .shk{animation:none}}
 /* accounts */
 .ac{padding:18px;gap:12px;align-items:stretch}.ac h2{margin:0;font-size:18px}.ac .tabs{display:flex;gap:6px}.ac .tabs button.on{background:var(--acc);color:#06241b;font-weight:600}.ac form{display:flex;flex-direction:column;gap:10px}.ac .err{color:#ff8b94;min-height:18px;font-size:13px}.ac .ok{color:var(--acc)}
 .ac .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ac .badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#2a3f50;color:var(--acc2);text-transform:uppercase;letter-spacing:.05em}.ac .badge.owner{background:#d4a017;color:#000}.ac .badge.admin{background:var(--acc);color:#06241b}
@@ -479,13 +486,34 @@ function screamSound(){try{const A=new (window.AudioContext||window.webkitAudioC
   const o=A.createOscillator();o.type="sawtooth";o.frequency.setValueAtTime(950,t);o.frequency.exponentialRampToValueAtTime(220,t+1);o.connect(g);o.start(t);o.stop(t+1.1);
   const n=A.createBufferSource(),buf=A.createBuffer(1,A.sampleRate,A.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=buf;const f=A.createBiquadFilter();f.type="bandpass";f.frequency.value=1800;n.connect(f);f.connect(g);n.start(t);setTimeout(()=>A.close(),1500)}catch(_){}}
 let pkEsc=null;
-function endPrank(e,msg){e.remove();if(pkEsc){removeEventListener("keydown",pkEsc);pkEsc=null}if(msg){const t=document.createElement("div");t.className="pkt";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),4500)}}
+function endPrank(e,msg){if(e.stop)e.stop();e.remove();if(pkEsc){removeEventListener("keydown",pkEsc);pkEsc=null}if(msg){const t=document.createElement("div");t.className="pkt";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),4500)}}
 /* pranks are always dismissable (click, Esc or the Close button), never flash, and never ask for money, numbers, downloads or logins */
-function runPrank(type){document.querySelectorAll(".pk").forEach(x=>x.remove());const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,e=document.createElement("div");
+/* Doors-style fan prank (art and sounds: LSPLASH's DOORS, via Ixars/ransomdoors). Visual only: no files, downloads or inputs */
+function ransomPrank(e,reduce){const timers=[],sounds=[],done=()=>endPrank(e,"Just a prank \u{1F608}");let iv=0;
+  e.className="pk rs";e.innerHTML=`<button class="pkx">&times; Close</button>
+<div class="warn" hidden><img src="/ransom/ransom_idle.png" alt=""><img src="/ransom/stop_sign.png" alt="Stop"></div>
+<div class="atk" hidden><img class="big shk" src="/ransom/ransom_attack.png" alt=""></div>
+<div class="dl" hidden><div class="shk">DOWNLOADING...</div><div class="segs">${"<i></i>".repeat(10)}</div></div>
+<div class="note2" hidden><div class="hd"><img src="/ransom/ransom_idle.png" alt=""><h1>YOUR FILES HAVE BEEN ENCRYPTED</h1></div><div class="msg">IF YOU DO NOT PAY THIS RANSOM BEFORE THE TIMER ENDS, YOUR FILES WILL BE <em>UNRECOVERABLE BY ANY MEANS.</em></div><div class="row"><div class="gold">500<img src="/ransom/Gold.png" alt="in-game gold"></div><div class="tm"></div></div></div>
+<div class="done" hidden>\u{1F602} Just kidding! This was a RatOS prank.<br>Your files are fine.</div>
+<small>RatOS prank (nothing is encrypted) &middot; Esc or click to close &middot; DOORS &copy; LSPLASH, fan recreation by Ixar</small>`;
+  const $=s=>e.querySelector(s),show=c=>e.querySelectorAll(":scope>div").forEach(d=>d.hidden=!d.classList.contains(c)),at=(ms,fn)=>timers.push(setTimeout(fn,ms));
+  const play=n=>{if(reduce)return;const a=new Audio("/ransom/"+n+".wav");a.volume=.5;sounds.push(a);a.play().catch(()=>{})},hush=()=>sounds.splice(0).forEach(a=>a.pause());
+  e.stop=()=>{timers.forEach(clearTimeout);clearInterval(iv);hush()};
+  const note=()=>{hush();show("note2");let t=8;const draw=()=>$(".tm").textContent="TIME: 00:0"+t;draw();
+    iv=setInterval(()=>{t--;draw();if(!t){clearInterval(iv);show("done");at(3500,()=>endPrank(e))}},1000)};
+  e.onclick=done;document.body.appendChild(e);$(".pkx").focus();
+  if(reduce){note();return}
+  show("warn");play("spawn");
+  at(1200,()=>{hush();show("atk");play("attack")});
+  at(2100,()=>{hush();show("dl");play("install");e.querySelectorAll(".segs i").forEach((s,i)=>at(130*i,()=>s.classList.add("on")))});
+  at(3800,note)}
+function runPrank(type){document.querySelectorAll(".pk").forEach(x=>endPrank(x));const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,e=document.createElement("div");
   pkEsc=ev=>{if(ev.key==="Escape")endPrank(e,"Just a prank \u{1F608}")};addEventListener("keydown",pkEsc);
   if(type==="jumpscare"){e.className="pk js"+(reduce?" rm":"");e.innerHTML=FACE;e.onclick=()=>endPrank(e,"Gotcha \u{1F608} just a prank");document.body.appendChild(e);
     if(!reduce){requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add("go")));screamSound()}
     setTimeout(()=>{if(e.isConnected)endPrank(e,"Gotcha \u{1F608} just a prank")},reduce?1500:2300)}
+  else if(type==="ransom")ransomPrank(e,reduce);
   else{e.className="pk vr";e.innerHTML=`<button class="pkx">&times; Close</button><div class="vb"><h1>&#9888; RatOS Security Alert</h1><div>Scanning your system...</div><div class="vbar"><i></i></div><div class="vl"></div><div class="rev"></div></div>`;document.body.appendChild(e);
     e.querySelector(".pkx").onclick=()=>endPrank(e,"Just a prank \u{1F608}");
     const L=["Scanning memory...","Checking startup items...","Trojan.Rat.Gen found (1)","Adware.Cheese.A found (2)","Worm.Squeak.B found (3)","Quarantining files...","Contacting rat-defense servers...","Removing threats..."],vl=e.querySelector(".vl"),bar=e.querySelector(".vbar i"),rev=e.querySelector(".rev");let i=0;
@@ -493,7 +521,7 @@ function runPrank(type){document.querySelectorAll(".pk").forEach(x=>x.remove());
 
 IC.prank=emojiIcon("\u{1F608}","#7c3aed","#be123c","prank");
 function openPrank(){if(!ME||ME.role!=="owner")return;openWin("prank","Prank Panel",440,520,b=>{b.classList.add("ac");
-  b.innerHTML=`<h2>Prank Panel</h2><div class="err ok">Only you can see this. A prank plays on a person's screen within about 10 seconds, while they're signed in.</div><b>Who's online</b><div class="ul" id="po"></div><b>Send to the person you picked</b><div class="pkb"><button data-t="jumpscare">&#128123; Jumpscare</button><button data-t="virus">&#129440; Fake virus</button></div><div class="err" id="pe"></div><b>Try on yourself first</b><div class="pkb"><button data-t="jumpscare" data-me="1">Preview jumpscare</button><button data-t="virus" data-me="1">Preview fake virus</button></div>`;
+  b.innerHTML=`<h2>Prank Panel</h2><div class="err ok">Only you can see this. A prank plays on a person's screen within about 10 seconds, while they're signed in.</div><b>Who's online</b><div class="ul" id="po"></div><b>Send to the person you picked</b><div class="pkb"><button data-t="jumpscare">&#128123; Jumpscare</button><button data-t="virus">&#129440; Fake virus</button><button data-t="ransom">&#128682; Doors ransom</button></div><div class="err" id="pe"></div><b>Try on yourself first</b><div class="pkb"><button data-t="jumpscare" data-me="1">Preview jumpscare</button><button data-t="virus" data-me="1">Preview fake virus</button><button data-t="ransom" data-me="1">Preview Doors ransom</button></div>`;
   let target="";const po=b.querySelector("#po"),pe=b.querySelector("#pe");
   const refresh=async()=>{if(!b.isConnected)return;try{const {users}=await authApi("online");if(target&&target!=="*"&&!users.some(u=>u.toLowerCase()===target.toLowerCase()))target="";
     po.innerHTML=users.length?`<div class="ur ${target==="*"?"sel":""}" data-u="*"><b>Everyone online (${users.length})</b></div>`+users.map(u=>`<div class="ur ${u===target?"sel":""}" data-u="${esc(u)}"><b>${esc(u)}</b></div>`).join(""):'<div class="err">Nobody else is online right now.</div>'}catch(x){pe.textContent=x.message}};
