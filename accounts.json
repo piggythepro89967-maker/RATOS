@@ -56,5 +56,11 @@
         "2869c1ac75a51136673c2ea2"
       ]
     }
+  },
+  "ai": {
+    "provider": "custom",
+    "model": "gemini-4-hydrogen",
+    "base": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "key": "yGZCVE/FFuJrulum.n5H3EJVNY70o2wRwCeTwfA==.fGEUF4SqFKPl+cvSS/za9VhKjJvgvEH9cFDqi3F9QO1OJjveSiB+7vngJJJgA4c6nF19VAA="
   }
 }
