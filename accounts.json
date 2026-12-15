@@ -65,7 +65,7 @@
         "provider": "custom",
         "model": "gemini-4-hydrogen",
         "base": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "key": "nnDu0wQya5ef+tnQ.09jzsFogOrLPTj5gjzdIBA==.OMtu3DwgSVDnvjiAsBuv/7U4NrBtWCnXji7FKEQ2FrjISGTmys8I7jjfTNZbWnFkyDtefzA=",
+        "key": "6836JnjWWlcLlYRi.mUOE5YeA9AoefOi8JEdNtw==.qFLiQ5DSkQuGesMiX6nQezh0qH7w4P36VqnVI+J939xlBLVF49BVZWcDrO9mBq1xrnjqN44=",
         "vision": true
       },
       {
@@ -84,6 +84,15 @@
         "model": "gemini-3.5-flash-lite",
         "base": "https://generativelanguage.googleapis.com/v1beta/openai/",
         "key": "N3Uv8e/mx0e6wkXK.YUPQtWTi8OdKfEL+GofUVQ==.08U3F/Jxq46SHfWSTHhi7v9dPtOac23IqL8xGV7r9ASVBa0ZRmEuwKbuWcaN8UeZVXhqG2A=",
+        "vision": true
+      },
+      {
+        "id": "b56dd3b5",
+        "label": "DeepSeek-V4.1-Flash-1214",
+        "provider": "openai",
+        "model": "DeepSeek-V4.1-Flash-1214",
+        "base": "https://api.deepseek.com",
+        "key": "cwSwHb19+3MlMVjW.wcs9wjKU6dG6ogoWeq+9Yg==.Y3YvOnqwKuwZUrRjDs6C88cI+xp7/zP/QicQJE8xC6ZsHec=",
         "vision": true
       }
     ],
