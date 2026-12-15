@@ -115,6 +115,19 @@
       "ips": [
         "f7b293b84bb0d055d928582e"
       ]
+    },
+    "ethan1236": {
+      "name": "ethan1236",
+      "salt": "75cb065f36cec251e846922b60dbd950",
+      "hash": "76f83c6eac20b78c7555fcbc766e204fd51c631a396543803e7405b27b194ef50b53203c528a5e5199ec4a2644427b397e7287dfbd89160028fd579734acfe0b",
+      "role": "user",
+      "created": "2026-12-15T20:30:04.251Z",
+      "devices": [
+        "7be6cbc0becbd23fe144be7ff4a00bda"
+      ],
+      "ips": [
+        "32a5ec44b3ee1fad4b8dee49"
+      ]
     }
   },
   "ai": {
