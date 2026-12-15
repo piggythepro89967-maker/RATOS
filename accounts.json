@@ -65,7 +65,8 @@
       "role": "user",
       "created": "2026-12-15T14:47:36.639Z",
       "devices": [
-        "0cac20a4cda9a01e78ad97bc7b60c537"
+        "0cac20a4cda9a01e78ad97bc7b60c537",
+        "3af78da2bbc1a1495ef42fc005b04f04"
       ],
       "ips": [
         "fc316f6e73623e487457d65b",
