@@ -13,6 +13,19 @@
         "7ba3c672a55e52f1ecc71b26",
         "2869c1ac75a51136673c2ea2"
       ]
+    },
+    "fartglob6y": {
+      "name": "Fartglob6y",
+      "salt": "6d5ed053560fda036b1f371e2144b4cf",
+      "hash": "97d89a6a791508613755a4c1df641c5fa24eb883022415e6b3392b133125e48444facbaf485b8f2e23760454fdea2b24a46394e9fc32749b8e06a2623459ee3e",
+      "role": "user",
+      "created": "2026-12-15T00:31:59.997Z",
+      "devices": [
+        "56f6f21823dff14731c7b00ec0a6b5e2"
+      ],
+      "ips": [
+        "2869c1ac75a51136673c2ea2"
+      ]
     }
   }
 }
