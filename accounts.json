@@ -65,7 +65,7 @@
         "provider": "custom",
         "model": "gemini-4-hydrogen",
         "base": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "key": "6836JnjWWlcLlYRi.mUOE5YeA9AoefOi8JEdNtw==.qFLiQ5DSkQuGesMiX6nQezh0qH7w4P36VqnVI+J939xlBLVF49BVZWcDrO9mBq1xrnjqN44=",
+        "key": "EQZoPwftGlkOkaRk.YiZXx6khvRirIKtriKfRFQ==.PWB85nhjti3vJicLU7JI4NorFUlrOiJ9qXZzWf6zVPw6+AKf40yKCtAfg6skSOVG+O+gZYw=",
         "vision": true
       },
       {
@@ -94,8 +94,17 @@
         "base": "https://api.deepseek.com",
         "key": "cwSwHb19+3MlMVjW.wcs9wjKU6dG6ogoWeq+9Yg==.Y3YvOnqwKuwZUrRjDs6C88cI+xp7/zP/QicQJE8xC6ZsHec=",
         "vision": true
+      },
+      {
+        "id": "18c09cbe",
+        "label": "qwen3.8",
+        "provider": "openai",
+        "model": "qwen/qwen3.8-27b",
+        "base": "https://api.groq.com/openai/v1",
+        "key": "NS8DtywO7T6zexEI.bApC3f6J/IATio6/SyUtpQ==.LF8iKE4eCYg6d3LyCVeFMhll8zX/JfLfRThZ/F9N/gt4ls7euQXQgyQukfw6JPLvJo7DSP2UeiA=",
+        "vision": true
       }
     ],
-    "def": "bb1dd37f"
+    "def": "18c09cbe"
   }
 }
