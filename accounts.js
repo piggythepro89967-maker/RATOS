@@ -243,4 +243,11 @@ if (process.env.RESET_OWNER_PASSWORD) (async () => {
   console.log(`accounts: owner "${OWNER_NAME}" password was reset. Remove RESET_OWNER_PASSWORD from your settings now.`);
 })().catch(e => { resetState = "FAILED: " + e.message; console.error("accounts: owner reset failed:", e.message); });
 if (!useGH) console.log("accounts: no GITHUB_TOKEN/GITHUB_REPO set, saving accounts to ./data/accounts.json");
-module.exports = { handle };
+// ---- used by ai.js (the shared Assistant key) ----
+const aiKey = crypto.createHash("sha256").update("ai:" + SECRET).digest();
+function seal(text) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", aiKey, iv), d = Buffer.concat([c.update(text, "utf8"), c.final()]); return [iv, c.getAuthTag(), d].map(x => x.toString("base64")).join("."); }
+function unseal(box) { try { const [iv, tag, d] = box.split(".").map(x => Buffer.from(x, "base64")), c = crypto.createDecipheriv("aes-256-gcm", aiKey, iv); c.setAuthTag(tag); return Buffer.concat([c.update(d), c.final()]).toString("utf8"); } catch (_) { return null; } }
+async function session(req) { const k = who(req); if (!k) return null; const db = await load(), u = db.users[k]; if (!u || u.banned || banHit(db, req) != null) return null; return { key: k, role: roleOf(k, u) }; }
+const getAI = async () => (await load()).ai || null;
+const setAI = v => update("assistant settings", db => { if (v) db.ai = v; else delete db.ai; });
+module.exports = { handle, session, getAI, setAI, seal, unseal, persistent: !!(process.env.SESSION_SECRET && useGH) };
