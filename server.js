@@ -3,6 +3,7 @@
 const http = require("http"), fs = require("fs"), path = require("path");
 const proxy = require("./proxy");
 const accounts = require("./accounts");
+const ai = require("./ai");
 const OK = /^https:\/\/(html\.duckduckgo\.com|raw\.githubusercontent\.com|[\w-]+\.github\.io)\//;
 
 async function grab(u) {
@@ -35,6 +36,7 @@ function notFound(req, res, url) {
 async function handle(req, res) {
   // OPSEC browser backend first: /x/<token>/... (proxied pages) and /api/token, /api/search, /api/suggest
   if (accounts.handle(req, res)) return; // /api/auth/* (must come before the proxy, which claims every /api/ path)
+  if (ai.handle(req, res)) return; // /api/ai/* (also before the proxy)
   if (proxy.handle(req, res)) return;
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/healthz") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()) })); }
