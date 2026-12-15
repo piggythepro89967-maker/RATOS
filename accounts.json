@@ -101,6 +101,19 @@
         "2869c1ac75a51136673c2ea2",
         "f7b293b84bb0d055d928582e"
       ]
+    },
+    "billy": {
+      "name": "Billy",
+      "salt": "ebb7d0cc232fb63dafde3a95c8237273",
+      "hash": "f68c647a8385ceccdc2289d1cf4485aca15bcdfb10f263f6292fa563a06a3dff209dcf62e60bb2ee9271340864f74a2a8e43f8858fe9674c129f4fb4ac41d850",
+      "role": "user",
+      "created": "2026-12-15T19:35:22.423Z",
+      "devices": [
+        "94c67503c6ef068ea20ac26935157bec"
+      ],
+      "ips": [
+        "f7b293b84bb0d055d928582e"
+      ]
     }
   },
   "ai": {
