@@ -41,6 +41,19 @@
         "7ba3c672a55e52f1ecc71b26",
         "2869c1ac75a51136673c2ea2"
       ]
+    },
+    "ayden": {
+      "name": "Ayden",
+      "salt": "fd287421b8b04bd48a3260ffd8ad4e0c",
+      "hash": "f82c5157eb56518bc964c0b97acd7cf9331fcb471e04f320adffcca2786af1cf6f243445da695d1b29afdcadeb2dd08936125a850ab1aac93c53464062ad3c44",
+      "role": "user",
+      "created": "2026-12-15T00:38:22.547Z",
+      "devices": [
+        "33846631bf7b0fa42fe99a79dc047b05"
+      ],
+      "ips": [
+        "7ba3c672a55e52f1ecc71b26"
+      ]
     }
   }
 }
