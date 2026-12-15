@@ -60,6 +60,13 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 #spot{position:fixed;inset:0;z-index:100;display:flex;justify-content:center;align-items:flex-start;padding-top:18vh;background:#0004}.sp{width:min(600px,92vw);border-radius:16px;background:rgba(26,38,50,.92);backdrop-filter:blur(30px);border:1px solid #ffffff22;box-shadow:0 24px 70px #000b;overflow:hidden;align-self:flex-start}
 .sp input{width:100%;border:0;border-radius:0;background:none;font-size:20px;padding:16px 20px}#spr div{display:flex;align-items:center;gap:12px;padding:9px 18px;cursor:pointer}#spr div.on{background:var(--acc);color:#06241b}#spr svg{width:30px;height:30px}
 .lav{width:84px;height:84px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:36px;font-weight:600;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#06241b}.lav.sm{width:34px;height:34px;font-size:16px;margin:0}.lnm{margin-bottom:12px;font-weight:600}
+.typer{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.typer em{font-style:normal}.typer.big{justify-content:center}
+.tyr .hd{animation:tpk .3s ease-in-out infinite}.tyr .h2{animation-delay:.15s}@keyframes tpk{50%{transform:translateY(-3px)}}
+.tyr .l1,.tyr .l2,.tyr .l3{transform-box:fill-box;transform-origin:left;animation:tln 1.8s steps(10) infinite}.tyr .l2{animation-delay:.4s}.tyr .l3{animation-delay:.9s}@keyframes tln{0%{transform:scaleX(0)}70%,100%{transform:scaleX(1)}}
+.tyr .cur{animation:tbk .7s steps(1) infinite}@keyframes tbk{50%{opacity:0}}.tyr .bd{animation:tbd .6s ease-in-out infinite}@keyframes tbd{50%{transform:translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){.tyr *{animation:none!important}}
+#amodel{background:#30302e;border:1px solid #4a4a46;border-radius:8px;padding:4px 8px;font-size:12px;max-width:150px;margin-left:auto}#amodel+#cg{margin-left:6px!important}
+.mrw{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;border:1px solid #4a4a46;border-radius:10px;margin:8px 0;background:#2b2b29}.mrw input:not([type=checkbox]):not([type=radio]),.mrw select{width:100%;min-width:0}.mrw .mk,.mrw .mb{grid-column:1/-1}.mv{display:flex;align-items:center;gap:6px;font-size:12px}.mbt{display:flex;gap:6px;justify-content:flex-end}.mrw .mn2{grid-column:1/-1;min-height:14px}.mrw.err .mn2{color:#ff8a8a}.mrw.good .mn2{color:#7ddc9a}
 .cl{background:#262624;color:#ece9e1}.clh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #3d3d3a;flex:none}.clh b{font:600 15px Georgia,serif}.clh button{margin-left:auto;background:none;font-size:16px}
 #cset{padding:8px 14px;border-bottom:1px solid #3d3d3a;display:grid;gap:6px;flex:none}#cset input,#cset select{background:#30302e;border-color:#4a4a46;width:100%}
 .cl .chat{padding:18px 16px;gap:18px}.empty{margin:auto;text-align:center}.empty h2{font:400 30px Georgia,serif;margin:14px 0 0}
@@ -713,6 +720,8 @@ addEventListener("pointerdown",e=>{if(!e.target.closest("#start,#sbtn"))$("#star
 /* ---- AI assistant ---- */
 const PROV={openai:{n:"OpenAI",base:"https://api.openai.com/v1",model:"gpt-4o-mini"},anthropic:{n:"Anthropic",model:"claude-sonnet-5-5"},gemini:{n:"Google Gemini",model:"gemini-2.5-flash"},openrouter:{n:"OpenRouter",base:"https://openrouter.ai/api/v1",model:"openai/gpt-4o-mini"},custom:{n:"Custom (OpenAI-compatible)",base:"http://localhost:11434/v1",model:""}};
 let aiCfg=LS.get("ai",{p:"openai",keys:{},models:{},bases:{}}),aiHist=[],snap=null,stream=null;
+const TYPER=(w=96)=>`<svg class="tyr" viewBox="0 0 120 96" width="${w}" height="${Math.round(w*.8)}" role="img" aria-label="Typing"><g class="bd" fill="#DB7658"><rect x="30" y="6" width="60" height="46"/><rect x="21" y="20" width="9" height="16"/><rect x="90" y="20" width="9" height="16"/></g><g class="bd" fill="none" stroke="#111" stroke-width="3.6" stroke-linecap="square"><path d="M40 20l9 6-9 6"/><path d="M80 20l-9 6 9 6"/></g><g fill="#DB7658"><rect x="24" y="34" width="7" height="42"/><rect x="89" y="34" width="7" height="42"/></g><rect x="33" y="44" width="54" height="31" rx="2.500" fill="#34322f"/><rect x="36" y="47" width="48" height="25" rx="1.500" fill="#15151a"/><rect class="l1" x="40" y="52" width="26" height="3" fill="#DB7658"/><rect class="l2" x="40" y="58" width="36" height="3" fill="#7fd6ff"/><rect class="l3" x="40" y="64" width="20" height="3" fill="#b6e3a8"/><rect class="cur" x="64" y="64" width="3" height="3" fill="#fff"/><path d="M20 75h80l5 9H15z" fill="#4a4845"/><path d="M34 79h52M36 82h48" stroke="#78756f" stroke-width="1.500" stroke-dasharray="3 2"/><rect x="15" y="84" width="90" height="3" rx="1.500" fill="#2c2b29"/><g fill="#DB7658"><rect class="hd h1" x="24" y="73" width="14" height="7"/><rect class="hd h2" x="82" y="73" width="14" height="7"/></g></svg>`;
+const TYPING=()=>`<span class="typer">${TYPER(78)}<em>Typing...</em></span>`;
 const md=t=>esc(t).replace(/```(?:\w+)?\n?([\s\S]*?)```/g,"<pre>$1</pre>").replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
 const SHI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
 const SCN=n=>`<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h8M7 12h10M7 16h6"/></svg>`;
@@ -723,7 +732,7 @@ function shReset(){const m=shw&&shw.querySelector("#shm");if(m){m.classList.remo
 function buildShare(doc){const d=doc.createElement("div");d.id="shp";
   d.innerHTML=`<button id="shx" title="Stop sharing">Stop sharing</button><div id="shm">${SHDEF()}</div><div class="shb"><button id="shs">${SCN(16)}<span>Solve this page</span></button><input id="shi" placeholder="Ask about this tab..." autocomplete="off"></div>`;
   const m=d.querySelector("#shm"),btn=d.querySelector("#shs"),inp=d.querySelector("#shi");
-  const ask=async q=>{if(!stream||btn.disabled)return;m.classList.remove("has");m.innerHTML=`<div class="spin">${SPARK(30,"#d97757")}</div><p style="margin-top:14px">Looking at the tab...</p>`;btn.disabled=true;
+  const ask=async q=>{if(!stream||btn.disabled)return;m.classList.remove("has");m.innerHTML=`<div class="typer big">${TYPER(120)}</div><p style="margin-top:8px">Looking at the tab...</p>`;btn.disabled=true;
     try{const img=await frame();const r=await chat(q,img,true);m.classList.add("has");m.innerHTML=`<div class="ans">${md(r)}</div>`}catch(e){m.classList.add("has");m.innerHTML=`<div class="ans err">Error: ${esc(e.message)}</div>`}btn.disabled=false};
   btn.onclick=()=>ask("Solve this page. Work out what is being asked or shown and give the answer with a short explanation.");
   inp.onkeydown=e=>{const q=inp.value.trim();if(e.key==="Enter"&&q){inp.value="";ask(q)}};d.querySelector("#shx").onclick=stopShare;return d}
@@ -743,13 +752,32 @@ async function frame(){if(!stream)return null;let src,w,h;
   const k=Math.min(1,1600/w),c=document.createElement("canvas");c.width=w*k;c.height=h*k;c.getContext("2d").drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.8)}
 async function aiApi(act,body){const h={"content-type":"application/json","x-device":DEV};if(AUTH.tok)h.authorization="Bearer "+AUTH.tok;
   const r=await fetch("/api/ai/"+act,{method:body?"POST":"GET",headers:h,body:body&&JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Server error "+r.status);return d}
-const aiShared=()=>aiApi("status").catch(()=>({shared:false}));
+let AIST={shared:false,models:[],default:null};
+const aiShared=()=>aiApi("status").then(s=>(AIST=s)).catch(()=>({shared:false}));
+const aiSelId=()=>{const id=LS.get("aimodel","");return(AIST.models||[]).some(m=>m.id===id)?id:AIST.default};
+const PN={openai:"OpenAI",anthropic:"Anthropic",gemini:"Google Gemini",openrouter:"OpenRouter",custom:"Custom (OpenAI-compatible)"};
+function mgrRow(m){m=m||{provider:"openai",vision:true};return`<div class="mrw" data-id="${esc(m.id||"")}"><input class="ml" placeholder="Name everyone sees (e.g. Fast)" value="${esc(m.label||"")}" maxlength="40"><select class="mp">${Object.entries(PN).map(([k,v])=>`<option value="${k}"${k===m.provider?" selected":""}>${v}</option>`).join("")}</select><input class="mm" placeholder="Model name (e.g. gpt-4o-mini)" value="${esc(m.model||"")}"><input class="mb" placeholder="Base URL" value="${esc(m.base||"")}"><input class="mk" type="password" autocomplete="off" placeholder="${m.hasKey?"API key is saved. Type a new one only to replace it":"API key"}"><label class="mv"><input type="checkbox" class="mi"${m.vision!==false?" checked":""}> Can read images</label><label class="mv"><input type="radio" name="mdef" class="md"${m.def?" checked":""}> Default</label><span class="mbt"><button class="mt" type="button">Test</button><button class="mx" type="button">Remove</button></span><div class="mn2 note"></div></div>`}
+function buildMgr(s,again){const g=$("#mgr");if(!g)return;const list=(s.config||[]).map(m=>({...m,def:m.id===s.default}));
+  g.innerHTML=`<div class="note">Add the AI models everyone can pick from, then press Save. Keys stay on the server and are never shown again.${s.persistent===false?" Warning: they will be lost on restart until SESSION_SECRET, GITHUB_TOKEN and GITHUB_REPO are set on Render.":""}</div><div id="mg">${list.map(mgrRow).join("")}</div><div class="bar"><button id="mgadd" type="button">Add a model</button><button class="go" id="mgsave" type="button">Save for everyone</button><button id="mgdel" type="button">Remove all</button></div><div class="note" id="mgnote"></div>`;
+  const mg=$("#mg"),note=t=>{$("#mgnote").textContent=t};
+  const sync=r=>{const p=r.querySelector(".mp").value;r.querySelector(".mb").hidden=p!=="openai"&&p!=="custom"};
+  const fix=()=>{mg.querySelectorAll(".mrw").forEach(sync);if(mg.querySelectorAll(".md:checked").length===0){const d=mg.querySelector(".md");if(d)d.checked=true}};fix();
+  const rowData=r=>({id:r.dataset.id,label:r.querySelector(".ml").value.trim(),provider:r.querySelector(".mp").value,model:r.querySelector(".mm").value.trim(),base:r.querySelector(".mb").value.trim(),key:r.querySelector(".mk").value.trim(),vision:r.querySelector(".mi").checked});
+  mg.onchange=e=>{const r=e.target.closest(".mrw");if(r&&e.target.classList.contains("mp"))sync(r)};
+  mg.onclick=async e=>{const r=e.target.closest(".mrw");if(!r)return;
+    if(e.target.classList.contains("mx")){r.remove();fix()}
+    if(e.target.classList.contains("mt")){const n=r.querySelector(".mn2");r.className="mrw";n.textContent="Testing...";try{const o=await aiApi("test",rowData(r));r.classList.add("good");n.textContent="Works. The model answered: "+o.text}catch(x){r.classList.add("err");n.textContent=x.message}}};
+  $("#mgadd").onclick=()=>{mg.insertAdjacentHTML("beforeend",mgrRow());fix()};
+  $("#mgdel").onclick=async()=>{if(!confirm("Remove every shared model? Nobody will be able to use the Assistant until you add one again."))return;try{await aiApi("config",{remove:true});again()}catch(x){note(x.message)}};
+  $("#mgsave").onclick=async()=>{const rows=[...mg.querySelectorAll(".mrw")];if(!rows.length)return note("Add at least one model first");
+    const di=Math.max(0,rows.findIndex(r=>r.querySelector(".md").checked));note("Saving...");
+    try{await aiApi("config",{models:rows.map(rowData),defaultIndex:di});await again();note("Saved. Everyone can use these models now.")}catch(x){note(x.message)}}}
 async function chat(text,img,fresh){const sh=(await aiShared()).shared,p=aiCfg.p,key=aiCfg.keys[p],model=aiCfg.models[p]||PROV[p].model;
   if(sh&&!AUTH.tok)throw new Error("Sign in to a RatOS account (Account app) to use the Assistant.");
   if(!sh&&!key&&p!=="custom")throw new Error("Add your API key first: open the Assistant app and tap the gear.");if(!sh&&!model)throw new Error("Enter a model name in the Assistant settings.");
   const msg={role:"user",text:text||"Help me with what's on my screen.",img};
   if(!fresh){aiHist.forEach(m=>m.img=null);aiHist.push(msg)}
-  try{const H=fresh?[msg]:aiHist,r=sh?(await aiApi("chat",{messages:H.slice(-12)})).text:await askV(key,model,H,!!img);if(!fresh)aiHist.push({role:"assistant",text:r});return r}catch(e){if(!fresh)aiHist.pop();throw e}}
+  try{const H=fresh?[msg]:aiHist,r=sh?(await aiApi("chat",{messages:H.slice(-12),model:aiSelId()})).text:await askV(key,model,H,!!img);if(!fresh)aiHist.push({role:"assistant",text:r});return r}catch(e){if(!fresh)aiHist.pop();throw e}}
 /* if the chosen model can't take images, retry with a vision model and remember what worked */
 const VFB={openrouter:["google/gemini-2.5-flash","openai/gpt-4o-mini"],openai:["gpt-4o-mini","gpt-4o"]};
 async function askV(key,model,H,hasImg){const p=aiCfg.p,ck=p+"|"+model,saved=aiCfg.vm&&aiCfg.vm[ck];
@@ -763,31 +791,30 @@ function addM(role,text,img){const c=$("#ac");if(!c)return;const e=c.querySelect
   d.innerHTML=role==="user"?(img?`<img src="${img}">`:"")+esc(text):`<span class="sl">${SPARK(20,"#d97757")}</span><div>${md(text)}</div>`;c.appendChild(d);c.scrollTop=1e9;return d}
 function openAI(){openWin("ai","Assistant",560,640,b=>{
   b.classList.add("cl");const sel=()=>aiCfg.p,save=()=>LS.set("ai",aiCfg),P=()=>PROV[sel()];
-  b.innerHTML=`<div class="clh">${SPARK(22,"#d97757")}<b>Assistant</b><button id="cg" title="Settings">&#9881;</button></div>
-  <div id="cset" hidden><select id="ap">${Object.entries(PROV).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("")}</select><input id="am" placeholder="Model"><input id="ak" type="password" placeholder="API key"><input id="ab" placeholder="Base URL"><button id="asave" hidden>Save for everyone</button><button id="adel" hidden>Remove shared key</button><div class="note" id="anote"></div></div>
+  b.innerHTML=`<div class="clh">${SPARK(22,"#d97757")}<b>Assistant</b><select id="amodel" hidden title="Choose the AI model"></select><button id="cg" title="Settings">&#9881;</button></div>
+  <div id="cset" hidden><div id="mgr" hidden></div><div id="mine"><select id="ap">${Object.entries(PROV).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("")}</select><input id="am" placeholder="Model"><input id="ak" type="password" placeholder="API key"><input id="ab" placeholder="Base URL"><div class="note" id="anote"></div></div></div>
   <div class="chat" id="ac"><div class="empty">${SPARK(54,"#d97757")}<h2>How can I help you today?</h2></div></div>
   <div class="comp"><textarea id="ai" rows="1" placeholder="How can I help you today?"></textarea><div class="crow"><button class="shbtn" id="ash"></button><span class="note" id="ast"></span><button id="acl">New chat</button><button class="go" id="as" title="Send">&#8593;</button></div></div>`;
   const fill=()=>{$("#ap").value=sel();$("#am").value=aiCfg.models[sel()]||P().model;$("#ak").value=aiCfg.keys[sel()]||"";$("#ab").hidden=sel()!=="custom"&&sel()!=="openai";$("#ab").value=aiCfg.bases[sel()]||P().base||""};
-  /* owner saves one key on the server for everybody; other people never see key settings */
-  const owner=!!(ME&&ME.role==="owner"),shared=async()=>{const s=await aiShared();if(!b.isConnected)return;
+  /* the owner adds models once and saves; everybody else just picks one. Keys never leave the server */
+  const owner=!!(ME&&ME.role==="owner"),pick=()=>{const sel=$("#amodel");if(!sel)return;const ms=AIST.models||[];sel.hidden=ms.length<2;sel.innerHTML=ms.map(m=>`<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("");sel.value=aiSelId()};
+  const shared=async()=>{const s=await aiShared();if(!b.isConnected)return;pick();
     $("#cg").hidden=s.shared&&!owner;if(!owner){if(s.shared)$("#cset").hidden=true;return}
-    $("#asave").hidden=false;$("#adel").hidden=!s.shared;
-    $("#anote").textContent=(s.shared?`Shared key saved (${PROV[s.provider].n}, ${s.model}). Leave the key box empty to change only the model.`:"No shared key yet.")+(s.persistent===false?" Warning: it will be lost on restart until SESSION_SECRET, GITHUB_TOKEN and GITHUB_REPO are set on Render.":"")};
-  $("#asave").onclick=async()=>{const p=sel();try{await aiApi("config",{provider:p,model:$("#am").value.trim(),key:$("#ak").value.trim(),base:p==="openai"||p==="custom"?$("#ab").value.trim():""});delete aiCfg.keys[p];save();$("#ak").value="";await shared()}catch(e){$("#anote").textContent=e.message}};
-  $("#adel").onclick=async()=>{try{await aiApi("config",{remove:true});await shared()}catch(e){$("#anote").textContent=e.message}};
+    $("#mine").hidden=true;$("#mgr").hidden=false;buildMgr(s,shared)};
+  $("#amodel").onchange=e=>LS.set("aimodel",e.target.value);
   shared();
   fill();shareUI();$("#cg").onclick=()=>$("#cset").hidden=!$("#cset").hidden;$("#ap").onchange=e=>{aiCfg.p=e.target.value;save();fill()};
   $("#am").oninput=e=>{aiCfg.models[sel()]=e.target.value;save()};$("#ak").oninput=e=>{aiCfg.keys[sel()]=e.target.value.trim();save()};$("#ab").oninput=e=>{aiCfg.bases[sel()]=e.target.value.trim();save()};
   $("#ash").onclick=toggleShare;$("#acl").onclick=()=>{aiHist=[];$("#ac").innerHTML=`<div class="empty">${SPARK(54,"#d97757")}<h2>How can I help you today?</h2></div>`};
   aiHist.forEach(m=>addM(m.role,m.text));
-  const send=async()=>{const t=$("#ai").value.trim();if(!t&&!stream)return;$("#ai").value="";$("#ai").style.height="";const img=await frame();addM("user",t||"(screen)",img);const o=addM("assistant","\u2026");o.classList.add("th");const d=o.querySelector("div");
+  const send=async()=>{const t=$("#ai").value.trim();if(!t&&!stream)return;$("#ai").value="";$("#ai").style.height="";const img=await frame();addM("user",t||"(screen)",img);const o=addM("assistant","\u2026");const d=o.querySelector("div");d.innerHTML=TYPING();
     try{d.innerHTML=md(await chat(t,img))}catch(e){d.textContent="Error: "+e.message}o.classList.remove("th");$("#ac").scrollTop=1e9};
   $("#as").onclick=send;$("#ai").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}};$("#ai").oninput=e=>{e.target.style.height="auto";e.target.style.height=e.target.scrollHeight+"px"};
 })}
 /* ---- quick bar: press ; anywhere ---- */
 $("#qlogo").innerHTML=SPARK(26,"#d97757");shareUI();$("#qsh").onclick=toggleShare;
 function openQB(){$("#qb").hidden=false;$("#qo").hidden=true;$("#qi").value="";$("#qi").focus()}
-async function qsend(){const t=$("#qi").value.trim();if(!t&&!stream)return;const o=$("#qo");o.hidden=false;o.innerHTML=`<span class="spin">${SPARK(20,"#d97757")}</span> Thinking...`;
+async function qsend(){const t=$("#qi").value.trim();if(!t&&!stream)return;const o=$("#qo");o.hidden=false;o.innerHTML=TYPING();
   try{const img=await frame(),r=await chat(t,img);addM("user",t||"(screen)",img);addM("assistant",r);o.innerHTML=`<div class="qa">${md(r)}</div><div class="qf"><button id="qopen">Continue in Assistant</button></div>`;$("#qopen").onclick=()=>{$("#qb").hidden=true;openAI()};$("#qi").value=""}
   catch(e){o.textContent="Error: "+e.message}}
 $("#qgo").onclick=qsend;$("#qi").onkeydown=e=>{if(e.key==="Enter")qsend()};$("#qb").onclick=e=>{if(e.target.id==="qb")$("#qb").hidden=true};
