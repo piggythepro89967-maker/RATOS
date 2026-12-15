@@ -15,8 +15,8 @@ function openProxyWeb(){openWin("proxy","",900,620,(b,el)=>{
   const q=s=>b.querySelector(s),input=q("input"),view=q(".op-view"),menu=q(".op-menu"),tabs=[];let cur;
   let sid=LS.get("opsid","");if(!sid){sid=crypto.randomUUID();LS.set("opsid",sid)}
   let engine=LS.get("openg","ddg"),marks=LS.get("opmarks",[]),hist=LS.get("ophist",[]),shield=LS.get("opshield",true);
-  const api=async path=>{const r=await fetch("/api/"+path,{headers:{"x-ratos":"1","x-key":LS.get("opkey","")}});
-    if(r.status===401){const k=prompt("Browser password");if(k){LS.set("opkey",k);return api(path)}}
+  const api=async path=>{const r=await fetch("/api/"+path,{headers:{"x-ratos":"1","x-key":"a9e49e9d41745f8c7510a35aa577270e"}});
+    if(r.status===401)throw new Error("The browser password in browser.js does not match PROXY_PASSWORD on Render");
     const d=await r.json();if(!r.ok)throw new Error(d.error);return d};
   // privacy shield: strip tracking parameters before a page is requested
   const clean=u=>{if(!shield)return u;const x=new URL(u);[...x.searchParams.keys()].forEach(k=>/^(utm_\w+|fbclid|gclid|msclkid|mc_eid|igshid)$/.test(k)&&x.searchParams.delete(k));return x.href};
