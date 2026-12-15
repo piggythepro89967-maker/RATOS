@@ -136,6 +136,19 @@
         "32a5ec44b3ee1fad4b8dee49",
         "a8d28d0cdd15412f1d280c52"
       ]
+    },
+    "_.ruins445.7": {
+      "name": "_.ruins445.7",
+      "salt": "f68297e2fcee7d140462bfc8859242ab",
+      "hash": "0c69d5a72176bb933e3086596bdb148cd7d1f8effbf438c768345528b7994af83985c1cc5d17bb7324347c98921eb34856bae1e61e571fb75ecc2c111ebe2014",
+      "role": "user",
+      "created": "2026-12-15T20:46:16.275Z",
+      "devices": [
+        "a352be7fc23a7f4842cdf0d8c4caab23"
+      ],
+      "ips": [
+        "a8d28d0cdd15412f1d280c52"
+      ]
     }
   },
   "ai": {
