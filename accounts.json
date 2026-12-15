@@ -73,6 +73,19 @@
         "fc316f6e73623e487457d65b",
         "7ba3c672a55e52f1ecc71b26"
       ]
+    },
+    "hilko": {
+      "name": "hilko",
+      "salt": "da84ab3070b304d89f6eb2a04e6fd695",
+      "hash": "78df8647f7b89fcc837880c68032acdbc7370b605146ea069b45715af35278c4450d298525313c5383359cfbf4be2202116a4509ced9e9038eda9a982e9ebfc8",
+      "role": "user",
+      "created": "2026-12-15T18:32:55.360Z",
+      "devices": [
+        "c9bdc71cabc1f1ce4b881ddaa91d51ae"
+      ],
+      "ips": [
+        "2869c1ac75a51136673c2ea2"
+      ]
     }
   },
   "ai": {
