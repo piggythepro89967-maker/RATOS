@@ -57,6 +57,19 @@
         "7ba3c672a55e52f1ecc71b26",
         "2869c1ac75a51136673c2ea2"
       ]
+    },
+    "j4ce": {
+      "name": "J4CE",
+      "salt": "f60112ba0ba2a79df900022664fcb8bd",
+      "hash": "fa9f2d2860661c86fc792e32e7d838e48cc4a31e401f7d01696e3f0ed9856ce14eff73a198cbca08ae692bfdf1aa2b95b8be7e0b3fc81cda62db000a053e8e0a",
+      "role": "user",
+      "created": "2026-12-15T14:47:36.639Z",
+      "devices": [
+        "0cac20a4cda9a01e78ad97bc7b60c537"
+      ],
+      "ips": [
+        "fc316f6e73623e487457d65b"
+      ]
     }
   },
   "ai": {
