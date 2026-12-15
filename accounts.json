@@ -27,6 +27,19 @@
         "2869c1ac75a51136673c2ea2",
         "fc316f6e73623e487457d65b"
       ]
+    },
+    "yellow": {
+      "name": "yellow",
+      "salt": "75f3844fcbf41a4c0ca30f92c3867f36",
+      "hash": "67cb91f0ab2db7057b51ef2f9a4601c9d869930c2857dfc2cabcbbe74172a4f7824a8fe9e731847f2b0126139f644aed257e6ed1728c371696c06d76f44a8791",
+      "role": "user",
+      "created": "2026-12-15T00:37:27.114Z",
+      "devices": [
+        "8f21bd0f585d9b7af17de4269f5712f2"
+      ],
+      "ips": [
+        "7ba3c672a55e52f1ecc71b26"
+      ]
     }
   }
 }
