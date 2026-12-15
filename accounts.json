@@ -58,9 +58,35 @@
     }
   },
   "ai": {
-    "provider": "custom",
-    "model": "gemini-4-hydrogen",
-    "base": "https://generativelanguage.googleapis.com/v1beta/openai/",
-    "key": "yGZCVE/FFuJrulum.n5H3EJVNY70o2wRwCeTwfA==.fGEUF4SqFKPl+cvSS/za9VhKjJvgvEH9cFDqi3F9QO1OJjveSiB+7vngJJJgA4c6nF19VAA="
+    "models": [
+      {
+        "id": "bb1dd37f",
+        "label": "gemini-4-hydrogen",
+        "provider": "custom",
+        "model": "gemini-4-hydrogen",
+        "base": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "key": "nnDu0wQya5ef+tnQ.09jzsFogOrLPTj5gjzdIBA==.OMtu3DwgSVDnvjiAsBuv/7U4NrBtWCnXji7FKEQ2FrjISGTmys8I7jjfTNZbWnFkyDtefzA=",
+        "vision": true
+      },
+      {
+        "id": "baefb383",
+        "label": "gpt-6-luna",
+        "provider": "openai",
+        "model": "gpt-6-luna",
+        "base": "https://openai.com",
+        "key": "zH1ZK9zLznvqe6kx.K0e1WGZzEX8L6FWFjMQGWA==.n+hBn/UPWrya5cSrYCaZIHPcCCcwpInTVtVM/AkJ4PSn5EjlbqKlGWCJ07lQZM2Xv/NbK4YOPh5GyE7s//JAwMd1SuyyGSXojp/NkicHehDWMRy+EvA+bQw3P0HN9oC24Wts2J/IRAolTMcDmtFsntXINTmmccAR3/KewdElvngAkvXwZfQPS0S94O3aGoTVo8w5dkF9OBZunBFQh8NEhwtJsV4=",
+        "vision": true
+      },
+      {
+        "id": "a062f906",
+        "label": "gemini-3.5-flash-lite",
+        "provider": "openai",
+        "model": "gemini-3.5-flash-lite",
+        "base": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "key": "N3Uv8e/mx0e6wkXK.YUPQtWTi8OdKfEL+GofUVQ==.08U3F/Jxq46SHfWSTHhi7v9dPtOac23IqL8xGV7r9ASVBa0ZRmEuwKbuWcaN8UeZVXhqG2A=",
+        "vision": true
+      }
+    ],
+    "def": "bb1dd37f"
   }
 }
