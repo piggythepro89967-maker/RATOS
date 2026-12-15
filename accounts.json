@@ -3,8 +3,8 @@
     "ratiz": {
       "name": "Ratiz",
       "created": "2026-12-14T23:26:48.308Z",
-      "salt": "29a89be155c04e402031676a5482c9ec",
-      "hash": "f167ff1eeb750c99e046e674d2dd03525181e244eda83f639d11a3e45143d55d9d023c39c72e50acc5ae3a99bce5df3ba925146cbf71315c3ea136616e6d7051",
+      "salt": "ab78e10d9ea62a276cc6fc09aa8bed5d",
+      "hash": "c565d6f02a75694f35a4de0c051549cbc004e4847e5c0e8aa9cf344fb321bafc7c3c37211a398b45674e6a11cfcb34e8ecb510bea1de3b0fbc6bfd4b7b9002c4",
       "role": "owner",
       "devices": [
         "2ff154bb0120ef38e9e7795c02e176cc",
