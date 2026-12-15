@@ -156,13 +156,21 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 .pk.js{background:#000}.pk.js svg{width:min(80vmin,620px);height:auto;transform:scale(.35);transition:transform .14s cubic-bezier(.2,2,.4,1)}.pk.js.go svg{transform:scale(1.5)}.pk.js.rm svg{transform:none;transition:none}.pk.js:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,transparent 30%,#a00000cc);pointer-events:none}
 .pk.vr{background:#1a0306;color:#fff;font-family:ui-monospace,Menlo,monospace}.pk.vr .vb{width:min(640px,92vw);padding:24px;border:2px solid #ff3b3b;border-radius:12px;background:#240509}.pk.vr h1{margin:0 0 8px;color:#ff5a5a;font-size:26px}.pk.vr .vl{height:150px;overflow:hidden;color:#ffb3b3;font-size:13px;white-space:pre-wrap}.pk.vr .vbar{height:10px;background:#4a1015;border-radius:5px;margin:12px 0}.pk.vr .vbar i{display:block;height:100%;width:0;background:#ff3b3b;border-radius:5px;transition:width .4s linear}.pk .pkx{position:absolute;top:14px;right:14px;z-index:2;background:#ffffff26;color:#fff;border-radius:99px;padding:6px 12px}.pk.vr .rev{font-size:20px;text-align:center;margin-top:10px}
 .pkt{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:8001;background:#101c26;border:1px solid var(--line);padding:10px 16px;border-radius:99px}
-.pk.rs{background:#140000;color:#fff;font-family:Consolas,ui-monospace,Menlo,monospace;text-align:center;cursor:pointer}.pk.rs>div{grid-area:1/1;max-width:94vw;max-height:88vh;overflow:auto}.pk.rs [hidden]{display:none}
-.pk.rs img.big{width:min(70vmin,520px);height:auto}.pk.rs .warn img{width:min(36vmin,192px);display:block;margin:6px auto}
-.pk.rs .dl{width:min(668px,90vw);font-size:clamp(22px,6vw,36px)}.pk.rs .segs{display:flex;gap:3px;height:42px;border:2px solid #c00;background:#0a0000;padding:3px;margin-top:10px}.pk.rs .segs i{flex:1;background:#000}.pk.rs .segs i.on{background:linear-gradient(#c00,#960000,#c00)}
-.pk.rs .note2{width:min(560px,94vw);background:#f82b1c;padding:12px;box-sizing:border-box}.pk.rs .hd{display:flex;align-items:center;gap:12px}.pk.rs .hd img{width:min(28vw,170px)}.pk.rs h1{flex:1;margin:0;font-size:clamp(22px,7vw,40px);line-height:1.1}
-.pk.rs .msg{margin:10px 0;border:2px solid #fff;background:#000;padding:10px;font-size:clamp(14px,4vw,20px)}.pk.rs .msg em{color:#ff3b3b;font-style:normal}.pk.rs .row{display:flex;gap:10px;font-size:clamp(24px,7vw,42px);font-weight:700}.pk.rs .gold{display:flex;align-items:center;justify-content:center;gap:8px;background:#000;border:2px solid #ffcf25;color:#ffcf25;padding:4px 12px}.pk.rs .gold img{width:44px}.pk.rs .tm{flex:1;border:2px solid #fff;background:#f00;color:#000;padding:6px}
-.pk.rs .done{font-size:clamp(20px,5vw,28px);background:#000;border:2px solid #fff;padding:20px}.pk.rs small{position:absolute;bottom:8px;left:8px;right:8px;font-size:11px;opacity:.8}
-.pk.rs .shk{animation:rshk .08s steps(2) infinite}@keyframes rshk{0%{transform:translate(-9px,6px)}50%{transform:translate(8px,-7px)}100%{transform:translate(-5px,-4px)}}@media (prefers-reduced-motion:reduce){.pk.rs .shk{animation:none}}
+.pk.rs{display:block;pointer-events:none;color:#fff;font-family:Consolas,ui-monospace,Menlo,monospace;text-align:center;user-select:none;-webkit-user-select:none}
+.rs-cur,.rs-cur *{cursor:url(/ransom/infectedcursor.cur),auto!important}
+.pk.rs .pkx{pointer-events:auto;top:8px;right:8px;z-index:20;background:#000c}.pk.rs small{position:absolute;bottom:4px;left:8px;right:8px;font-size:11px;text-shadow:0 0 4px #000,0 0 4px #000;z-index:20}
+.pk.rs .vig{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #b00}
+.pk.rs .full{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}.pk.rs .full img{max-width:86vw}
+.pk.rs .atk{background:#780000}.pk.rs img.big{width:min(80vmin,620px)}.pk.rs .stop{background:#280000}.pk.rs .stop img{width:min(36vmin,192px)}
+.pk.rs .dl>div{width:min(668px,90vw);font-size:clamp(22px,6vw,36px);background:#000c;padding:12px}.pk.rs .segs{display:flex;gap:3px;height:42px;border:2px solid #c00;padding:3px;margin-top:10px}.pk.rs .segs i{flex:1;background:#000}.pk.rs .segs i.on{background:linear-gradient(#c00,#960000,#c00)}
+.pk.rs .over{position:absolute;inset:0;min-width:0;min-height:0;border:0;border-radius:0;resize:none;backdrop-filter:none;background:linear-gradient(#81de00,#117f00);justify-content:center;align-items:center;pointer-events:auto}.pk.rs .over.holy{background:linear-gradient(#fff3b0,#8a6a00)}.pk.rs .over p{max-width:520px;font-size:22px;background:#000a;padding:12px 16px;margin:0 16px}
+.pk.rs .face{position:absolute}.pk.rs .face img{width:192px}
+.pk.rs .note2{position:fixed;z-index:4;width:min(440px,94vw);background:#f82b1c;padding:10px;box-sizing:border-box;pointer-events:auto;box-shadow:0 12px 40px #000b}.pk.rs .hd{display:flex;align-items:center;gap:10px}.pk.rs .hd img{width:min(24vw,110px)}.pk.rs h1{flex:1;margin:0;font-size:clamp(20px,6vw,30px);line-height:1.1}
+.pk.rs .msg{margin:8px 0;border:2px solid #fff;background:#000;padding:8px;font-size:14px}.pk.rs .msg em{color:#ff3b3b;font-style:normal}.pk.rs .row{display:flex;gap:8px;font-size:clamp(22px,6vw,32px);font-weight:700}.pk.rs .gold{display:flex;align-items:center;gap:6px;background:#000;border:2px solid #ffcf25;color:#ffcf25;padding:2px 10px}.pk.rs .gold img{width:34px}.pk.rs .tm{flex:1;border:2px solid #fff;background:#f00;color:#000;padding:6px}
+.pk.rs .files{position:fixed;z-index:5;width:min(340px,94vw);height:250px;display:flex;flex-direction:column;background:#101c26f2;border:1px solid #f33;border-radius:10px;pointer-events:auto}.pk.rs .files .bar{display:flex;gap:8px;align-items:center;padding:6px 8px;background:#3a0b0b;cursor:move;touch-action:none;font-size:12px}.pk.rs .files .grid{flex:1;overflow:auto;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:10px}.pk.rs .fold{width:84px;background:none;border:0;color:#fff;font-size:12px;padding:4px;pointer-events:auto}
+.pk.rs .coin{width:48px;height:56px;display:flex;flex-direction:column;align-items:center;font-size:12px;cursor:grab;touch-action:none;pointer-events:auto;text-shadow:0 0 3px #000}.pk.rs .coin img{width:38px;height:38px;pointer-events:none}.pk.rs .coin.cross{font-size:36px}.pk.rs .coin.loose{position:fixed;z-index:3;opacity:.75}.pk.rs .coin.held{z-index:15;opacity:1}
+.pk.rs .taunt{position:fixed;z-index:2;width:170px;background:#320000;border:1px solid #fff8;font-size:12px}.pk.rs .taunt img{display:block;width:100%;height:150px;object-fit:cover}
+.pk.rs .shk,.pk.rs .taunt{animation:rshk .12s steps(2) infinite}@keyframes rshk{0%{transform:translate(-6px,4px)}50%{transform:translate(5px,-5px)}100%{transform:translate(-3px,-2px)}}@media (prefers-reduced-motion:reduce){.pk.rs .shk,.pk.rs .taunt{animation:none}}
 /* accounts */
 .ac{padding:18px;gap:12px;align-items:stretch}.ac h2{margin:0;font-size:18px}.ac .tabs{display:flex;gap:6px}.ac .tabs button.on{background:var(--acc);color:#06241b;font-weight:600}.ac form{display:flex;flex-direction:column;gap:10px}.ac .err{color:#ff8b94;min-height:18px;font-size:13px}.ac .ok{color:var(--acc)}
 .ac .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ac .badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#2a3f50;color:var(--acc2);text-transform:uppercase;letter-spacing:.05em}.ac .badge.owner{background:#d4a017;color:#000}.ac .badge.admin{background:var(--acc);color:#06241b}
@@ -488,26 +496,73 @@ function screamSound(){try{const A=new (window.AudioContext||window.webkitAudioC
 let pkEsc=null;
 function endPrank(e,msg){if(e.stop)e.stop();e.remove();if(pkEsc){removeEventListener("keydown",pkEsc);pkEsc=null}if(msg){const t=document.createElement("div");t.className="pkt";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),4500)}}
 /* pranks are always dismissable (click, Esc or the Close button), never flash, and never ask for money, numbers, downloads or logins */
-/* Doors-style fan prank (art and sounds: LSPLASH's DOORS, via Ixars/ransomdoors). Visual only: no files, downloads or inputs */
-function ransomPrank(e,reduce){const timers=[],sounds=[],done=()=>endPrank(e,"Just a prank \u{1F608}");let iv=0;
-  e.className="pk rs";e.innerHTML=`<button class="pkx">&times; Close</button>
-<div class="warn" hidden><img src="/ransom/ransom_idle.png" alt=""><img src="/ransom/stop_sign.png" alt="Stop"></div>
-<div class="atk" hidden><img class="big shk" src="/ransom/ransom_attack.png" alt=""></div>
-<div class="dl" hidden><div class="shk">DOWNLOADING...</div><div class="segs">${"<i></i>".repeat(10)}</div></div>
-<div class="note2" hidden><div class="hd"><img src="/ransom/ransom_idle.png" alt=""><h1>YOUR FILES HAVE BEEN ENCRYPTED</h1></div><div class="msg">IF YOU DO NOT PAY THIS RANSOM BEFORE THE TIMER ENDS, YOUR FILES WILL BE <em>UNRECOVERABLE BY ANY MEANS.</em></div><div class="row"><div class="gold">500<img src="/ransom/Gold.png" alt="in-game gold"></div><div class="tm"></div></div></div>
-<div class="done" hidden>\u{1F602} Just kidding! This was a RatOS prank.<br>Your files are fine.</div>
-<small>RatOS prank (nothing is encrypted) &middot; Esc or click to close &middot; DOORS &copy; LSPLASH, fan recreation by Ixar</small>`;
-  const $=s=>e.querySelector(s),show=c=>e.querySelectorAll(":scope>div").forEach(d=>d.hidden=!d.classList.contains(c)),at=(ms,fn)=>timers.push(setTimeout(fn,ms));
-  const play=n=>{if(reduce)return;const a=new Audio("/ransom/"+n+".wav");a.volume=.5;sounds.push(a);a.play().catch(()=>{})},hush=()=>sounds.splice(0).forEach(a=>a.pause());
-  e.stop=()=>{timers.forEach(clearTimeout);clearInterval(iv);hush()};
-  const note=()=>{hush();show("note2");let t=8;const draw=()=>$(".tm").textContent="TIME: 00:0"+t;draw();
-    iv=setInterval(()=>{t--;draw();if(!t){clearInterval(iv);show("done");at(3500,()=>endPrank(e))}},1000)};
-  e.onclick=done;document.body.appendChild(e);$(".pkx").focus();
-  if(reduce){note();return}
-  show("warn");play("spawn");
-  at(1200,()=>{hush();show("atk");play("attack")});
-  at(2100,()=>{hush();show("dl");play("install");e.querySelectorAll(".segs i").forEach((s,i)=>at(130*i,()=>s.classList.add("on")))});
-  at(3800,note)}
+/* Doors RANSOM fan prank (art and sounds: LSPLASH's DOORS; rules: Ixar's ransomdoors). The coins and folders are only page elements: no real files are touched */
+function ransomPrank(e,reduce){
+  const COST=500,TIME=90,timers=[],ivs=[],audio=[];let left=COST,t=TIME,song=null;
+  const R=n=>Math.floor(Math.random()*n),src=f=>"/ransom/"+f,at=(ms,f)=>timers.push(setTimeout(f,ms)),every=(ms,f)=>{const i=setInterval(f,ms);ivs.push(i);return i};
+  const play=(n,loop)=>{const a=new Audio(src(n+".mp3"));a.loop=!!loop;a.volume=.6;audio.push(a);a.play().catch(()=>{});return a};
+  const hush=()=>audio.splice(0).forEach(a=>a.pause()),wake=()=>{if(song&&song.paused&&!song.ended)song.play().catch(()=>{})};
+  const halt=()=>{timers.splice(0).forEach(clearTimeout);ivs.splice(0).forEach(clearInterval);hush();song=null};
+  const add=(cls,html,to)=>{const d=document.createElement("div");d.className=cls;d.innerHTML=html||"";(to||e).appendChild(d);return d};
+  let moved=false,watching=false;const spy=()=>{if(watching)moved=true},EV=["pointermove","pointerdown","keydown"];
+  EV.forEach(n=>addEventListener(n,spy,true));addEventListener("pointerdown",wake,true);
+  e.className="pk rs";e.innerHTML=`<button class="pkx">&times; Quit prank</button><small>RatOS prank &middot; no real files touched &middot; Esc quits &middot; DOORS &copy; LSPLASH, original by Ixar</small>`;
+  e.stop=()=>{halt();EV.forEach(n=>removeEventListener(n,spy,true));removeEventListener("pointerdown",wake,true);document.body.classList.remove("rs-cur")};
+  e.querySelector(".pkx").onclick=()=>endPrank(e,"Just a prank \u{1F608}");document.body.appendChild(e);
+  const stage=add("stage"),clear=()=>stage.replaceChildren();
+  const screen=(cls,html)=>{clear();return add("full "+cls,html,stage)};
+  const finish=(cls,html,ms)=>{halt();document.body.classList.remove("rs-cur");screen(cls,html);at(ms,()=>endPrank(e))};
+  const caught=()=>finish("atk",`<img class="big shk" src="${src("ransom_attack.png")}" alt="">`,1300);
+  const lose=()=>{caught();play("attack");timers.splice(0).forEach(clearTimeout);at(1200,()=>finish("over",`<p>\u{1F602} Time's up... just kidding! This was a RatOS prank. Nothing happened to your files.</p>`,4000))};
+  const paid=()=>{finish("over",`<img src="${src("thx_txt.png")}" alt="Thank you"><img src="${src("ok_sign.png")}" alt="">`,4500);play("thankyou")};
+  const blessed=()=>{finish("over holy",`<img src="${src("ransom_crucifix.png")}" alt="RANSOM repents"><p>The crucifix saved you!</p>`,6000);play("crucifix")};
+  function drag(el,move,drop){el.onpointerdown=ev=>{if(ev.button>0)return;ev.preventDefault();ev.stopPropagation();const r=el.getBoundingClientRect(),dx=ev.clientX-r.left,dy=ev.clientY-r.top;
+    const mv=x=>move(x,x.clientX-dx,x.clientY-dy),up=x=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);if(drop)drop(x)};
+    addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up);mv(ev)}}
+  function ransom(){
+    clear();document.body.classList.add("rs-cur");add("vig","",stage);const narrow=innerWidth<760,flip=!narrow&&R(2);
+    const note=add("note2",`<div class="hd"><img src="${src("ransom_idle.png")}" alt=""><h1>YOUR FILES HAVE BEEN ENCRYPTED</h1></div><div class="msg">IF YOU DO NOT PAY THIS RANSOM BEFORE THE TIMER ENDS, YOUR FILES WILL BE <em>UNRECOVERABLE BY ANY MEANS.</em><br>Drag the gold onto this window.</div><div class="row"><div class="gold"><b>${COST}</b><img src="${src("Gold.png")}" alt="gold"></div><div class="tm"></div></div>`,stage);
+    const w=note.offsetWidth,h=note.offsetHeight,nx=narrow?(innerWidth-w)/2:flip?innerWidth-w-24:24,ny=narrow?52:60;
+    const place=(x,y)=>{note.style.left=x+"px";note.style.top=y+"px"};place(nx,ny);
+    if(!reduce)every(200,()=>place(nx+R(10)-5,ny+R(10)-5));
+    const pay=(el,v)=>{if(v==="cross"){blessed();return}el.remove();left=Math.max(0,left-v);note.querySelector(".gold b").textContent=left;play("cash");if(!left)paid()};
+    function coin(v,to){const c=add("coin"+(v==="cross"?" cross":""),v==="cross"?"\u271D\uFE0F":`<img src="${src("Gold.png")}" alt=""><b>${v}</b>`,to);
+      drag(c,(ev,x,y)=>{if(c.parentNode!==stage){stage.appendChild(c)}c.style.position="fixed";c.style.left=x+"px";c.style.top=y+"px";c.classList.add("held")},
+        ev=>{c.classList.remove("held");const r=note.getBoundingClientRect();if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)pay(c,v)});return c}
+    /* six folders like the original, with random subfolders */
+    const dir=name=>({name,dirs:[],coins:[]}),root=dir("Infected files"),all=[];
+    ["Desktop","Documents","Pictures","Music","Videos","Downloads"].forEach(n=>{const f=dir(n);root.dirs.push(f);all.push(f);
+      ["old","stuff","New folder","backup","misc"].sort(()=>Math.random()-.5).slice(0,1+R(3)).forEach(s=>{const g=dir(s);f.dirs.push(g);all.push(g);if(R(2)){const k=dir("untitled");g.dirs.push(k);all.push(k)}})});
+    const values=[];for(let sum=0;sum<COST*1.2;){const r=R(100),v=r<40?10:r<70?50:r<85?100:r<93?150:200;values.push(v);sum+=v}
+    if(Math.random()<.25)values.push(500);if(Math.random()<.1)values.push("cross");
+    values.forEach((v,i)=>{if(i<3&&v!=="cross"&&v!==500){const c=coin(v,stage);c.classList.add("loose");c.style.left=8+R(innerWidth-60)+"px";c.style.top=(innerHeight*.55+R(innerHeight*.3))+"px"}else all[R(all.length)].coins.push(coin(v,document.createElement("div")))});
+    const win=add("files",`<div class="bar"><button data-up>&larr;</button><span></span></div><div class="grid"></div>`,stage),grid=win.querySelector(".grid"),path=[root];
+    win.style.left=(narrow?(innerWidth-win.offsetWidth)/2:flip?24:innerWidth-win.offsetWidth-24)+"px";win.style.top=(narrow?Math.min(ny+h+10,innerHeight-win.offsetHeight-40):90)+"px";
+    const show=()=>{const d=path[path.length-1];d.coins=d.coins.filter(c=>c.isConnected&&c.parentNode===grid||!c.isConnected);
+      win.querySelector("span").textContent=path.map(p=>p.name).join(" / ");grid.replaceChildren();
+      d.dirs.forEach(s=>{const b=document.createElement("button");b.className="fold";b.innerHTML="\u{1F4C1}<br>"+s.name;b.onclick=()=>{leave();path.push(s);show()};grid.appendChild(b)});d.coins.forEach(c=>grid.appendChild(c))};
+    /* a coin dragged out of a folder stays where it was dropped */
+    const leave=()=>{const d=path[path.length-1];d.coins=[...grid.querySelectorAll(".coin")]};
+    win.querySelector("[data-up]").onclick=()=>{if(path.length>1){leave();path.pop();show()}};
+    const bar=win.querySelector(".bar");bar.onpointerdown=ev=>{if(ev.target.closest("button"))return;const r=win.getBoundingClientRect(),dx=ev.clientX-r.left,dy=ev.clientY-r.top;
+      const mv=x=>{win.style.left=x.clientX-dx+"px";win.style.top=x.clientY-dy+"px"},up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up)};addEventListener("pointermove",mv);addEventListener("pointerup",up)};
+    show();
+    const taunt=()=>{const T=["RANS0M","MOSNAR","YOU ARE AN IDIOT","Untitled (3)","I FOUND YOU","RANSOM.exe","GIVE MONEY","ERROR","times up"];const q=add("taunt",`<span>${T[R(T.length)]}</span><img src="${src("taunt"+R(6)+".jpg")}" alt="">`,stage);
+      q.style.left=R(Math.max(1,innerWidth-180))+"px";q.style.top=R(Math.max(1,innerHeight-190))+"px";play("tauntSpawn");at(4000+R(6000),()=>q.remove())};
+    if(!reduce){for(let i=0;i<9;i++)at(i*120,taunt);every(10000,taunt)}
+    /* 90 seconds: layer 1 (32s), layer 2 (32s), layer 3 (last 26s) */
+    const music=(n,loop)=>{if(song)song.pause();song=play(n,loop)};music("layer1",true);
+    const tm=note.querySelector(".tm"),draw=()=>tm.textContent="TIME: "+String(t/60|0).padStart(2,"0")+":"+String(t%60).padStart(2,"0");draw();
+    const end=Date.now()+TIME*1000;let phase=1;
+    every(250,()=>{t=Math.max(0,Math.ceil((end-Date.now())/1000));draw();const gone=TIME-t;
+      if(phase===1&&gone>=32){phase=2;music("layer2",true)}if(phase===2&&gone>=64){phase=3;music("layer3")}if(!t)lose()})}
+  /* warning: freeze while the stop sign is up, or get caught */
+  const face=add("face",`<img src="${src("ransom_idle.png")}" alt="">`,stage);face.style.left=R(Math.max(1,innerWidth-192))+"px";face.style.top=R(Math.max(1,innerHeight-192))+"px";play("spawn");
+  at(500,()=>{watching=true;screen("stop",`<img src="${src("ransom_idle.png")}" alt=""><img class="sign" src="${src("stop_sign.png")}" alt="Stop">`)});
+  at(1000,()=>{watching=false;if(!moved){endPrank(e,"You dodged RANSOM... this time \u{1F608}");return}
+    hush();screen("atk",`<img class="big shk" src="${src("ransom_attack.png")}" alt="">`);play("attack");
+    at(800,()=>{hush();const d=screen("dl",`<div><div class="shk">DOWNLOADING...</div><div class="segs">${"<i></i>".repeat(10)}</div></div>`);play("install");d.querySelectorAll(".segs i").forEach((s,i)=>at(120*i,()=>s.classList.add("on")))});
+    at(2000,()=>{hush();ransom()})})}
 function runPrank(type){document.querySelectorAll(".pk").forEach(x=>endPrank(x));const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,e=document.createElement("div");
   pkEsc=ev=>{if(ev.key==="Escape")endPrank(e,"Just a prank \u{1F608}")};addEventListener("keydown",pkEsc);
   if(type==="jumpscare"){e.className="pk js"+(reduce?" rm":"");e.innerHTML=FACE;e.onclick=()=>endPrank(e,"Gotcha \u{1F608} just a prank");document.body.appendChild(e);
