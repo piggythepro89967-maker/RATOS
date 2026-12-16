@@ -167,6 +167,19 @@
         "a8d28d0cdd15412f1d280c52",
         "f7b293b84bb0d055d928582e"
       ]
+    },
+    "catch_dex": {
+      "name": "Catch_dex",
+      "salt": "e3ab079aec538f4e7dfca0c65c115649",
+      "hash": "9f49bf01fde5f250cf6605d11afea1a8c9624ef04d2e1ce116519390d5f9973f91b86793fac553fc2da3a7baccbb76a8322afeb0eba4f8e04d467296e85cc462",
+      "role": "user",
+      "created": "2026-12-16T14:18:58.591Z",
+      "devices": [
+        "da9d27d4a1512d58ce48731f268af79c"
+      ],
+      "ips": [
+        "32a5ec44b3ee1fad4b8dee49"
+      ]
     }
   },
   "ai": {
