@@ -706,6 +706,11 @@ function openBgPicker(){openWin("bgs","Backgrounds",640,540,b=>{b.classList.add(
   const draw=()=>{b.innerHTML=[[true,"Still (they never move)"],[false,"Moving (they react to your mouse; click for a burst)"]].map(([still,h])=>`<h3>${h}</h3><div class="bgg">`+BGS.map((m,i)=>[m,i]).filter(([m])=>!!m.still===still).map(([m,i])=>`<button class="bgc${i===bgi?" on":""}" data-i="${i}"><i style="background:${m.sw||BGSW[m.n]||"linear-gradient(135deg,#0a141c,#1e3a5f)"}"></i><span>${esc(m.n)}</span></button>`).join("")+"</div>").join("")};
   b.onclick=e=>{const c=e.target.closest(".bgc");if(c){setBg(+c.dataset.i,1);draw()}};draw()})}
 
+/* ---- RatChess: chess with Coach Mittens, bots and online play (page: chess.html, server: chess.js) ---- */
+IC.chess=emojiIcon("\u265E","#81b64c","#3d6b2a","chess");
+function openChess(){openWin("chess","RatChess",1080,700,b=>{b.innerHTML='<iframe title="RatChess" src="/chess.html" allow="autoplay"></iframe>'})}
+if(!OPT.some(o=>o.id==="chess"))OPT.push({id:"chess",name:"RatChess",desc:"Chess with Coach Mittens. Play her bots or other people online.",open:openChess});
+
 /* ---- Game library: the owner bulk-imports HTML games + icons, everyone installs them from the App Store (server: games.js) ---- */
 /*gm-start*/
 const gmNorm=s=>s.toLowerCase().replace(/\.[a-z0-9]+$/,"").replace(/[_\-.\s]+/g," ").replace(/\b(icon|logo|thumbnail|thumb|cover|image|img|poster|banner|screenshot)\b/g," ").replace(/[^a-z0-9]/g,"");
