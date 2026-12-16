@@ -73,13 +73,15 @@
       "devices": [
         "0cac20a4cda9a01e78ad97bc7b60c537",
         "3af78da2bbc1a1495ef42fc005b04f04",
-        "3e9037b13cfad7ac281ae4123d6874a8"
+        "3e9037b13cfad7ac281ae4123d6874a8",
+        "102cf3cfb7c9f02e2d5d740019a5c052"
       ],
       "ips": [
         "fc316f6e73623e487457d65b",
         "7ba3c672a55e52f1ecc71b26",
         "a8d28d0cdd15412f1d280c52",
-        "f7b293b84bb0d055d928582e"
+        "f7b293b84bb0d055d928582e",
+        "32a5ec44b3ee1fad4b8dee49"
       ]
     },
     "hilko": {
