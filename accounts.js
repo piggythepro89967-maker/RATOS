@@ -250,4 +250,7 @@ function unseal(box) { try { const [iv, tag, d] = box.split(".").map(x => Buffer
 async function session(req) { const k = who(req); if (!k) return null; const db = await load(), u = db.users[k]; if (!u || u.banned || banHit(db, req) != null) return null; return { key: k, role: roleOf(k, u) }; }
 const getAI = async () => (await load()).ai || null;
 const setAI = v => update("assistant settings", db => { if (v) db.ai = v; else delete db.ai; });
-module.exports = { handle, session, getAI, setAI, seal, unseal, persistent: !!(process.env.SESSION_SECRET && useGH) };
+const getConf = async n => ((await load()).conf || {})[n] || null; // small named settings (Mittens' voice)
+const setConf = (n, v) => update("settings: " + n, db => { db.conf = db.conf || {}; if (v) db.conf[n] = v; else delete db.conf[n]; });
+const nameOf = async k => { const u = (await load()).users[k]; return u ? u.name : k; }; // display name for a username key
+module.exports = { handle, session, nameOf, getConf, setConf, getAI, setAI, seal, unseal, persistent: !!(process.env.SESSION_SECRET && useGH) };
