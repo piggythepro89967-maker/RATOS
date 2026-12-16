@@ -204,6 +204,19 @@
       "ips": [
         "32a5ec44b3ee1fad4b8dee49"
       ]
+    },
+    "jew": {
+      "name": "jew",
+      "salt": "dc504350ba268be87d53e46192ae971b",
+      "hash": "1b645c2b238a97f1c2baadce468977b2c5092524c4540c3c7f8811ea17b4fd2f10d15084cbb00db2832a7aeb2207dd5d4b5376069d0b1feb136346b9758498bf",
+      "role": "user",
+      "created": "2026-12-16T17:25:53.642Z",
+      "devices": [
+        "95e66276a8a5114a3023e6042c70425f"
+      ],
+      "ips": [
+        "f7b293b84bb0d055d928582e"
+      ]
     }
   },
   "ai": {
