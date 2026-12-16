@@ -153,6 +153,19 @@
         "a8d28d0cdd15412f1d280c52",
         "32a5ec44b3ee1fad4b8dee49"
       ]
+    },
+    "dipmydihindih": {
+      "name": "dipmydihindih",
+      "salt": "63ce24db734fcc2c4031414b3c900613",
+      "hash": "43b8b0e1a063a0d70752e269c7859f0e7b99de598432966366ffc1b9b4a27debadd117511eba66afb1f9304d85c2b6e71997a107159ece3db19d73f8a32f849a",
+      "role": "user",
+      "created": "2026-12-16T14:17:32.459Z",
+      "devices": [
+        "fc83549af65e3c4fbf63ad3a53c74b60"
+      ],
+      "ips": [
+        "a8d28d0cdd15412f1d280c52"
+      ]
     }
   },
   "ai": {
