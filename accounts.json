@@ -167,7 +167,8 @@
       "role": "user",
       "created": "2026-12-16T14:17:32.459Z",
       "devices": [
-        "fc83549af65e3c4fbf63ad3a53c74b60"
+        "fc83549af65e3c4fbf63ad3a53c74b60",
+        "a4588c3f53ba37c8a9452d821c8b3207"
       ],
       "ips": [
         "a8d28d0cdd15412f1d280c52",
