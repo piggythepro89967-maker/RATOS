@@ -189,6 +189,19 @@
         "32a5ec44b3ee1fad4b8dee49",
         "f7b293b84bb0d055d928582e"
       ]
+    },
+    "ozan": {
+      "name": "Ozan",
+      "salt": "d77da34d0edb51dc54abe0daf81bb8b9",
+      "hash": "6b7c762cfc519de0101e1f01e171ff030758c449596cc8131b94cff3060f2b96942392f386def7b57799479d948e833d78db564a06d2926a37fb2d2c9fe42e88",
+      "role": "user",
+      "created": "2026-12-16T15:58:10.997Z",
+      "devices": [
+        "8ab8da5c351e316e3b6935cf8c256729"
+      ],
+      "ips": [
+        "32a5ec44b3ee1fad4b8dee49"
+      ]
     }
   },
   "ai": {
