@@ -51,19 +51,20 @@ function doMove(g, side, b) {
 // ---- Mittens' voice (Fish Audio). The key is stored encrypted on the server and never sent to a browser. ----
 const FISH = (process.env.FISH_API || "https://api.fish.audio").replace(/\/+$/, ""), DAILY = +process.env.FISH_DAILY_LIMIT || 1500, PER_USER = 40;
 const ttsCache = new Map(), spoke = new Map(); let dayKey = "", dayCount = 0;
-async function voiceCfg() { const c = await accounts.getConf("fish"), key = c && accounts.unseal(c.key); return key ? { key, voiceId: c.voiceId || "", model: c.model || "s3-pro" } : null; }
-async function speak(res, s, text) {
+async function voiceCfg() { const c = await accounts.getConf("fish"), key = c && accounts.unseal(c.key); return key ? { key, voiceId: c.voiceId || "", model: c.model || "s3-pro", voices: c.voices || [] } : null; }
+async function speak(res, s, text, pick) {
   const cfg = await voiceCfg(); if (!cfg) throw fail("Mittens' voice isn't set up", 503);
   text = String(text || "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240); if (!text) throw fail("Nothing to say", 400);
   const out = buf => { res.writeHead(200, { "content-type": "audio/mpeg", "cache-control": "private, max-age=3600", "content-length": buf.length }); res.end(buf); };
-  const ck = cfg.voiceId + "|" + cfg.model + "|" + text, hit = ttsCache.get(ck); if (hit) return out(hit);
+  const v = cfg.voices.find(x => x.id === pick) || cfg; // only voices the owner saved
+  const ck = v.voiceId + "|" + v.model + "|" + text, hit = ttsCache.get(ck); if (hit) return out(hit);
   const now = Date.now(), recent = (spoke.get(s.key) || []).filter(t => now - t < 6e5); if (recent.length >= PER_USER) throw fail("Mittens needs a little rest. Try again in a few minutes.", 429);
   const today = new Date().toISOString().slice(0, 10); if (dayKey !== today) { dayKey = today; dayCount = 0; } if (dayCount >= DAILY) throw fail("Mittens has talked enough for today", 429);
   recent.push(now); spoke.set(s.key, recent); dayCount++;
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
   try {
-    const r = await fetch(FISH + "/v1/tts", { method: "POST", signal: ctl.signal, headers: { authorization: "Bearer " + cfg.key, "content-type": "application/json", model: cfg.model },
-      body: JSON.stringify({ text, reference_id: cfg.voiceId || undefined, format: "mp3", mp3_bitrate: 128, latency: "balanced", normalize: true }) });
+    const r = await fetch(FISH + "/v1/tts", { method: "POST", signal: ctl.signal, headers: { authorization: "Bearer " + cfg.key, "content-type": "application/json", model: v.model },
+      body: JSON.stringify({ text, reference_id: v.voiceId || undefined, format: "mp3", mp3_bitrate: 128, latency: "balanced", normalize: true }) });
     if (!r.ok) { const d = (await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 180); throw fail(s.role === "owner" ? `Fish Audio said ${r.status}: ${d || "no details"}` : "Mittens' voice isn't working right now", 502); }
     const buf = Buffer.from(await r.arrayBuffer()); if (!buf.length) throw fail("Mittens' voice sent nothing back", 502);
     ttsCache.set(ck, buf); if (ttsCache.size > 150) ttsCache.delete(ttsCache.keys().next().value); out(buf);
@@ -94,20 +95,34 @@ async function route(req, res, act, url) {
   }
   if (GET && act === "voice") {
     const cfg = await voiceCfg(), owner = s.role === "owner";
-    return send(res, 200, { enabled: !!cfg, owner, ...(owner ? { persistent: accounts.persistent, voiceId: cfg ? cfg.voiceId : "", model: cfg ? cfg.model : "s3-pro" } : {}) });
+    return send(res, 200, { enabled: !!cfg, owner, voices: cfg ? cfg.voices.map(v => owner ? v : { id: v.id, name: v.name }) : [], ...(owner ? { persistent: accounts.persistent, voiceId: cfg ? cfg.voiceId : "", model: cfg ? cfg.model : "s3-pro" } : {}) });
   }
   if (GET || req.method !== "POST") return send(res, 405, { error: "Use POST" });
   const b = await readBody(req);
-  if (act === "speak") return speak(res, s, b.text);
+  if (act === "speak") return speak(res, s, b.text, b.voice);
   if (act === "voice") { // owner only: save or remove the Fish Audio key
     if (s.role !== "owner") throw fail("Only the owner can change Mittens' voice", 403);
     if (b.clear) { await accounts.setConf("fish", null); ttsCache.clear(); return send(res, 200, { ok: true }); }
-    const old = await accounts.getConf("fish"), k = String(b.key || "").trim(), voiceId = String(b.voiceId || "").trim(), model = String(b.model || "").trim() || "s3-pro";
+    const old = await accounts.getConf("fish");
+    if (b.add || b.remove) { // extra voices that coaches can use
+      if (!old) throw fail("Save your Fish Audio key first", 400);
+      let voices = old.voices || [];
+      if (b.remove) voices = voices.filter(v => v.id !== String(b.remove));
+      else {
+        const name = String(b.add.name || "").trim().slice(0, 24), voiceId = String(b.add.voiceId || "").trim(), model = String(b.add.model || "").trim() || "s3-pro";
+        if (!name || !/^[A-Za-z0-9_-]{1,64}$/.test(voiceId)) throw fail("Give the voice a name and a voice ID", 400);
+        if (!/^[A-Za-z0-9._-]{1,40}$/.test(model)) throw fail("That model name looks wrong", 400);
+        if (voices.length >= 20) throw fail("That's the most voices you can save (20)", 400);
+        voices = voices.concat({ id: rid(), name, voiceId, model });
+      }
+      await accounts.setConf("fish", { ...old, voices }); return send(res, 200, { ok: true });
+    }
+    const k = String(b.key || "").trim(), voiceId = String(b.voiceId || "").trim(), model = String(b.model || "").trim() || "s3-pro";
     if (!/^[A-Za-z0-9_-]{0,64}$/.test(voiceId)) throw fail("The voice ID should only have letters, numbers, - and _", 400);
     if (!/^[A-Za-z0-9._-]{1,40}$/.test(model)) throw fail("That model name looks wrong", 400);
     if (k.length > 300) throw fail("That key looks too long", 400);
     const sealed = k ? accounts.seal(k) : old && old.key; if (!sealed) throw fail("Paste your Fish Audio API key first", 400);
-    await accounts.setConf("fish", { key: sealed, voiceId, model }); ttsCache.clear(); return send(res, 200, { ok: true });
+    await accounts.setConf("fish", { key: sealed, voiceId, model, voices: (old && old.voices) || [] }); ttsCache.clear(); return send(res, 200, { ok: true });
   }
   if (act === "seek") {
     const base = +b.base || 0, inc = +b.inc || 0; if (!BASES.includes(base) || !INCS.includes(inc) || (!base && inc)) throw fail("Pick one of the listed time controls", 400);
