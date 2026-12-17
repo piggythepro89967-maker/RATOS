@@ -295,7 +295,8 @@
       "role": "user",
       "created": "2026-12-17T16:45:24.799Z",
       "devices": [
-        "ee89878f8c3b47b08c56b4b9c396f66d"
+        "ee89878f8c3b47b08c56b4b9c396f66d",
+        "67f1ef9b0fde9d7c330ee575d5f34b68"
       ],
       "ips": [
         "f7b293b84bb0d055d928582e",
