@@ -258,6 +258,19 @@
         "a8d28d0cdd15412f1d280c52",
         "f7b293b84bb0d055d928582e"
       ]
+    },
+    "gmnathan": {
+      "name": "GMNathan",
+      "salt": "26a480030849f1a64e7285834bf73d05",
+      "hash": "c4ab9b04ad545dc4eb8a7ea362909adb8b8a8966aad97d6dd946d8fc27e6db7fd897958dcce1aaeb69904e23f8e27e9adc7125decbf130ed43effb63f7f0560a",
+      "role": "user",
+      "created": "2026-12-17T16:19:27.335Z",
+      "devices": [
+        "ac9559a7ba5fadd31ba297496e4eb2af"
+      ],
+      "ips": [
+        "f7b293b84bb0d055d928582e"
+      ]
     }
   },
   "ai": {
