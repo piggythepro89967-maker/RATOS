@@ -279,7 +279,15 @@
     "fish": {
       "key": "T1Fvq4xatCRRV7zj.krHa2AWf69Wo0HeoSnHPzA==.8Ij9kxArK3huhIPKdmPQyYh9cHHx0tz/W/A6gHEe6usNek065JJX+kxxZLotHoEyPKz4NktMup4o",
       "voiceId": "4877abd965af4a9abaaaf124e3619115",
-      "model": "s3-pro-free"
+      "model": "s3-pro-free",
+      "voices": [
+        {
+          "id": "f6121aa088",
+          "name": "Tom Pearl",
+          "voiceId": "f4923bed889f48c79ebb455e6c45e9f5",
+          "model": "s3-pro"
+        }
+      ]
     }
   }
 }
