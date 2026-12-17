@@ -229,6 +229,19 @@
         "f7b293b84bb0d055d928582e",
         "32a5ec44b3ee1fad4b8dee49"
       ]
+    },
+    "pyoyoto": {
+      "name": "pyoyoto",
+      "salt": "e05cca74069c5a6c58aaaa57863169e3",
+      "hash": "8d8231b13910f98afd9166f7bff9a183428cb9146335acc94e365a0a6bfcd6888661bf1d060a4d50c803c39dafc86c2b2192821f18d3857d32d5237177c92462",
+      "role": "user",
+      "created": "2026-12-17T15:52:27.109Z",
+      "devices": [
+        "b4446ebb20731a8544a89bf37d441b0c"
+      ],
+      "ips": [
+        "f7b293b84bb0d055d928582e"
+      ]
     }
   },
   "ai": {
