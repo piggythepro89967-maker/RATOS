@@ -243,6 +243,19 @@
         "f7b293b84bb0d055d928582e",
         "32a5ec44b3ee1fad4b8dee49"
       ]
+    },
+    "dftyg": {
+      "name": "dftyg",
+      "salt": "826ca1db377e69787abc2c977e3b3d3c",
+      "hash": "74260e2a1bd4f7448beac504cd1ff85df41442f4563f2610291feccc81193a42d3a4cfb74f53dba486428f1714fb5a29cd232fe708fef77b8d110c0c09744b04",
+      "role": "user",
+      "created": "2026-12-17T15:56:08.618Z",
+      "devices": [
+        "ffa799bfcff5d8d13cec6008a6df2632"
+      ],
+      "ips": [
+        "32a5ec44b3ee1fad4b8dee49"
+      ]
     }
   },
   "ai": {
