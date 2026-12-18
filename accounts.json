@@ -20,7 +20,6 @@
       "hash": "edd26908ca15661407d30fcbae24c5a7058f6f95c4f42b078bb5e79cb3df6aae2bdf17a1d34f01d21d0bbbc92dc484a4a29f4580d5bb05c2534bd124318b7e63",
       "role": "owner",
       "devices": [
-        "2ff154bb0120ef38e9e7795c02e176cc",
         "caf5a92db78769af7f7d56dcb11c20c3",
         "f5afe1050925801b904fad46821f9d4d",
         "44b95e10e32511ac3f046237fa773a33",
@@ -29,7 +28,8 @@
         "43d35fe81116999bf9e9d39c5ecc7f49",
         "e38de30bbb79280ed66753ff567a328a",
         "c248e8910f06fbbbf76fcf522ac30385",
-        "8fc9f142e5fbf3f5c08b96ce92941484"
+        "8fc9f142e5fbf3f5c08b96ce92941484",
+        "b793abdac8b76053ea74d8bf8e9d5a40"
       ],
       "ips": [
         "7ba3c672a55e52f1ecc71b26",
@@ -40,7 +40,8 @@
         "a8d28d0cdd15412f1d280c52",
         "6f7c16bb4c5582969099f0d1",
         "8f53459ad8ea325c3e25f1ad",
-        "d0c40c4cb9ac686428d09ff1"
+        "d0c40c4cb9ac686428d09ff1",
+        "96b4a13aa4cbcb3cdfbb50c3"
       ]
     },
     "fartglob6y": {
