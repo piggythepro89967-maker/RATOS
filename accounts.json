@@ -305,6 +305,19 @@
         "f7b293b84bb0d055d928582e",
         "a8d28d0cdd15412f1d280c52"
       ]
+    },
+    "ghh": {
+      "name": "GHH",
+      "salt": "04eb1fc30a7507b433eafbafc64a59a8",
+      "hash": "8228003a9357251ccaadceb49be89bc2e512c47261ba8ddbc0b69310def6712515a2d8e02db3db77adafbe8d1a6361b4e5b32c5cd1d5654102b100840b7f5beb",
+      "role": "user",
+      "created": "2026-12-19T18:07:01.090Z",
+      "devices": [
+        "2c0bde680b47861ca1981a9c7fdb7700"
+      ],
+      "ips": [
+        "b8862a7eda6a0d0159c42e1c"
+      ]
     }
   },
   "ai": {
