@@ -347,6 +347,19 @@
         "3f34989ef98a239577fcff28",
         "b8862a7eda6a0d0159c42e1c"
       ]
+    },
+    "bubbles.1": {
+      "name": "bubbles.1",
+      "salt": "541f7bf80a4f2a803880fba21b00ba48",
+      "hash": "bb907f11234406b77331ffd0afe78ccc713fee9a8ff5c660f0edd8541b0a56df1a27078ac5c746fdeca099559d255955b282792fd42cd8ae3634116e72884b2d",
+      "role": "user",
+      "created": "2026-12-21T19:10:46.621Z",
+      "devices": [
+        "bd602dc1a957f30c6bf85dbc56c61bad"
+      ],
+      "ips": [
+        "3f34989ef98a239577fcff28"
+      ]
     }
   },
   "ai": {
