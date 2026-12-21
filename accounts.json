@@ -346,7 +346,13 @@
         "4b820ae6c762f244c471e2cc",
         "3f34989ef98a239577fcff28",
         "b8862a7eda6a0d0159c42e1c"
-      ]
+      ],
+      "banned": {
+        "reason": "theyare a faggot",
+        "at": "2026-12-21T19:06:36.754Z",
+        "by": "ratiz",
+        "ip": false
+      }
     }
   },
   "ai": {
@@ -405,5 +411,15 @@
       "voiceId": "4877abd965af4a9abaaaf124e3619115",
       "model": "s3-pro-free"
     }
+  },
+  "bans": {
+    "devices": {
+      "f663cbe8c19037e73448a8fe4dfa0d15": {
+        "user": "jamalthegoat",
+        "reason": "theyare a faggot",
+        "at": "2026-12-21T19:06:36.754Z"
+      }
+    },
+    "ips": {}
   }
 }
