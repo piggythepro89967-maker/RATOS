@@ -340,7 +340,7 @@
       "name": "Jamalthegoat",
       "salt": "bebf26db0465960db6ef81aa3e176323",
       "hash": "e9cc84e42d2609e4a3ed72353eff6c63b7d5ceba1fecdd96fc605aae7eb351762e3bf41f0d088b01a613f5ffce7c8810bb577bd32faf8b552b00248b12938886",
-      "role": "admin",
+      "role": "user",
       "created": "2026-12-21T18:47:36.981Z",
       "devices": [
         "f663cbe8c19037e73448a8fe4dfa0d15"
