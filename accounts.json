@@ -360,7 +360,13 @@
       "ips": [
         "3f34989ef98a239577fcff28",
         "4b820ae6c762f244c471e2cc"
-      ]
+      ],
+      "banned": {
+        "reason": "He is being gay",
+        "at": "2026-12-21T19:17:21.841Z",
+        "by": "jamalthegoat",
+        "ip": true
+      }
     }
   },
   "ai": {
@@ -421,7 +427,24 @@
     }
   },
   "bans": {
-    "devices": {},
-    "ips": {}
+    "devices": {
+      "bd602dc1a957f30c6bf85dbc56c61bad": {
+        "user": "bubbles.1",
+        "reason": "He is being gay",
+        "at": "2026-12-21T19:17:21.841Z"
+      }
+    },
+    "ips": {
+      "3f34989ef98a239577fcff28": {
+        "user": "bubbles.1",
+        "reason": "He is being gay",
+        "at": "2026-12-21T19:17:21.841Z"
+      },
+      "4b820ae6c762f244c471e2cc": {
+        "user": "bubbles.1",
+        "reason": "He is being gay",
+        "at": "2026-12-21T19:17:21.841Z"
+      }
+    }
   }
 }
