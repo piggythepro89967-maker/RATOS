@@ -390,6 +390,19 @@
         "de67d2f7de3a5edb664f8748",
         "84f0590f8190924149f39863"
       ]
+    },
+    "ballsack": {
+      "name": "ballsack",
+      "salt": "3334de23afe7ab1a67e3d5a90801273e",
+      "hash": "3329beb540140ee98c8582a2e5eaec7315338d68f3abc0b5dbc153337c7bafdcab4e07a5279872f08388b37398af0eababdd86a54bbe973234d1e374c416f436",
+      "role": "user",
+      "created": "2026-12-22T19:13:09.899Z",
+      "devices": [
+        "fcfeb30cc68c362a3c6f73150161fe4f"
+      ],
+      "ips": [
+        "0e1e0efefa84828a6098841a"
+      ]
     }
   },
   "ai": {
