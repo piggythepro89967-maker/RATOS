@@ -409,20 +409,6 @@
         "caf986b710fa6e79ac19c78f"
       ]
     },
-    "gtg65": {
-      "name": "gtg65",
-      "salt": "f0e40c8e496b2dab5bc2209fb7a54aa9",
-      "hash": "532e38f7433e5ca4378c71a4e7976c4adcf67369f38b3f6243fa5b56dff1e673c4c7b0c7ed354a24fc3aafc0f4a142a59fd87b1be4ae560685e1b313d9eaf7e6",
-      "role": "user",
-      "created": "2026-12-22T20:23:25.646Z",
-      "devices": [
-        "cf5571af7dca07cdbfc9f8b4c3edfa2f"
-      ],
-      "ips": [
-        "f41eaa3e95363a0cadd15d89",
-        "0e1e0efefa84828a6098841a"
-      ]
-    },
     "nigger": {
       "name": "nigger",
       "salt": "fc6ecef33777e6d4fd605d1ca13e0f56",
