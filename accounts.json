@@ -115,7 +115,13 @@
         "84f0590f8190924149f39863",
         "f41eaa3e95363a0cadd15d89",
         "de67d2f7de3a5edb664f8748"
-      ]
+      ],
+      "banned": {
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z",
+        "by": "ratiz",
+        "ip": false
+      }
     },
     "hilko": {
       "name": "hilko",
@@ -483,7 +489,58 @@
     }
   },
   "bans": {
-    "devices": {},
+    "devices": {
+      "0cac20a4cda9a01e78ad97bc7b60c537": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      },
+      "3af78da2bbc1a1495ef42fc005b04f04": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      },
+      "3e9037b13cfad7ac281ae4123d6874a8": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      },
+      "102cf3cfb7c9f02e2d5d740019a5c052": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      },
+      "96acaea7311a32c7ca0d1cfead690d17": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      },
+      "f931fd3726145fe085c0021a77520954": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      },
+      "117ec42af02efe8a7ab49dce3ea1bf69": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      },
+      "3ec95aa5e5390560f34ee157e7736dbe": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      },
+      "f2add96a3995ca55195e2eb4322c783e": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      },
+      "d7a36cec574b99c838f283ae57fb82ce": {
+        "user": "j4ce",
+        "reason": "Your gay",
+        "at": "2026-12-22T20:40:14.502Z"
+      }
+    },
     "ips": {}
   }
 }
