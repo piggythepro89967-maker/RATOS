@@ -427,7 +427,7 @@
       "name": "nigger",
       "salt": "fc6ecef33777e6d4fd605d1ca13e0f56",
       "hash": "084f496d5bcd68b1b5bb79ccf2032e85aa3539b0364037b028c5340c3c6607e4073df29aeee74b9d7a2c564cd9e57cddc944ba30d9ae609ef3ef007fbe6da736",
-      "role": "user",
+      "role": "admin",
       "created": "2026-12-22T20:40:33.902Z",
       "devices": [
         "26ddd4cbbc7653ae2735b0cbbf7e943f"
