@@ -20,7 +20,6 @@
       "hash": "5b252709e5e8e9e99211e24bbbe77ca5a1f0b3ec1dcf88ecb4182256c3012f251cf3e40881c6a870a470b0fce53747c22c38d42ff73448d940fd975790ddc1e7",
       "role": "owner",
       "devices": [
-        "e38de30bbb79280ed66753ff567a328a",
         "c248e8910f06fbbbf76fcf522ac30385",
         "8fc9f142e5fbf3f5c08b96ce92941484",
         "b793abdac8b76053ea74d8bf8e9d5a40",
@@ -29,10 +28,10 @@
         "5682000f4e2d2a6a44e4a3eb687eb5c0",
         "2a24a3e9bef3aff174a2013e3562fb74",
         "92193c6e8915df79460b83ecd5dc8680",
-        "245cefc343ce7ddffe497a8b7be9e7e4"
+        "245cefc343ce7ddffe497a8b7be9e7e4",
+        "f5afe1050925801b904fad46821f9d4d"
       ],
       "ips": [
-        "96b4a13aa4cbcb3cdfbb50c3",
         "d3e734b7c9c51703ebdf7ae0",
         "3f34989ef98a239577fcff28",
         "53b6825e173ca3556c3cfd33",
@@ -41,7 +40,8 @@
         "c6321e60c319ea923b934847",
         "caf986b710fa6e79ac19c78f",
         "0e1e0efefa84828a6098841a",
-        "f41eaa3e95363a0cadd15d89"
+        "f41eaa3e95363a0cadd15d89",
+        "de67d2f7de3a5edb664f8748"
       ]
     },
     "fartglob6y": {
