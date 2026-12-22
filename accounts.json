@@ -434,13 +434,7 @@
       ],
       "ips": [
         "caf986b710fa6e79ac19c78f"
-      ],
-      "banned": {
-        "reason": "Sorry your user name is the hard r you cant make a new account your ip banned :)",
-        "at": "2026-12-22T20:42:00.709Z",
-        "by": "ratiz",
-        "ip": true
-      }
+      ]
     }
   },
   "ai": {
@@ -502,19 +496,7 @@
     }
   },
   "bans": {
-    "devices": {
-      "26ddd4cbbc7653ae2735b0cbbf7e943f": {
-        "user": "nigger",
-        "reason": "Sorry your user name is the hard r you cant make a new account your ip banned :)",
-        "at": "2026-12-22T20:42:00.709Z"
-      }
-    },
-    "ips": {
-      "caf986b710fa6e79ac19c78f": {
-        "user": "nigger",
-        "reason": "Sorry your user name is the hard r you cant make a new account your ip banned :)",
-        "at": "2026-12-22T20:42:00.709Z"
-      }
-    }
+    "devices": {},
+    "ips": {}
   }
 }
