@@ -687,7 +687,7 @@ function openPrank(){if(!ME||ME.role!=="owner")return;openWin("prank","Prank Pan
   refresh();const iv=setInterval(()=>{if(!b.isConnected)clearInterval(iv);else refresh()},5000)})}
 
 /* what is installed */
-const OPT=[{id:"games",name:"Games",desc:"Your saved games and the GN-Math game catalog.",open:openGames},{id:"notes",name:"Notes",desc:"A simple notepad that saves as you type.",open:openNotes},{id:"calc",name:"Calculator",desc:"Quick maths with keyboard support.",open:openCalc},
+const OPT=[{id:"notes",name:"Notes",desc:"A simple notepad that saves as you type.",open:openNotes},{id:"calc",name:"Calculator",desc:"Quick maths with keyboard support.",open:openCalc},
   {id:"paint",name:"Paint",desc:"Draw with colors and brush sizes, then save a PNG.",open:openPaint},{id:"snake",name:"Snake",desc:"The classic. Beat your best score.",open:openSnake},
   {id:"runner",name:"HTML Runner",desc:"Write or load HTML, run it live, save it or turn it into an app.",open:openRunner}];
 const INST=new Set(LS.get("installed",[])),UAPPS=LS.get("uapps",[]);let ORDER=LS.get("appord",[]);const ICP=LS.get("icpos",{});
@@ -808,9 +808,10 @@ const renderStoreSoon=()=>{if(STORE.render&&wins.store)STORE.render()};
 function openStore(tab,edit){if(tab)STORE.tab=tab;STORE.edit=edit||null;if(STORE.tab==="create")STORE.draft=edit?{name:edit.name,kind:edit.kind,url:edit.kind==="url"?edit.src:"",html:edit.kind==="html"?edit.src:"",emoji:edit.emoji||"",img:edit.img||"",color:edit.color||PICK[0]}:{name:"",kind:"url",url:"",html:"",emoji:"",img:"",color:PICK[rr(PICK.length)]};
   openWin("store","App Store",880,600,b=>{b.classList.add("st");b.innerHTML=`<div class="stn" id="stn"></div><div class="stm" id="stm"></div>`;STORE.render=()=>renderStore(b)});if(STORE.render)STORE.render()}
 function renderStore(b){const t=STORE.tab,q=(STORE.q||"").toLowerCase();
-  $("#stn",b).innerHTML=`<h3>App Store</h3>`+[["discover","Discover"],["installed","Installed"],["create",STORE.edit?"Edit app":"Create an app"]].map(([k,n])=>`<button data-t="${k}" class="${t===k?"on":""}">${n}</button>`).join("");
+  $("#stn",b).innerHTML=`<h3>App Store</h3>`+[["discover","Discover"],["games","Games"],["installed","Installed"],["create",STORE.edit?"Edit app":"Create an app"]].map(([k,n])=>`<button data-t="${k}" class="${t===k?"on":""}">${n}</button>`).join("");
   $("#stn",b).onclick=e=>{const k=e.target.dataset&&e.target.dataset.t;if(k){if(k==="create"&&!(STORE.tab==="create"))STORE.edit=null;openStore(k,k==="create"?STORE.edit:null)}};
   const m=$("#stm",b);if(t==="create")return renderCreate(b,m);
+  if(t==="games")return renderStoreGames(b,m);
   const card=(id,name,desc,act)=>`<div class="stc"><div class="sti">${IC[id]}</div><div><b>${esc(name)}</b><p>${esc(desc)}</p><div class="acts">${act}</div></div></div>`,btn=(a,i,n,c)=>`<button class="stb ${c||""}" data-a="${a}" data-i="${esc(i)}">${n}</button>`;
   let html=`<h2>${t==="discover"?"Discover":"Installed"}</h2><input class="stq" id="stq" placeholder="Search apps" value="${esc(STORE.q||"")}">`;
   const hit=(n,d)=>!q||(n+" "+d).toLowerCase().includes(q);
@@ -822,6 +823,44 @@ function renderStore(b){const t=STORE.tab,q=(STORE.q||"").toLowerCase();
     if(a==="get")installApp(i);else if(a==="rm"){removeApp(i)}else if(a==="open"){APPS.find(z=>z[0]===i)[3]();return}else if(a==="mk"){openStore("create");return}
     else if(a==="ed"){openStore("create",UAPPS.find(z=>z.id===i));return}else if(a==="del"){const u=UAPPS.find(z=>z.id===i);if(u&&confirm(`Delete "${u.name}"?`))deleteUserApp(i)}
     renderStore(b)}}
+function renderStoreGames(b,m){
+  m.innerHTML=`<h2>Games</h2><p class="sth">Browse the GN-Math game catalog and install games directly to your RatOS home screen.</p><div class="bar"><input class="stq" id="sgq" placeholder="Search games"><button class="go" id="sgr">Refresh</button></div><p class="note" id="sgstat">Loading game catalog…</p><div class="gg" id="sggrid"></div>`;
+  const draw=()=>{
+    const q=($("#sgq",b)?.value||"").trim().toLowerCase();
+    const list=CAT.games.filter(g=>!q||g.title.toLowerCase().includes(q)).sort((a,c)=>a.title.localeCompare(c.title));
+    const installed=new Set(UAPPS.filter(a=>a.gameCatalogId).map(a=>a.gameCatalogId));
+    $("#sgstat",b).textContent=`${list.length} games available`+(CAT.scanning?" · syncing catalog…":"")+(CAT.status?" · "+CAT.status:"");
+    $("#sggrid",b).innerHTML=list.slice(0,240).map(g=>{const id=esc(g.id),on=installed.has(String(g.id));return `<div class="gc"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(g.icon||"")}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(g.title)}</b><span><button class="go" data-install="${id}" ${on?"disabled":""}>${on?"Installed":"Install"}</button><button data-preview="${id}">Play</button></span></div>`}).join("")||`<p class="note">No games found. Try Refresh.</p>`;
+  };
+  $("#sgq",b).oninput=draw;
+  $("#sgr",b).onclick=()=>loadOfficialGNCatalog();
+  const oldRender=renderCat;
+  // Keep the App Store view in sync when the catalog finishes loading.
+  const prevStatus=CAT.status;
+  const watch=setInterval(()=>{if(!wins.store||STORE.tab!=="games"){clearInterval(watch);return}draw()},1200);
+  m.onclick=async e=>{
+    const install=e.target.closest("[data-install]"),play=e.target.closest("[data-preview]");
+    const id=(install||play)?.dataset.install||(play&&play.dataset.preview);if(!id)return;
+    const g=CAT.games.find(x=>String(x.id)===String(id));if(!g)return;
+    if(play){playCat(gkey(g),false);return}
+    if(install){
+      install.disabled=true;install.textContent="Installing…";
+      try{
+        const u=https_(g.entry);if(!u)throw new Error("This listing has no direct HTML game URL.");
+        const r=await fetch(u);if(!r.ok)throw new Error("Game download failed (HTTP "+r.status+").");
+        const source=await r.text();if(source.length>12e6)throw new Error("Game is too large to install.");
+        const appId="gn-"+String(g.id).replace(/[^a-z0-9-]/gi,"-").slice(0,35);
+        const existing=UAPPS.find(a=>a.id===appId);
+        const app={id:appId,name:g.title.slice(0,30),kind:"html",src:source,emoji:"🎮",img:g.icon||"",color:"#2563eb",gameCatalogId:String(g.id)};
+        if(existing)Object.assign(existing,app);else UAPPS.push(app);
+        LS.set("uapps",UAPPS);IC[app.id]=uIcon(app);rebuildApps();renderShell();draw();
+        install.textContent="Installed";
+      }catch(err){install.disabled=false;install.textContent="Install";$("#sgstat",b).textContent="Install failed: "+err.message}
+    }
+  };
+  draw();
+  if(!CAT.games.length)loadOfficialGNCatalog();
+}
 function renderCreate(b,m){const d=STORE.draft;
   m.innerHTML=`<h2>${STORE.edit?"Edit app":"Create an app"}</h2><div class="stf"><div class="stp" id="cap">${uIcon({id:"preview",name:d.name,emoji:d.emoji,img:d.img,color:d.color})}</div>
     <label>Name</label><input type="text" id="can" placeholder="My app" value="${esc(d.name)}" maxlength="30">
@@ -1025,24 +1064,26 @@ async function loadOfficialGNCatalog(){
   if(officialCatalogLoading)return;
   officialCatalogLoading=true;CAT.scanning=true;CAT.status="Loading the official GN-Math catalog…";renderCat();
   const sources=[
-    "https://raw.githubusercontent.com/gn-math/assets/main/zones.json",
-    "https://cdn.jsdelivr.net/gh/gn-math/assets@main/zones.json",
-    "https://cdn.jsdelivr.net/gh/gn-math/assets@latest/zones.json"
+    {zones:"https://cdn.jsdelivr.net/gh/freebuisness/assets@main/zones.json",html:"https://cdn.jsdelivr.net/gh/freebuisness/html@main",cover:"https://cdn.jsdelivr.net/gh/freebuisness/covers@main"},
+    {zones:"https://cdn.jsdelivr.net/gh/gn-math/assets@main/zones.json",html:"https://cdn.jsdelivr.net/gh/gn-math/html@main",cover:"https://cdn.jsdelivr.net/gh/gn-math/covers@main"},
+    {zones:"https://cdn.jsdelivr.net/gh/gn-math/assets@latest/zones.json",html:"https://cdn.jsdelivr.net/gh/gn-math/html@main",cover:"https://cdn.jsdelivr.net/gh/gn-math/covers@main"}
   ];
   let lastError=null,rows=null,source="";
   try{
-    for(const url of sources){
+    let chosen=null;
+    for(const candidate of sources){
       try{
+        const url=candidate.zones;
         const r=await fetch(url+(url.includes("?")?"&":"?")+"ratos="+Date.now(),{cache:"no-store"});
         if(!r.ok)throw new Error("HTTP "+r.status+" from "+new URL(url).hostname);
         const data=await r.json();
         if(!Array.isArray(data)||!data.length)throw new Error("Catalog response was not a game list.");
-        rows=data;source=url;break;
+        rows=data;source=url;chosen=candidate;break;
       }catch(e){lastError=e}
     }
     if(!rows)throw lastError||new Error("All catalog sources failed.");
-    const htmlBase="https://cdn.jsdelivr.net/gh/gn-math/html@main";
-    const coverBase="https://cdn.jsdelivr.net/gh/gn-math/covers@main";
+    const htmlBase=chosen.html;
+    const coverBase=chosen.cover;
     const games=rows.filter(z=>z&&z.id!=null&&Number(z.id)>=0&&String(z.name||z.title||"").trim()).map(z=>{
       const raw=String(z.url||"");
       const entry=raw.replace(/\{HTML_URL\}/g,htmlBase).replace(/\{COVER_URL\}/g,coverBase);
@@ -1070,7 +1111,7 @@ addEventListener("message",e=>{const d=e.data;if(e.source!==window||e.origin!==l
   if(d.type==="hello")CAT.ext=true;
   if(d.type==="status"){CAT.ext=true;CAT.scanning=!!d.scanning;CAT.status=String(d.msg||"")}
   if(d.type==="games"){CAT.ext=true;catMerge(d.games)}
-  if(d.type==="add"&&d.game){CAT.ext=true;catMerge([d.game]);if(!INST.has("games"))return;openGames();setTimeout(()=>{if($("#gq")){$("#gq").value=String(d.game.title||"");CAT.lim=120;renderCat()}},60)}
+  if(d.type==="add"&&d.game){CAT.ext=true;catMerge([d.game]);return;/* legacy game-scraper messages no longer open a separate Games app */setTimeout(()=>{if($("#gq")){$("#gq").value=String(d.game.title||"");CAT.lim=120;renderCat()}},60)}
   if($("#gcat"))renderCat()});
 extSend("getGames");setTimeout(()=>extSend("getGames"),1500);
 let SAVED=new Set(),CURLS=[];
@@ -1119,33 +1160,6 @@ async function saveCatalogGameToGitHub(g){
   const data=await put.json().catch(()=>({}));if(!put.ok)throw new Error(data.message||"GitHub upload failed (HTTP "+put.status+").");return {path,html};
 }
 async function loadGitHubGamesIntoRatOS(){const c=GGH();if(!c.repo||!c.token)throw new Error("Save your GitHub settings first.");const folder=(c.folder||"games/gn-math").split("/").filter(Boolean).map(encodeURIComponent).join("/");const url=`https://api.github.com/repos/${c.repo}/contents/${folder}?ref=${encodeURIComponent(c.branch||"main")}`,h={Authorization:"Bearer "+c.token,Accept:"application/vnd.github+json"};const r=await fetch(url,{headers:h,cache:"no-store"});if(!r.ok)throw new Error("GitHub folder lookup failed (HTTP "+r.status+"). Check the repo, branch, folder, and token.");const files=await r.json();if(!Array.isArray(files))throw new Error("The configured GitHub path is not a folder.");let count=0;for(const f of files){if(f.type!=="file"||!/\.html?$/i.test(f.name))continue;const q=await fetch(f.download_url,{headers:h,cache:"no-store"});if(!q.ok)continue;const html=await q.text();if(!/<(?:!doctype\s+html|html[\s>])/i.test(html))continue;await saveGame(f.name.replace(/\.html?$/i,""),html);count++}return count;}
-function openGames(){openWin("games","Games",780,580,b=>{
-  b.innerHTML=`<div class="bar gt"><button class="go" id="tcat">Catalog</button><button id="tmine">My files</button></div>
-  <div id="gcat"><div class="bar"><input id="gq" placeholder="Search games"><button id="gfv" title="Show favorites only">&#9733;</button><button id="grf" title="Rescan the game list">Refresh</button><button id="gcl" title="Clear the saved list">Clear</button><button id="ggh-toggle">GitHub settings</button></div><div id="ggh-panel" hidden><label class="f">GitHub repository (owner/name)<input id="ggh-repo" placeholder="piggythepro89967-maker/RATOS"></label><label class="f">Fine-grained access token<input id="ggh-token" type="password" autocomplete="off" placeholder="Paste token here (never share it in chat)"></label><div class="bar"><input id="ggh-branch" placeholder="Branch (main)"><input id="ggh-folder" placeholder="Folder (games/gn-math)"><button class="go" id="ggh-save">Save settings</button><button id="ggh-load">Load saved games</button></div><div class="note">Token stays in this browser's local storage. Use a fine-grained token limited to this repository with Contents: Read and write. Do not put it in extension code or GitHub files.</div></div><div class="bar"><span class="note">Use GitHub on an individual game only when its license or creator gives you permission to copy and host it. This saves that HTML file into your repo; linked assets may still load from GN-Math.</span></div><div class="note" id="gstat"></div><div class="note" id="ghelp"></div><div class="gg" id="ggrid"></div></div>
-  <div id="gmine" hidden><div class="bar"><input id="gn" placeholder="Game name (for pasted code)"><button id="gu">Upload .html</button><input id="gfi" type="file" accept=".html,.htm,text/html" multiple hidden></div>
-  <label class="f">Or paste HTML code<textarea id="gp" rows="4" placeholder="<!DOCTYPE html>..."></textarea></label><div class="bar"><button class="go" id="gs">Save &amp; play</button></div>
-  <div class="note" id="gd">You can also drop .html files anywhere in this window.</div><div class="lib" id="gl"></div></div>`;
-  const tab=m=>{$("#gcat").hidden=m;$("#gmine").hidden=!m;$("#tcat").classList.toggle("go",!m);$("#tmine").classList.toggle("go",m)};$("#tcat").onclick=()=>tab(0);$("#tmine").onclick=()=>tab(1);
-  let tm;$("#gq").oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{CAT.lim=120;renderCat()},120)};
-  $("#gfv").onclick=()=>{$("#gfv").classList.toggle("on");CAT.lim=120;renderCat()};
-  $("#grf").onclick=()=>loadOfficialGNCatalog();
-  $("#gcl").onclick=()=>{if(confirm("Clear the saved game list? You can rescan it any time.")){CAT.games=[];LS.set("gcat",[]);renderCat()}};
-  const gcfg=GGH();$("#ggh-repo").value=gcfg.repo||"";$("#ggh-token").value=gcfg.token||"";$("#ggh-branch").value=gcfg.branch||"main";$("#ggh-folder").value=gcfg.folder||"games/gn-math";
-  $("#ggh-toggle").onclick=()=>{$("#ggh-panel").hidden=!$("#ggh-panel").hidden};
-  $("#ggh-save").onclick=()=>{const c={repo:$("#ggh-repo").value.trim(),token:$("#ggh-token").value.trim(),branch:$("#ggh-branch").value.trim()||"main",folder:$("#ggh-folder").value.trim().replace(/^\/+|\/+$/g,"")||"games/gn-math"};if(!/^[\w.-]+\/[\w.-]+$/.test(c.repo)||!c.token){alert("Enter a repository and token.");return}LS.set("game-gh",c);alert("GitHub settings saved in this browser.")};
-  $("#ggh-load").onclick=async()=>{try{const n=await loadGitHubGamesIntoRatOS();CAT.status=`Loaded ${n} HTML game(s) from your GitHub folder into My files.`;await renderLib();renderCat()}catch(err){CAT.status="GitHub load failed: "+err.message;renderCat()}};
-  $("#ggrid").onclick=async e=>{if(e.target.id==="gmore"){CAT.lim+=120;renderCat();return}const c=e.target.closest(".gc");if(!c)return;const a=e.target.dataset.a,k=c.dataset.k,g=CAT.games.find(x=>gkey(x)===k);
-    if(a==="s"){CAT.fav.has(k)?CAT.fav.delete(k):CAT.fav.add(k);LS.set("gfav",[...CAT.fav]);renderCat()}else if(a==="o"){if(g)window.open(g.url||g.entry,"_blank","noopener,noreferrer")}else if(a==="gh"&&g){if(!confirm(`Save "${g.title}" to your GitHub repository? Confirm that you have permission under the game's license or from its creator to copy and host this game.`))return;e.target.disabled=true;e.target.textContent="Saving…";try{const path=await saveCatalogGameToGitHub(g);e.target.textContent="Saved";CAT.status="Saved to GitHub: "+path;renderCat()}catch(err){e.target.disabled=false;e.target.textContent="GitHub";CAT.status="GitHub save failed: "+err.message;renderCat()}}else playCat(k,a==="f")};
-  loadSaved().then(renderCat);renderCat();loadOfficialGNCatalog();extSend("getGames");
-  renderLib=async()=>{const l=await dbx("getAll");$("#gl").innerHTML=l.length?l.map(g=>`<div class="gm"><b>${esc(g.name)}</b><button class="go" data-p="${esc(g.name)}">Play</button><button data-d="${esc(g.name)}">Delete</button></div>`).join(""):"<p class='note'>No games yet. Upload, paste, or save one with Page Saver.</p>";
-    $("#gl").querySelectorAll("[data-p]").forEach(x=>x.onclick=async()=>{const g=l.find(y=>y.name===x.dataset.p);playGame(g.name,g.html)});
-    $("#gl").querySelectorAll("[data-d]").forEach(x=>x.onclick=async()=>{await dbx("delete",x.dataset.d);renderLib()})};renderLib();
-  const files=async fs=>{for(const f of fs)if(/\.html?$/i.test(f.name))await saveGame(f.name.replace(/\.html?$/i,""),await f.text())};
-  $("#gu").onclick=()=>$("#gfi").click();$("#gfi").onchange=e=>files(e.target.files);
-  b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();files(e.dataTransfer.files)};
-  $("#gs").onclick=async()=>{const h=$("#gp").value.trim();if(!h)return;const n=$("#gn").value.trim()||"Game "+new Date().toLocaleTimeString();await saveGame(n,h);playGame(n,h);$("#gp").value=""};
-})}
-
 /* ---- YouTube ---- */
 /* ---- GitHub storage for the YouTube player ---- */
 const GH=()=>LS.get("gh",{repo:"",token:"",branch:"main",path:"youtube-player.html"});
