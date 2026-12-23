@@ -505,6 +505,19 @@
         "f41eaa3e95363a0cadd15d89",
         "0e1e0efefa84828a6098841a"
       ]
+    },
+    "no1": {
+      "name": "no1",
+      "salt": "132e71fb716ba70acccc0789496d2dde",
+      "hash": "d148ba08020162845e4ed2e02db5ce9c58cec248fdb23afdfbc4e0784bc1287fc74f9b0a11dddda70dc0e8ca229da83de4bdb022c7436d7f847d226ac6bc2615",
+      "role": "user",
+      "created": "2026-12-23T18:11:07.771Z",
+      "devices": [
+        "e1b4a2393bd4de7b93cdeed87a305650"
+      ],
+      "ips": [
+        "f41eaa3e95363a0cadd15d89"
+      ]
     }
   },
   "ai": {
