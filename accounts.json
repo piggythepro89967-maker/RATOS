@@ -425,13 +425,7 @@
       "ips": [
         "caf986b710fa6e79ac19c78f",
         "f41eaa3e95363a0cadd15d89"
-      ],
-      "banned": {
-        "reason": "change your user -Alex",
-        "at": "2026-12-22T20:49:22.927Z",
-        "by": "ratiz",
-        "ip": false
-      }
+      ]
     },
     "big": {
       "name": "big",
@@ -520,13 +514,7 @@
     }
   },
   "bans": {
-    "devices": {
-      "26ddd4cbbc7653ae2735b0cbbf7e943f": {
-        "user": "nigger",
-        "reason": "change your user -Alex",
-        "at": "2026-12-22T20:49:22.927Z"
-      }
-    },
+    "devices": {},
     "ips": {}
   }
 }
