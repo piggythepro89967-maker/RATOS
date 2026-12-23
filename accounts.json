@@ -445,6 +445,19 @@
       "ips": [
         "0e1e0efefa84828a6098841a"
       ]
+    },
+    "all_them_nutz67": {
+      "name": "all_them_nutz67",
+      "salt": "ad74f4829651c17fbb5e3de0b21bac98",
+      "hash": "cddfc74fc6678ae2ef0bc6d77f7c1fffa075705ad1f339a0daccb6471fbe30d80578bcdb97d9a66a3ff475fb7fc96ca1c2bc8dba7119482c0f914070eb6a4256",
+      "role": "user",
+      "created": "2026-12-23T16:01:44.139Z",
+      "devices": [
+        "f3f162d015389935f2d87ad9ab47e7cf"
+      ],
+      "ips": [
+        "7f87098a22dcb467de5205af"
+      ]
     }
   },
   "ai": {
