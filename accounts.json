@@ -93,7 +93,6 @@
       "role": "admin",
       "created": "2026-12-15T14:47:36.639Z",
       "devices": [
-        "0cac20a4cda9a01e78ad97bc7b60c537",
         "3af78da2bbc1a1495ef42fc005b04f04",
         "3e9037b13cfad7ac281ae4123d6874a8",
         "102cf3cfb7c9f02e2d5d740019a5c052",
@@ -102,7 +101,8 @@
         "117ec42af02efe8a7ab49dce3ea1bf69",
         "3ec95aa5e5390560f34ee157e7736dbe",
         "f2add96a3995ca55195e2eb4322c783e",
-        "d7a36cec574b99c838f283ae57fb82ce"
+        "d7a36cec574b99c838f283ae57fb82ce",
+        "ec97a1d7f46c36a7879a184ca571cfd6"
       ],
       "ips": [
         "f7b293b84bb0d055d928582e",
