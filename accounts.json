@@ -455,6 +455,19 @@
         "7f87098a22dcb467de5205af",
         "84f0590f8190924149f39863"
       ]
+    },
+    "23r23r": {
+      "name": "23r23r",
+      "salt": "ecb00a51af1c1766016d6133b36f77ac",
+      "hash": "0ee21cedb5fedc138227d5ba487e6e740cfd1b86cdc0edd9e5ec3a16eb38622ab5931b5ad172ae84a1ea7b61343a551611c6695942b35e0a856d307444f2573f",
+      "role": "user",
+      "created": "2026-12-23T16:38:29.011Z",
+      "devices": [
+        "4d0f38bcf768fcaae7d5aaf52d876fdf"
+      ],
+      "ips": [
+        "de67d2f7de3a5edb664f8748"
+      ]
     }
   },
   "ai": {
