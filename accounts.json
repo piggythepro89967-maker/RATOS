@@ -517,7 +517,13 @@
       ],
       "ips": [
         "f41eaa3e95363a0cadd15d89"
-      ]
+      ],
+      "banned": {
+        "reason": "h",
+        "at": "2026-12-23T18:20:29.674Z",
+        "by": "ratiz",
+        "ip": true
+      }
     }
   },
   "ai": {
@@ -584,8 +590,19 @@
         "user": "big",
         "reason": "Change your username.",
         "at": "2026-12-23T18:08:45.731Z"
+      },
+      "e1b4a2393bd4de7b93cdeed87a305650": {
+        "user": "no1",
+        "reason": "h",
+        "at": "2026-12-23T18:20:29.674Z"
       }
     },
-    "ips": {}
+    "ips": {
+      "f41eaa3e95363a0cadd15d89": {
+        "user": "no1",
+        "reason": "h",
+        "at": "2026-12-23T18:20:29.674Z"
+      }
+    }
   }
 }
