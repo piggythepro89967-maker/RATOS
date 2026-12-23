@@ -468,6 +468,19 @@
       "ips": [
         "de67d2f7de3a5edb664f8748"
       ]
+    },
+    "monkeyfartdevinmajes": {
+      "name": "monkeyfartdevinmajes",
+      "salt": "4ca505b89664134e8d4ac08ea34235e9",
+      "hash": "2f5105b78e62fb8e2ec4f1e703dbe87db305f110c633987eb7d82048513106f8cf4ec9c0521f048c06a184c3d531399af3d74eaad276539938fe77ba9f56757d",
+      "role": "user",
+      "created": "2026-12-23T17:09:45.543Z",
+      "devices": [
+        "d514a7b7a45c02a470a5f413c049dfa9"
+      ],
+      "ips": [
+        "0e1e0efefa84828a6098841a"
+      ]
     }
   },
   "ai": {
