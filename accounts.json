@@ -532,6 +532,19 @@
       "ips": [
         "caf986b710fa6e79ac19c78f"
       ]
+    },
+    "aqdagoatfr": {
+      "name": "aqdagoatfr",
+      "salt": "c80b243ec8e8280745df769ae34153cd",
+      "hash": "a709cc5a2e734d9a5299323a3d4bf32fe56463d1ac80e6144747145f38d63e449c827ef284dd06d030f49c58bcf580ea40d1839cd96d1f3a69dfc28568556499",
+      "role": "user",
+      "created": "2026-12-23T19:18:58.810Z",
+      "devices": [
+        "2401b2a7c2c44542b2ccc7194df33fc0"
+      ],
+      "ips": [
+        "caf986b710fa6e79ac19c78f"
+      ]
     }
   },
   "ai": {
