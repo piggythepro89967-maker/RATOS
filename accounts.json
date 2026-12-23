@@ -442,13 +442,7 @@
       ],
       "ips": [
         "0e1e0efefa84828a6098841a"
-      ],
-      "banned": {
-        "reason": "Change your username.",
-        "at": "2026-12-23T18:08:45.731Z",
-        "by": "ratiz",
-        "ip": false
-      }
+      ]
     },
     "all_them_nutz67": {
       "name": "all_them_nutz67",
@@ -579,13 +573,7 @@
     }
   },
   "bans": {
-    "devices": {
-      "89ec91567c4e362f04d2a762805b0c3e": {
-        "user": "big",
-        "reason": "Change your username.",
-        "at": "2026-12-23T18:08:45.731Z"
-      }
-    },
+    "devices": {},
     "ips": {}
   }
 }
