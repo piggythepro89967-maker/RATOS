@@ -495,7 +495,7 @@
       "name": "Itz_awais",
       "salt": "aeefee3fb680f6daa08409b9ba0dae95",
       "hash": "e6be3db15934cd31a6a95e81376dbe33030dd85fed6771681477a89335a3662e08f94398ba5db58d358c2199481f321fb2ffc142ff2fa5655c1d02abe7f9fb7f",
-      "role": "user",
+      "role": "admin",
       "created": "2026-12-23T18:08:06.095Z",
       "devices": [
         "4f4cca2fde11e4081e73861205fef7c6"
