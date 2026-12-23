@@ -484,6 +484,19 @@
         "0e1e0efefa84828a6098841a",
         "f41eaa3e95363a0cadd15d89"
       ]
+    },
+    "itz_awais": {
+      "name": "Itz_awais",
+      "salt": "aeefee3fb680f6daa08409b9ba0dae95",
+      "hash": "e6be3db15934cd31a6a95e81376dbe33030dd85fed6771681477a89335a3662e08f94398ba5db58d358c2199481f321fb2ffc142ff2fa5655c1d02abe7f9fb7f",
+      "role": "user",
+      "created": "2026-12-23T18:08:06.095Z",
+      "devices": [
+        "4f4cca2fde11e4081e73861205fef7c6"
+      ],
+      "ips": [
+        "caf986b710fa6e79ac19c78f"
+      ]
     }
   },
   "ai": {
