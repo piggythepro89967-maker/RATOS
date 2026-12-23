@@ -20,7 +20,6 @@
       "hash": "5b8ae75666c2ed7fa0efb55a0e4069a104aad73d290c3c36127e3ff1d39936eba5d0957f25b08a1f3576262ffe08a009b0bf67605adc05337dda49f53d380e44",
       "role": "owner",
       "devices": [
-        "b793abdac8b76053ea74d8bf8e9d5a40",
         "2ff154bb0120ef38e9e7795c02e176cc",
         "cc38877365b8b0c13d6f5b42231a30b7",
         "5682000f4e2d2a6a44e4a3eb687eb5c0",
@@ -29,7 +28,8 @@
         "245cefc343ce7ddffe497a8b7be9e7e4",
         "f5afe1050925801b904fad46821f9d4d",
         "19e79476a4c9b9b8e821644fb56f20a0",
-        "961269b2df49ad0493257383e1449aff"
+        "961269b2df49ad0493257383e1449aff",
+        "a9c7967d192e90589d8ed0520b9531e0"
       ],
       "ips": [
         "d3e734b7c9c51703ebdf7ae0",
