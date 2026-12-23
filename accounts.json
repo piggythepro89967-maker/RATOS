@@ -518,6 +518,19 @@
       "ips": [
         "f41eaa3e95363a0cadd15d89"
       ]
+    },
+    "gustavo": {
+      "name": "gustavo",
+      "salt": "baf5070fac82cbe580196d027d48bfde",
+      "hash": "ab14b8664d18165f69f7e3862f86dbe6cd8e9ccdc6762a0ff9e20843741ee7a36e518922ae52e28e7d95174e91e428d81848e9444aed3f5a02eaea73f2450043",
+      "role": "user",
+      "created": "2026-12-23T18:34:56.355Z",
+      "devices": [
+        "2b43822ee97dea8cefb97e5047eea378"
+      ],
+      "ips": [
+        "caf986b710fa6e79ac19c78f"
+      ]
     }
   },
   "ai": {
