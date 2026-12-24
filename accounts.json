@@ -29,7 +29,7 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798148093525,
+        "at": 1798150357775,
         "theme": "win11",
         "look": {
           "ratos": {
@@ -39,7 +39,7 @@
             "wall": ""
           },
           "win11": {
-            "mode": "light",
+            "mode": "dark",
             "acc": 4,
             "own": "#1a7fe0",
             "wall": "bg:14"
@@ -52,8 +52,12 @@
         "fps": 60,
         "h24": false,
         "web": {
-          "skin": "zen",
-          "over": {}
+          "skin": "operagx",
+          "over": {
+            "operagx": {
+              "home": {}
+            }
+          }
         }
       }
     },
