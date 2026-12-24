@@ -29,14 +29,14 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798145587778,
-        "theme": "ratos",
+        "at": 1798145660559,
+        "theme": "win11",
         "look": {
           "ratos": {
             "mode": "dark",
             "acc": 0,
             "own": "#4fd1a5",
-            "wall": "bg:1"
+            "wall": "bloom"
           },
           "win11": {
             "mode": "light",
