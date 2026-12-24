@@ -446,5 +446,22 @@
         "at": "2026-12-23T18:22:24.621Z"
       }
     }
-  }
+  },
+  "security": {
+    "pin": {
+      "salt": "687295b989f1af283758780a41e97d3d",
+      "hash": "69626ddd3e54129e5755d192bfae2663301395f19fc948e68c5a0c0ea9fa8a3f0df5fb1e1c771ba9887969a64038a34dfbb2565ffb2e935707db618ba906eb4b",
+      "pep": true,
+      "at": "2026-12-24T02:06:40.318Z"
+    }
+  },
+  "audit": [
+    {
+      "at": "2026-12-24T02:06:40.318Z",
+      "by": "Ratiz",
+      "act": "created the PIN",
+      "target": "",
+      "detail": ""
+    }
+  ]
 }
