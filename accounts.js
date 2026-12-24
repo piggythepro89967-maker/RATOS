@@ -142,7 +142,7 @@ const NAME = /^[A-Za-z0-9_.-]{3,20}$/;
 const PUBLIC_PW = new Set(["rat is the best"]); // the old lock-screen password, readable by anyone who viewed the page source
 
 // ---- pranks: harmless screen effects. Running ones live in memory; a short history is saved ----
-const seen = new Map(), active = new Map(), PRANKS = { message: 1, notify: 1, rainbow: 1, confetti: 1, tilt: 1, comic: 1, rats: 1, jumpscare: 1, virus: 1, ransom: 1, idiot: 1 };
+const seen = new Map(), active = new Map(), PRANKS = { message: 1, notify: 1, rainbow: 1, confetti: 1, tilt: 1, comic: 1, rats: 1, loose: 1, jumpscare: 1, virus: 1, ransom: 1, idiot: 1 };
 let hist = null, histT = 0, histDirty = false; // [{ id, type, msg, target, by, at, secs, ended, how }]
 const history = db => hist || (hist = [...(db.prankLog || [])]);
 const isLive = k => seen.has(k) && Date.now() - seen.get(k).at < 25e3;
