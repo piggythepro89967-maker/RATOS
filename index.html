@@ -713,7 +713,7 @@ const INST=new Set(LS.get("installed",[])),UAPPS=LS.get("uapps",[]);let ORDER=LS
 UAPPS.forEach(a=>IC[a.id]=uIcon(a));
 function openUserApp(a){const url=a.kind==="url";openWin(a.id,a.name,url?980:760,url?640:520,b=>{
   if(url){b.innerHTML=`<div class="uab"><span>Blank page? Some sites don't allow being shown inside other pages.</span><button data-o>Open in a new tab</button></div><iframe sandbox="allow-scripts allow-forms allow-popups allow-same-origin allow-downloads" referrerpolicy="no-referrer"></iframe>`;b.querySelector("iframe").src=a.src;b.querySelector("[data-o]").onclick=()=>window.open(a.src,"_blank","noopener,noreferrer")}
-  else{b.innerHTML=`<iframe sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads"></iframe>`;b.querySelector("iframe").srcdoc=a.src}b.classList.add("ua")})}
+  else{b.innerHTML=`<iframe sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads"></iframe>`;if(a.gameCatalogId)runGame(b.querySelector("iframe"),a.src,"gn_"+a.gameCatalogId);else b.querySelector("iframe").srcdoc=a.src}b.classList.add("ua")})}
 function applyOrder(){const ix=id=>{const i=ORDER.indexOf(id);return i<0?1e6:i};const base=APPS.map(a=>a[0]);APPS.sort((x,y)=>ix(x[0])-ix(y[0])||base.indexOf(x[0])-base.indexOf(y[0]))}
 function rebuildApps(){APPS.length=0;APPS.push(...CORE,...(ME&&ME.can&&ME.can.prank?[["prank","","Prank Panel",openPrank]]:[]),...(ME&&ME.role==="owner"?[["gimp","","Game Importer",openImporter]]:[]),...OPT.filter(o=>INST.has(o.id)).map(o=>[o.id,"",o.name,o.open]),...UAPPS.map(a=>[a.id,"",a.name,()=>openUserApp(a)]));applyOrder()}
 function setOrder(ids){ORDER=ids;LS.set("appord",ORDER);applyOrder();dock();renderStoreSoon()}
@@ -748,6 +748,11 @@ const gmShim=(id,saved)=>`<script>(function(){var S=${JSON.stringify(saved||{}).
 const gmDoc=(html,id,saved)=>{const s=gmShim(id,saved),m=/<head[^>]*>/i.exec(html)||/<html[^>]*>/i.exec(html)||/<!doctype[^>]*>/i.exec(html);return m?html.slice(0,m.index+m[0].length)+s+html.slice(m.index+m[0].length):s+html};
 /*gm-end*/
 let GAMELIST=[];const GAMEFR=[];
+/* Catalog games: the host sends its .html files as plain text, so opening the address shows code. RatOS downloads the page and runs it in its own sandbox */
+const GAMESB="allow-scripts allow-pointer-lock allow-forms allow-popups allow-modals allow-downloads";
+const gameBase=(html,url)=>{if(!url||/<base\s[^>]*href/i.test(html))return html;const t=`<base href="${esc(url.replace(/[^/]*$/,""))}">`,m=/<head[^>]*>/i.exec(html);return m?html.slice(0,m.index+m[0].length)+t+html.slice(m.index+m[0].length):t+html};
+async function gameSrc(url){let r;try{r=await fetch(url)}catch(_){throw new Error("Couldn't reach the game's server. Check your connection and press Reload.")}if(!r.ok)throw new Error(r.status===404?"This game isn't on its server anymore. Press Refresh in the App Store to update the list.":"The game's server answered with an error (HTTP "+r.status+").");const t=await r.text();if(!/<[a-z!]/i.test(t))throw new Error("The game's server didn't send a game.");return gameBase(t,url)}
+function runGame(fr,html,id){fr.setAttribute("sandbox",GAMESB);GAMEFR.push({fr,id});fr.srcdoc=gmDoc(html,id,LS.get("gsave_"+id,{}))}
 function addGameApp(g){const id="g_"+g.id;const ent={id,name:g.name,desc:"Game",game:true,open:()=>openGame(g)},o=OPT.find(x=>x.id===id);if(o)Object.assign(o,ent);else OPT.push(ent);
   IC[id]=uIcon(g.icon?{id,img:`/games/${g.id}.png?v=${g.added}`}:{id,name:g.name,color:PICK[[...g.name].reduce((a,c)=>a+c.charCodeAt(0),0)%PICK.length]})}
 function syncGames(list){GAMELIST=list;const keep=new Set(list.map(g=>"g_"+g.id));
@@ -840,8 +845,7 @@ function renderStoreGames(b,m){
       install.disabled=true;install.textContent="Installing…";
       try{
         const u=https_(g.entry);if(!u)throw new Error("This listing has no direct HTML game URL.");
-        const r=await fetch(u);if(!r.ok)throw new Error("Game download failed (HTTP "+r.status+").");
-        const source=await r.text();if(source.length>12e6)throw new Error("Game is too large to install.");
+        const source=await gameSrc(u);if(source.length>12e6)throw new Error("Game is too large to install.");
         const appId="gn-"+String(g.id).replace(/[^a-z0-9-]/gi,"-").slice(0,35);
         const existing=UAPPS.find(a=>a.id===appId);
         const app={id:appId,name:g.title.slice(0,30),kind:"html",src:source,emoji:"🎮",img:g.icon||"",color:"#2563eb",gameCatalogId:String(g.id)};
@@ -1176,20 +1180,21 @@ function renderCat(){if(!$("#gcat"))return;const q=$("#gq").value.trim().toLower
 async function playCat(k,full){const g=CAT.games.find(x=>gkey(x)===k);if(!g)return;
   const rec=await dbc("get",k),ok=u=>{try{const x=new URL(u);return x.protocol==="https:"&&x.origin!==location.origin}catch(_){return false}},online=ok(g.entry);
   if(!rec&&!online){if(ok(g.url))window.open(g.url,"_blank","noopener");CAT.status="No direct game link yet, so its page opened in a new tab. Open the original page or sync the catalog again.";renderCat();return}
-  let mode=rec?"saved":"online",saves=false,compat="";
+  let mode=rec?"saved":"online",saves=false,run=0;const sid="gn_"+(g.id||k);
   openWin("cat:"+k,esc(g.title),860,600,b=>{
-    b.innerHTML=`<div class="bar"><button class="go" data-x="f">Fullscreen</button><button data-x="r">Reload</button>${rec&&online?'<button data-x="m">Play online</button>':""}${rec?'<button data-x="s" title="Lets the game save progress, but gives it access to this site\'s data">Allow saves</button>':'<button data-x="c" title="Load a local copy if the game won\'t start">Compat mode</button>'}${online?'<button data-x="o">Open in tab</button>':""}</div><div data-x="w" style="flex:1;min-height:0;display:flex"></div>`;
-    const w=b.querySelector('[data-x="w"]'),base=online?g.entry.replace(/[^/]*$/,""):"",wb=t=>base?(/<head[^>]*>/i.test(t)?t.replace(/<head[^>]*>/i,m=>m+`<base href="${base}">`):`<base href="${base}">`+t):t;
-    const mk=()=>{const f=document.createElement("iframe");f.allow="fullscreen;gamepad;autoplay;pointer-lock";f.style.flex="1";
-      if(mode==="online"){f.setAttribute("sandbox","allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups allow-modals");f.src=g.entry}
-      else{f.setAttribute("sandbox","allow-scripts allow-pointer-lock allow-forms allow-popups allow-modals"+(saves?" allow-same-origin":""));f.srcdoc=wb(mode==="saved"?rec.html:compat)}
-      w.replaceChildren(f);return f};
+    b.innerHTML=`<div class="bar"><button class="go" data-x="f">Fullscreen</button><button data-x="r">Reload</button>${rec&&online?'<button data-x="m">Play online</button>':""}${rec?'<button data-x="s" title="Lets the game save progress, but gives it access to this site\'s data">Allow saves</button>':""}${online?'<button data-x="o">Open in tab</button>':""}</div><div data-x="w" style="flex:1;min-height:0;display:flex"></div>`;
+    const w=b.querySelector('[data-x="w"]'),frame=()=>{const f=document.createElement("iframe");f.allow="fullscreen;gamepad;autoplay";f.style.flex="1";return f};
+    const mk=async()=>{const me=++run;w.innerHTML='<p class="note" style="margin:auto;padding:20px;text-align:center">Loading game...</p>';
+      try{const html=mode==="saved"?gameBase(rec.html,online?g.entry:""):await gameSrc(g.entry);if(me!==run||!w.isConnected)return;const f=frame();w.replaceChildren(f);
+        if(saves){f.setAttribute("sandbox",GAMESB+" allow-same-origin");f.srcdoc=html}else runGame(f,html,sid)}
+      catch(x){if(me===run&&w.firstChild)w.firstChild.textContent=x.message}};
     mk();b.onclick=async e=>{const x=e.target.dataset&&e.target.dataset.x;
-      if(x==="f"){const f=w.querySelector("iframe");f.requestFullscreen&&f.requestFullscreen()}
-      if(x==="r")mk();if(x==="o")window.open(g.entry,"_blank","noopener");
+      if(x==="f"){const f=w.querySelector("iframe");f&&f.requestFullscreen&&f.requestFullscreen()}
+      if(x==="r")mk();
+      if(x==="o"){const t=window.open("","_blank");if(!t)return void osAlert("Your browser blocked the new tab","Allow pop-ups for RatOS, then try again.");t.document.title=g.title;t.document.body.style.cssText="margin:0;background:#000;color:#fff;font:16px system-ui";t.document.body.textContent="Loading game...";
+        try{const html=await gameSrc(g.entry),f=t.document.createElement("iframe");f.allow="fullscreen;gamepad;autoplay";f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0";f.setAttribute("sandbox",GAMESB);f.srcdoc=gmDoc(html,sid,LS.get("gsave_"+sid,{}));t.document.body.replaceChildren(f)}catch(x){t.document.body.textContent=x.message}}
       if(x==="m"){mode=mode==="saved"?"online":"saved";e.target.textContent=mode==="saved"?"Play online":"Play saved copy";mk()}
-      if(x==="s"&&await osConfirm("Allow this game to save?","This also lets the game read this site's stored data, so only do it for games you trust.","Allow")){saves=true;mode="saved";mk()}
-      if(x==="c"){try{compat=await(await fetch(g.entry)).text();mode="compat";mk()}catch(_){e.target.textContent="Couldn't fetch"}}}});
+      if(x==="s"&&await osConfirm("Allow this game to save?","This also lets the game read this site's stored data, so only do it for games you trust.","Allow")){saves=true;mode="saved";mk()}}});
   if(full){const w=wins["cat:"+k],f=w&&w.el.querySelector("iframe");if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{})}}
 /* ---- per-game GitHub storage ---- */
 const GGH=()=>LS.get("game-gh",{repo:"",token:"",branch:"main",folder:"games/gn-math"});
