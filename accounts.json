@@ -27,7 +27,31 @@
         "a9c7967d192e90589d8ed0520b9531e0",
         "d106be27142b8d8743460eabcc275438",
         "80a98f4c898fc35ede84594c30092023"
-      ]
+      ],
+      "prefs": {
+        "at": 1798145587778,
+        "theme": "ratos",
+        "look": {
+          "ratos": {
+            "mode": "dark",
+            "acc": 0,
+            "own": "#4fd1a5",
+            "wall": "bg:1"
+          },
+          "win11": {
+            "mode": "light",
+            "acc": 4,
+            "own": "#1a7fe0",
+            "wall": "bloom"
+          }
+        },
+        "align": "center",
+        "one": false,
+        "glass": false,
+        "motion": true,
+        "fps": 60,
+        "h24": false
+      }
     },
     "fartglob6y": {
       "name": "Fartglob6y",
