@@ -49,7 +49,7 @@ async function handle(req, res) {
   if (engine.handle(req, res)) return; // /sw.js, /sj/* and /scramjet/* (the fast page engine)
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/healthz") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()) })); }
-  if (url.pathname === "/studio.mp4" || url.pathname === "/gameplay.mp4") {
+  if (url.pathname === "/studio.mp4" || url.pathname === "/gameplay.mp4" || url.pathname === "/launch.mp4") {
     const name = url.pathname.slice(1), f = path.join(__dirname, name);
     let st; try { st = fs.statSync(f); } catch (_) { res.writeHead(404); return res.end(name + " is missing"); }
     const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || "");

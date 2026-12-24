@@ -296,7 +296,7 @@ const clockTick = () => {
 const clockLoop = () => { clockTick(); setTimeout(clockLoop, OS.sec ? 1000 - Date.now() % 1000 : Math.min(15e3, 60000 - Date.now() % 60000 + 30)); };
 
 function quickDraw() {
-  const e = $("#flyq"); if (!e) return; const L = lookNow(), tile = (k, on, i, t) => `<div class="qkt"><button data-q="${k}" class="${on ? "on" : ""}" aria-pressed="${!!on}" aria-label="${t}">${si(i)}</button>${t}</div>`;
+  const e = $("#flyq"); if (!e) return; const L = lookNow(), tile = (k, on, i, t) => `<div class="qkt"><button data-q="${k}" class="${on ? "on" : ""}" aria-pressed="${!!on}" aria-label="${plain(t) || "Network"}">${si(i)}</button>${t}</div>`;
   e.innerHTML = `<div class="qkg">${tile("net", navigator.onLine && netMs !== null, navigator.onLine && netMs !== null ? "wifi" : "wifix", '<span id="qnet"></span>')}${tile("dark", L.mode === "dark", "moon", "Dark mode")}${tile("dnd", OS.dnd, "belloff", "Do not disturb")}${tile("warm", OS.warm > 0, "night", "Night light")}${tile("full", !!document.fullscreenElement, "full", "Full screen")}${tile("theme", OS.theme === "win11", "palette", OS.theme === "win11" ? "Windows theme" : "RatOS theme")}</div>
   <div class="qksl"><button data-q="mute" aria-label="Mute">${si(volNow() ? "vol" : "mute")}</button><input type="range" min="0" max="100" value="${OS.mute ? 0 : OS.vol}" data-r="vol" aria-label="Volume"><output>${OS.mute ? 0 : OS.vol}</output></div><div class="qksl"><button data-q="bri" aria-label="Full brightness">${si("sun")}</button><input type="range" min="20" max="100" value="${OS.bright}" data-r="bright" aria-label="Brightness"><output>${OS.bright}</output></div>
   <div class="qkf">${batt ? si("batt") + `<span>${Math.round(batt.level * 100)}%${batt.charging ? ", charging" : ""}</span>` : "<span>Volume covers RatOS, music and most OPSEC pages. Games keep their own.</span>"}<button data-q="set" title="All settings" aria-label="All settings">${si("gear")}</button></div>`; netDraw();
@@ -486,6 +486,19 @@ function desktopInit() {
   addEventListener("fschange", renderIcons); addEventListener("fsnew", e => { const n = FS.get(e.detail); if (n && n.parent === "desktop" && !(activeId === "files")) icRename("f:" + n.id); }); addEventListener("resize", layoutIcons);
 }
 async function emptyTrash() { const l = FS.kids("trash"); if (l.length && await osConfirm("Empty the Recycle Bin?", `${l.length} item${l.length > 1 ? "s" : ""} will be deleted for good.`, "Delete", true)) await FS.purge(l.map(n => n.id)); }
+
+/* ---- launch video: plays once per browser, before setup or sign-in ---- */
+function launchVideo() {
+  if (LS.get("launchSeen", false)) return;
+  const d = osEl(`<dialog id="launch" aria-label="RatOS launch video"><video src="/launch.mp4" playsinline preload="auto"></video><button class="lgo" hidden>Start RatOS</button><button class="lskip">Skip</button></dialog>`), v = d.querySelector("video"), go = d.querySelector(".lgo");
+  let over = false;
+  const seen = () => LS.set("launchSeen", true), end = () => { if (over) return; over = true; v.pause(); d.classList.add("bye"); setTimeout(() => { d.close(); v.removeAttribute("src"); v.load(); d.remove(); if ($("#setup").hidden && $("#lock").style.display !== "none") focusLock(); }, 400); };
+  const ask = () => { go.hidden = false; go.focus(); };
+  const play = () => v.play().then(() => { go.hidden = true; seen(); }, () => { if (!over) ask(); }); // browsers block sound until the first click, so offer a button
+  go.onclick = play; d.querySelector(".lskip").onclick = () => { seen(); end(); }; d.addEventListener("cancel", e => { e.preventDefault(); seen(); end(); });
+  v.onended = end; v.onerror = end; // a missing or broken video never blocks RatOS
+  document.body.append(d); d.showModal(); if (matchMedia("(prefers-reduced-motion:reduce)").matches) ask(); else play();
+}
 
 /* ---- start everything (called by the page once the apps are known) ---- */
 function osStart() {
