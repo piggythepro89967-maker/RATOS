@@ -444,6 +444,16 @@
         "fps": 60,
         "h24": false
       }
+    },
+    "test2": {
+      "name": "Test2",
+      "salt": "95344ecc428def164a4ba2014919f99e",
+      "hash": "422544f41b0d23ed23d4987a4e14b29a83a8c1e911517bb71faee5d172d2ab972b65db4199e376f0baa7a11b440f6424e3e29a2e79f54be94174ef346cce90cf",
+      "role": "user",
+      "created": "2026-12-24T23:51:23.168Z",
+      "devices": [
+        "90cb7b431ee180b57913e4cd3e863e86"
+      ]
     }
   },
   "ai": {
