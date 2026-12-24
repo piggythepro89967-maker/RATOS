@@ -412,7 +412,7 @@ function play(s,v){
   const pp=s.querySelector(".pp");if(pp)pp.innerHTML="&#10074;&#10074;";
   h.innerHTML=v.p==="tt"
     ?`<iframe referrerpolicy="strict-origin-when-cross-origin" class="vid full" src="https://www.tiktok.com/player/v1/${encodeURIComponent(v.id)}?autoplay=1&loop=1&music_info=1&description=1" allow="autoplay; fullscreen"></iframe>`
-    :`<iframe referrerpolicy="strict-origin-when-cross-origin" class="vid" src="https://www.youtube.com/embed/${encodeURIComponent(v.id)}?autoplay=1&mute=${muted?1:0}&controls=0&loop=1&playlist=${encodeURIComponent(v.id)}&rel=0&playsinline=1&enablejsapi=1${origin()}" allow="autoplay; encrypted-media"></iframe>`;
+    :`<iframe referrerpolicy="strict-origin-when-cross-origin" class="vid" src="https://www.youtube.com/embed/${encodeURIComponent(v.id)}?autoplay=1&enablejsapi=1&mute=${muted?1:0}&controls=0&loop=1&playlist=${encodeURIComponent(v.id)}&rel=0&playsinline=1&enablejsapi=1${origin()}" allow="autoplay; encrypted-media"></iframe>`;
   const f=h.querySelector("iframe");
   if(v.p!=="tt"&&f)f.onload=()=>{post(f,{event:"listening",id:1,channel:"widget"});setTimeout(()=>{post(f,{event:"listening",id:1,channel:"widget"});cmd(s,"playVideo");cmd(s,muted?"mute":"unMute");cmd(s,"setPlaybackRate",[RATES[ri]])},600)};
 }

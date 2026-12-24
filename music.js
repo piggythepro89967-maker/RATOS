@@ -30,12 +30,12 @@ function openRatMusic(){openWin("music","RatMusic",920,620,(b,el)=>{
     let d;try{d=JSON.parse(e.data)}catch(_){return}const st=d.info?.playerState??(d.event==="onStateChange"?d.info:undefined);
     if(st===0&&!done){done=true;rep?play(at):next()}};
   addEventListener("message",onMsg);
-  b.onclick=e=>{const t=e.target.closest("button,[data-n],[data-g]");if(!t)return;const d=t.dataset;
+  b.onclick=async e=>{const t=e.target.closest("button,[data-n],[data-g]");if(!t)return;const d=t.dataset;
     if(d.v){view=d.v;search.value="";limit=200;draw()}else if(d.g){view=d.g;draw()}
     else if(d.like){const i=pl.Liked.indexOf(d.like);i<0?pl.Liked.push(d.like):pl.Liked.splice(i,1);save();nav();draw()}
-    else if(d.add){if(view.startsWith("p:")){const a=pl[view.slice(2)];a.splice(a.indexOf(d.add),1)}else{const n=prompt("Add to which playlist?",Object.keys(pl)[1]||"My playlist");if(!n||n==="__proto__")return;pl[n]=pl[n]||[];if(!pl[n].includes(d.add))pl[n].push(d.add)}save();nav();draw()}
+    else if(d.add){if(view.startsWith("p:")){const a=pl[view.slice(2)];a.splice(a.indexOf(d.add),1)}else{const n=await osPrompt("Add to which playlist?",Object.keys(pl)[1]||"My playlist","Type a new name to make a new playlist.","Add");if(!n||n==="__proto__")return;pl[n]=pl[n]||[];if(!pl[n].includes(d.add))pl[n].push(d.add)}save();nav();draw()}
     else if(d.n!==undefined){queue=shown.slice();play(+d.n)}
-    else if(d.a==="newpl"){const n=prompt("Playlist name");if(n&&n!=="__proto__"){pl[n]=pl[n]||[];save();nav()}}
+    else if(d.a==="newpl"){const n=await osPrompt("Name the playlist","","","Create");if(n&&n!=="__proto__"){pl[n]=pl[n]||[];save();nav()}}
     else if(d.a==="more"){limit+=200;draw()}else if(d.a==="next")next();else if(d.a==="prev")play(at-1);
     else if(d.a==="shuf"){shuf=!shuf;t.textContent="Shuffle: "+(shuf?"on":"off")}else if(d.a==="rep"){rep=!rep;t.textContent="Repeat: "+(rep?"on":"off")}};
   search.oninput=()=>{limit=200;draw()};nav();

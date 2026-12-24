@@ -7,6 +7,7 @@ const ai = require("./ai");
 const games = require("./games");
 const chess = require("./chess");
 const engine = require("./engine");
+const statics = require("./statics");
 const OK = /^https:\/\/(html\.duckduckgo\.com|raw\.githubusercontent\.com|[\w-]+\.github\.io)\//;
 
 async function grab(u) {
@@ -62,11 +63,7 @@ async function handle(req, res) {
     res.writeHead(200, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": st.size, "cache-control": "public, max-age=86400" });
     return pipeFile(res, f);
   }
-  if (url.pathname === "/browser.js" || url.pathname === "/music.js" || url.pathname === "/music.json" || url.pathname === "/tube.html") {
-    if (!fs.existsSync(path.join(__dirname, url.pathname.slice(1)))) { res.writeHead(404); return res.end(url.pathname.slice(1) + " is missing"); }
-    res.writeHead(200, { "content-type": url.pathname.endsWith(".html") ? "text/html; charset=utf-8" : url.pathname.endsWith(".json") ? "application/json; charset=utf-8" : "text/javascript; charset=utf-8", "cache-control": "no-cache" });
-    return pipeFile(res, path.join(__dirname, url.pathname.slice(1)));
-  }
+  if (statics.handle(req, res, url)) return; // the page itself, /shell/*, browser.js, music.js, music.json and tube.html
   // images and sounds for the Doors prank (fixed list, so nothing else on disk is reachable)
   const asset = /^\/ransom\/([\w-]+\.(png|jpg|mp3|cur))$/.exec(url.pathname);
   if (asset) {
@@ -86,10 +83,6 @@ async function handle(req, res) {
       res.writeHead(403, { "content-type": "text/plain" });
       return res.end(String(e.message));
     }
-  }
-  if (url.pathname === "/" || url.pathname === "/index.html") {
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    return pipeFile(res, path.join(__dirname, "index.html"));
   }
   notFound(req, res, url);
 }

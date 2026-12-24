@@ -154,13 +154,29 @@ function saveHist(now) { // saved in batches, so a burst of pranks is one save
 function endPrank(p, how) { active.delete(p.id); const h = hist && hist.find(x => x.id === p.id); if (h && !h.ended) { h.ended = new Date().toISOString(); h.how = how; saveHist(); } }
 function sweep() { for (const p of active.values()) if (p.ends <= Date.now()) endPrank(p, "time ran out"); }
 setInterval(sweep, 1000).unref();
+// ---- looks: each account's theme, colours and browser theme, so they come back on any computer ----
+// Only plain settings are kept (no pictures, no typed text). Saved in batches, because every save is a commit.
+const looks = new Map(); let looksT = 0;
+const LOOK_KEYS = ["at", "theme", "look", "align", "one", "glass", "motion", "fps", "h24", "web"];
+function cleanLook(v, depth = 0) { // copies only small numbers, switches and short code words; everything else is dropped
+  if (typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v))) return v;
+  if (typeof v === "string") return /^[\w#:.-]{0,40}$/.test(v) ? v : undefined;
+  if (!v || typeof v !== "object" || Array.isArray(v) || depth > 5) return undefined;
+  const out = {}; for (const [k, x] of Object.entries(v).slice(0, 40)) { if (!/^[a-z]\w{0,20}$/i.test(k) || k === "constructor" || k === "title" || k === "img") continue; const y = cleanLook(x, depth + 1); if (y !== undefined) out[k] = y; }
+  return out;
+}
+function saveLooks(now) {
+  if (looksT && !now) return; clearTimeout(looksT); looksT = 0;
+  const go = () => { looksT = 0; if (!looks.size) return; const batch = [...looks]; return update("saved looks", d => { for (const [k, v] of batch) if (Object.hasOwn(d.users, k)) d.users[k].prefs = v; }).then(() => { for (const [k, v] of batch) if (looks.get(k) === v) looks.delete(k); }).catch(e => { console.error("accounts:", e.message); saveLooks(); }); };
+  if (now) return go(); looksT = setTimeout(go, 60e3); looksT.unref();
+}
 const fail = (msg, code) => Object.assign(new Error(msg), { code });
 const st = e => typeof e.code === "number" ? e.code : 500;
 
 async function route(req, res, url) {
   const act = url.pathname.slice("/api/auth/".length), GET = req.method === "GET";
   if (!GET && req.method !== "POST") return send(res, 405, { error: "Use GET or POST" });
-  if (GET && !["status", "me", "users", "check", "poll", "online", "bans", "audit", "security", "pranks"].includes(act)) return send(res, 404, { error: "Not found" });
+  if (GET && !["status", "me", "users", "check", "poll", "online", "bans", "audit", "security", "pranks", "prefs"].includes(act)) return send(res, 404, { error: "Not found" });
   if (GET && act === "status") return send(res, 200, { storage: useGH ? "github" : "local", ownerReset: resetState });
   const banned = b => send(res, 403, { banned: true, reason: b.reason || "No reason given", until: b.until || null });
   const banOf = (db, u) => (u && liveBan(u.banned)) || banHit(db, req);
@@ -218,6 +234,13 @@ async function route(req, res, url) {
   if (act === "prank-done" && !GET) { // the person who got pranked closed it themselves
     const b = await readBody(req), p = active.get(String(b.id)); if (p && p.key === me) endPrank(p, b.finished === true ? "finished" : "closed by them");
     return send(res, 200, { ok: true });
+  }
+  if (act === "prefs") { // your own looks, nobody else's
+    if (GET) return send(res, 200, { prefs: looks.get(me) || mu.prefs || null });
+    const b = await readBody(req), p = cleanLook(Object.fromEntries(LOOK_KEYS.filter(k => Object.hasOwn(b, k)).map(k => [k, b[k]])));
+    if (JSON.stringify(p).length > 6000) return send(res, 413, { error: "Those settings are too big to save" });
+    p.at = Math.min(Number(p.at) || 0, Date.now()); if (JSON.stringify(p) !== JSON.stringify(looks.get(me) || mu.prefs)) { looks.set(me, p); saveLooks(); }
+    return send(res, 200, { ok: true, at: p.at });
   }
   if (mr === "user") return send(res, 403, { error: "Admins only" });
   const can = rights(me, mu), owner = mr === "owner", pin = pinOf(db);
@@ -370,7 +393,7 @@ if (process.env.RESET_OWNER_PASSWORD) (async () => {
 })().catch(e => { resetState = "FAILED: " + e.message; console.error("accounts: owner reset failed:", e.message); });
 // one-time clean-up: remove what the old network (IP) bans saved
 load().then(db => { if ((db.bans && db.bans.ips) || Object.values(db.users || {}).some(u => u.ips)) return update("remove old network ban data", () => {}); }).catch(e => console.error("accounts: clean-up:", e.message));
-process.once("SIGTERM", () => { if (histDirty) saveHist(true); }); // server.js gives us a few seconds before it exits
+process.once("SIGTERM", () => { if (histDirty) saveHist(true); if (looks.size) saveLooks(true); }); // server.js gives us a few seconds before it exits
 if (!useGH) console.log("accounts: no GITHUB_TOKEN/GITHUB_REPO set, saving accounts to ./data/accounts.json");
 // ---- used by ai.js (the shared Assistant key) ----
 const aiKey = crypto.createHash("sha256").update("ai:" + SECRET).digest();
