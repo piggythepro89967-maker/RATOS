@@ -415,7 +415,31 @@
       "created": "2026-12-24T22:02:09.486Z",
       "devices": [
         "1db5b8d07174aeb99d095fc1fc02baea"
-      ]
+      ],
+      "prefs": {
+        "at": 1798149731545,
+        "theme": "win11",
+        "look": {
+          "ratos": {
+            "mode": "dark",
+            "acc": 0,
+            "own": "#4fd1a5",
+            "wall": "bg:0"
+          },
+          "win11": {
+            "mode": "light",
+            "acc": 4,
+            "own": "#1a7fe0",
+            "wall": "bloom"
+          }
+        },
+        "align": "center",
+        "one": false,
+        "glass": false,
+        "motion": true,
+        "fps": 60,
+        "h24": false
+      }
     }
   },
   "ai": {
