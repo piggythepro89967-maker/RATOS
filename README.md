@@ -9,4 +9,5 @@ DOORS and RANSOM/A-90: LSPLASH. Unofficial, non-commercial fan prank.
 - Desktop themes and browser themes are separate. Change them in **Settings**, or press the palette button in OPSEC.
 - Looks are saved with the signed-in account. Files, pictures and typed text stay in the browser they were made in.
 - `chat.html` is RatChat (channels, direct messages, groups, profiles, GIFs, calls) and `chat.js` is its server part. Calls go through the server, so people never see each other's IP address. Messages and profiles are saved encrypted next to the accounts file, which needs `SESSION_SECRET`; without it they last until the server restarts. GIPHY search needs a free key: the owner pastes it in RatChat's settings (or set `GIPHY_API_KEY`).
+- `terminal.html` is the owner's Terminal, with its live backgrounds in `shell/termbg.js`. Python is Pyodide, loaded from cdn.jsdelivr.net, and runs in the browser, never on the server. The hands are cut from Michelangelo's Creation of Adam (public domain, Wikimedia Commons).
 - `statics.js` serves these files compressed and cached. After a deploy, browsers load the new version by themselves.

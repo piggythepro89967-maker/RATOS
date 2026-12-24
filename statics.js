@@ -6,7 +6,7 @@
 //   - the song list may be shown from the cache while the browser checks for a new one in the background
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), crypto = require("crypto");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".webp": "image/webp", ".mp3": "audio/mpeg" };
-const ROOT = new Set(["browser.js", "music.js", "music.json", "tube.html", "chat.html"]), SHELL = path.join(__dirname, "shell");
+const ROOT = new Set(["browser.js", "music.js", "music.json", "tube.html", "chat.html", "terminal.html"]), SHELL = path.join(__dirname, "shell");
 const cache = new Map(), sha = b => crypto.createHash("sha256").update(b).digest("hex").slice(0, 16);
 let ver = "", verAt = 0;
 function version() { // one fingerprint for all files the page loads by version

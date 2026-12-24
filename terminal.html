@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Terminal</title>
+<style>
+:root{--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Cascadia Mono",monospace;--ink:#f3eeec;--dim:#b3a9a6;--hot:#ff5243;--line:#ffffff24;--glass:#0c0a0ad9;color-scheme:dark}body.hands{--ink:#f1f1f1;--dim:#a9a9a9;--hot:#fff}body.off{--hot:#ff7a6b}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0}body{background:#070606;color:var(--ink);font:13.500px/1.55 var(--mono);overflow:hidden;display:flex}
+button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;padding:0}:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}#bg{position:absolute;inset:0;transition:opacity .5s}#bg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.talk #bg{opacity:.34}
+#top{position:relative;display:flex;align-items:center;gap:4px;padding:10px 12px;flex:none}#top b{font-weight:700;margin-right:10px;color:var(--hot)}#mode{color:var(--dim);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t{padding:5px 11px;border-radius:7px;color:var(--dim)}.t:hover,.t.on{background:#ffffff1c;color:var(--ink)}
+#out{position:relative;flex:1;min-height:0;overflow:auto;padding:4px 16px 10px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;text-shadow:0 1px 3px #000,0 0 2px #000;visibility:hidden}.talk #out{visibility:visible}
+#out .c{color:var(--hot)}#out .e{color:#ffb0a6}#out .m{color:var(--dim)}#out .g{color:#9be7a8}#out img{display:block;max-width:min(100%,640px);border-radius:6px;margin:8px 0;background:#fff}
+#ask{position:relative;margin:0 14px 14px;display:flex;align-items:flex-end;gap:10px;border:1px solid #ffffff4d;border-radius:26px;padding:6px 7px 6px 18px;background:#0b0a0a99;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);transition:border-color .15s}#ask:focus-within{border-color:#ffffffa6}
+#ps{padding:8px 0;color:var(--hot);white-space:pre;flex:none}#in{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;padding:8px 0;max-height:180px;height:37px;line-height:21px}#in::placeholder{color:#c0b7b4}
+#go{width:38px;height:38px;border-radius:50%;background:#ffffff26;flex:none;display:grid;place-items:center}#go:hover{background:#ffffff42}#go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#go.stop{background:#c4291c;color:#fff}
+#lead{position:absolute;left:0;right:0;text-align:center;color:#d8d2cf;padding:0 16px;pointer-events:none;text-shadow:0 1px 6px #000;bottom:92px}.talk #lead{display:none}
+body.hands #main:not(.talk) #ask{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(44%,560px);min-width:min(320px,calc(100% - 28px));margin:0;background:#0f0f0f59;backdrop-filter:none;-webkit-backdrop-filter:none}body.hands #lead{bottom:auto;top:calc(50% - 92px)}
+#side{width:min(48%,720px);flex:none;display:flex;flex-direction:column;background:#0f0d0d;border-left:1px solid var(--line);min-width:0}#bar{display:flex;align-items:center;gap:4px;padding:9px 10px;border-bottom:1px solid var(--line);flex:none}#fn{flex:1;min-width:60px;background:none;border:1px solid transparent;border-radius:7px;padding:5px 8px}#fn:hover,#fn:focus{border-color:var(--line);outline:0;background:#ffffff0d}
+.run{background:var(--hot);color:#180504!important;font-weight:700}.run:hover{background:var(--hot)!important;filter:brightness(1.12)}#code{flex:1;min-height:0;background:none;border:0;outline:0;resize:none;padding:14px 16px;tab-size:4;white-space:pre;overflow:auto;line-height:1.6}#view{flex:1;min-height:0;border:0;background:#fff;width:100%}
+@media(max-width:760px){body:has(#side:not([hidden])) #main{display:none}#side{width:100%;border:0}#mode{visibility:hidden}.t{padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="main"><div id="bg"></div>
+<div id="top"><b>Terminal</b><span id="mode"></span><button class="t" data-bg="eye">Eye</button><button class="t" data-bg="hands">Hands</button><button class="t" data-bg="off">Plain</button><button class="t" id="new">New file</button></div>
+<div id="out" role="log" aria-label="Output" tabindex="0"></div>
+<div id="lead">Python, HTML or a command. Try <span style="color:var(--hot)">help</span>.</div>
+<div id="ask"><span id="ps">&gt;</span><textarea id="in" rows="1" aria-label="Command line" placeholder="Type here and press Enter" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea><button id="go" aria-label="Run"></button></div></div>
+<div id="side" hidden><div id="bar"><input id="fn" aria-label="File name" spellcheck="false" autocapitalize="off"><button class="t" id="tc">Code</button><button class="t" id="tv">Page</button><button class="t" id="sv">Save</button><button class="t run" id="rn">Run</button><button class="t" id="xs" aria-label="Close the file">Close</button></div><textarea id="code" aria-label="Code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea><iframe id="view" title="Page" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads" hidden></iframe></div>
+<script src="/shell/termbg.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),H=(()=>{try{return parent!==window&&parent.termHost?parent.termHost():null}catch(_){return null}})(),out=$("#out"),inp=$("#in"),main=$("#main"),code=$("#code"),view=$("#view"),side=$("#side");
+const mem={get(k,d){try{const v=localStorage.getItem("term_"+k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem("term_"+k,JSON.stringify(v))}catch(_){}}};
+const ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" fill="currentColor"/></svg>';
+
+/* ---- what is on the screen ---- */
+let size=0;const stick=()=>out.scrollHeight-out.scrollTop-out.clientHeight<60;
+function put(text,cls=""){if(text===""||text==null)return;text=String(text);const s=stick(),l=out.lastElementChild;main.classList.add("talk");if(l&&l.tagName==="SPAN"&&l.className===cls&&l.textContent.length<8000)l.append(text);else{const e=document.createElement("span");e.className=cls;e.textContent=text;out.append(e)}
+  size+=text.length;while(size>80000&&out.children.length>1){size-=out.firstElementChild.textContent.length;out.firstElementChild.remove()}if(s)out.scrollTop=1e9}
+const say=(t,c)=>{if(out.textContent&&!out.textContent.endsWith("\n"))put("\n");put(t+"\n",c)};
+function pic(b64){const i=new Image;i.alt="Picture from Python";i.onload=()=>out.scrollTop=1e9;i.src="data:image/png;base64,"+b64;out.append(i);main.classList.add("talk")}
+const table=rows=>{const w=[];rows.forEach(r=>r.forEach((c,i)=>w[i]=Math.max(w[i]||0,String(c).length)));return rows.map(r=>r.map((c,i)=>i===r.length-1?c:String(c).padEnd(w[i]+2)).join("")).join("\n")};
+
+/* ---- backgrounds: they follow the cursor anywhere on the desktop, and look around by themselves after a while ---- */
+const still=matchMedia("(prefers-reduced-motion:reduce)"),mood={busy:false,blink:false,still:still.matches},look={x:0,y:0};let BG=null,bgName="",moved=-1e9,auto=null;still.onchange=()=>mood.still=still.matches;
+const aim=(x,y)=>{look.x=x;look.y=y;moved=performance.now()};addEventListener("pointermove",e=>aim(e.clientX,e.clientY));
+try{if(H){const pd=parent.document,f=e=>{const r=frameElement.getBoundingClientRect();aim(e.clientX-r.left,e.clientY-r.top)};pd.addEventListener("pointermove",f,true);addEventListener("pagehide",()=>pd.removeEventListener("pointermove",f,true))}}catch(_){}
+function setBg(k){if(BG)BG.stop();BG=null;$("#bg").innerHTML="";bgName=k;mem.set("bg",k);document.body.className=k;document.querySelectorAll("[data-bg]").forEach(b=>{b.classList.toggle("on",b.dataset.bg===k);b.setAttribute("aria-pressed",b.dataset.bg===k)});
+  if(k!=="off"){const c=document.createElement("canvas");c.setAttribute("aria-hidden","true");$("#bg").append(c);try{BG=TermBG[k](c)}catch(e){console.warn(e)}if(BG)BG.size();else{c.remove();if(k==="eye")say("This browser can't draw the eye because WebGL is turned off.","m")}}}
+new ResizeObserver(()=>BG&&BG.size()).observe($("#bg"));
+let wander=0,wx=0,wy=0;(function loop(t){requestAnimationFrame(loop);if(!BG||document.hidden)return;const w=main.clientWidth,h=main.clientHeight;if(!w||!h)return;const idle=performance.now()-moved>6000;
+  if(idle&&!mood.still&&t>wander){wander=t+900+Math.random()*2400;wx=w*(.1+Math.random()*.8);wy=h*(.2+Math.random()*.6)}if(idle&&(mood.still||moved<0&&!wander)){wx=w/2;wy=h/2}
+  const m=bgName==="eye"?(idle?"looking around":"watching your cursor"):"after Michelangelo";if($("#mode").textContent!==m)$("#mode").textContent=m;BG.draw(t,idle?{x:wx,y:wy}:look,mood)})(0);
+document.querySelectorAll("[data-bg]").forEach(b=>b.onclick=()=>{setBg(b.dataset.bg);inp.focus()});
+
+/* ---- files: kept in RatOS Files, Documents, Terminal ---- */
+const fs={dir(make){const d=H.fs.kids("documents").find(n=>n.dir&&n.name==="Terminal");return d||(make?H.fs.mkdir("documents","Terminal"):null)},list(){const d=this.dir();return d?H.fs.kids(d.id).filter(n=>!n.dir):[]},find(n){return this.list().find(f=>f.name.toLowerCase()===String(n).toLowerCase())},
+  async read(n){const f=this.find(n);if(!f)throw new Error(`There is no file called "${n}". Type ls to see your files.`);return(await H.fs.read(f.id)).text()},async write(n,t){const d=await this.dir(true),o=this.find(n);return H.fs.write(d.id,o?o.name:n,new Blob([t],{type:/\.html?$/i.test(n)?"text/html":"text/plain"}),o&&o.id)},
+  async texts(){const o={};for(const f of this.list())if(f.size<1e6&&/\.(py|txt|csv|json|md|html?|css|js|tsv|xml|ya?ml|ini|log)$/i.test(f.name))o[f.name]=await(await H.fs.read(f.id)).text();return o}};
+
+/* ---- the editor and the page view ---- */
+let file="",clean="";const isHtml=(n,t)=>/\.html?$/i.test(n)||!/\.\w+$/.test(n)&&/^\s*</.test(t);
+const tab=k=>{const v=k==="page";view.hidden=!v;code.hidden=v;$("#tv").classList.toggle("on",v);$("#tc").classList.toggle("on",!v)};
+function openEd(n,t){if(!side.hidden&&code.value!==clean&&!confirm("Throw away the changes to "+file+"?"))return false;file=n;$("#fn").value=n;code.value=clean=t;side.hidden=false;view.srcdoc="";tab("code");code.focus();code.setSelectionRange(0,0);return true}
+function showPage(t){side.hidden=false;view.srcdoc=t;tab("page")}
+async function saveEd(){const n=H.fs.tidyName($("#fn").value);if(!n)return say("Give the file a name first, like main.py","e"),false;try{await fs.write(n,code.value);file=n;$("#fn").value=n;clean=code.value;return n}catch(e){say(e.message,"e");return false}}
+$("#sv").onclick=async()=>{const n=await saveEd();if(n)say("Saved "+n,"m")};$("#tc").onclick=()=>tab("code");$("#tv").onclick=()=>showPage(code.value);$("#rn").onclick=async()=>{const n=await saveEd();if(!n)return;if(isHtml(n,code.value))showPage(code.value);else if(/\.py$/i.test(n)||!/\.\w+$/.test(n))runFile(n,[]);else say("Run works on .py and .html files.","e")};
+$("#xs").onclick=()=>{if(code.value!==clean&&!confirm("Close "+(file||"this file")+" without saving?"))return;clean=code.value;side.hidden=true;view.srcdoc="";inp.focus()};$("#new").onclick=()=>newFile("main.py");
+code.onkeydown=e=>{if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();code.setRangeText("    ",code.selectionStart,code.selectionEnd,"end")}if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();$("#sv").click()}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();$("#rn").click()}
+  if(e.key==="Enter"&&!e.ctrlKey&&!e.metaKey&&!e.isComposing){const l=code.value.slice(0,code.selectionStart).split("\n").pop(),i=/^\s*/.exec(l)[0]+(/:\s*$/.test(l)&&!isHtml($("#fn").value,code.value)?"    ":"");if(i){e.preventDefault();code.setRangeText("\n"+i,code.selectionStart,code.selectionEnd,"end")}}};
+const START={py:'name = input("What is your name? ")\nprint("Hello,", name)\n',html:'<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>My page</title>\n<style>\nbody { font-family: system-ui; display: grid; place-items: center; min-height: 100vh; margin: 0; }\n</style>\n</head>\n<body>\n<h1>Hello from RatOS</h1>\n</body>\n</html>\n'};
+function newFile(n){const i=n.lastIndexOf("."),a=i>0?n.slice(0,i):n,x=i>0?n.slice(i):".py";let m=a+x;for(let k=2;fs.find(m);k++)m=a+k+x;openEd(m,START[/html?$/i.test(x)?"html":x===".py"?"py":""]||"")}
+
+/* ---- Python: Pyodide (real Python built for the browser) in a worker made from a data: address. Browsers give such a worker no origin and no storage, so code run here can't touch RatOS, the account or saved data ---- */
+const PYV="314.0.8",CDN=`https://cdn.jsdelivr.net/pyodide/v${PYV}/full/`;
+const WORKER=function(CDN){
+  let py,ask,n=0,secN=0,sec=0,buf=[],last=0;const post=(t,d)=>{flush();postMessage({t,d})},flush=()=>{if(!buf.length)return;let b=buf,k=0;buf=[];last=Date.now();for(const x of b)if(x[1].length>30000){k+=x[1].length-30000;x[1]=x[1].slice(-30000)}if(k)b=[["m","\n("+k+" characters skipped)\n"],...b];postMessage({t:"out",d:b})};
+  // every write shows at once, unless a program prints like mad: then the writes are sent in bundles
+  const out=c=>{const d=new TextDecoder;return{write:b=>{const s=d.decode(b,{stream:true}),l=buf[buf.length-1],now=Date.now();if(l&&l[0]===c&&l[1].length<2e6)l[1]+=s;else if(l&&l[0]===c)l[1]=l[1].slice(-30000)+s;else buf.push([c,s]);if(now-sec>1000){sec=now;secN=0}if(secN<150||now-last>250){secN++;flush()}return b.length}}};
+  const boot=(async()=>{const{loadPyodide}=await import(CDN+"pyodide.mjs");py=await loadPyodide({indexURL:CDN,env:{HOME:"/home/pyodide",MPLBACKEND:"AGG"}});py.setStdout(out(""));py.setStderr(out("e"));py.registerJsModule("_term",{ask:()=>{post("ask");return new Promise(r=>ask=r)}});
+    py.runPython(`
+import sys, os, ast, builtins, codeop, warnings
+import _term
+from pyodide.ffi import run_sync, can_run_sync
+warnings.filterwarnings("ignore", message=".*non-interactive.*")
+def _input(prompt=""):
+    if not can_run_sync():
+        raise RuntimeError("input() needs Chrome or Edge 137 or newer")
+    print(prompt, end="", flush=True)
+    r = run_sync(_term.ask())
+    if r is None: raise EOFError
+    return str(r)
+builtins.input = _input
+def _more(src):
+    if "\\n" not in src.strip():
+        try:
+            compile(src, "<input>", "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+            return False
+        except Exception: pass
+    try: return codeop.compile_command(src, "<input>", "single") is None
+    except Exception: return False
+def _show(v):
+    if v is not None:
+        builtins._ = v
+        print(repr(v))
+builtins.__show = _show
+def _last(src):
+    t = compile(src, "<input>", "exec", ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    if t.body and isinstance(t.body[-1], ast.Expr):
+        e = t.body[-1]
+        e.value = ast.copy_location(ast.Call(ast.Name("__show", ast.Load()), [e.value], []), e.value)
+        return ast.unparse(ast.fix_missing_locations(t))
+    return src
+def _fresh(names, argv):
+    for m in [k for k, v in sys.modules.items() if (getattr(v, "__file__", "") or "").startswith(os.getcwd())]: del sys.modules[m]
+    import importlib; importlib.invalidate_caches(); sys.argv = list(argv)
+    return {"__name__": "__main__", "__builtins__": builtins}
+def _figs():
+    p = sys.modules.get("matplotlib.pyplot"); o = []
+    if p:
+        import io, base64
+        for n in p.get_fignums():
+            b = io.BytesIO()
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore"); p.figure(n).savefig(b, format="png", dpi=110, bbox_inches="tight")
+            o.append(base64.b64encode(b.getvalue()).decode())
+        p.close("all")
+    return o
+`);post("up",py.runPython("sys.version.split()[0]"))})();
+  boot.catch(e=>post("dead",String(e.message||e)));
+  const F=k=>py.globals.get(k),fail=e=>{const m=String(e&&e.message||e);if(e&&e.type==="SystemExit"){const c=/SystemExit: (.*)/.exec(m);if(c&&c[1]&&c[1]!=="0")post("out",[["e","Exit: "+c[1]+"\n"]]);return}
+    const l=m.split("\n"),i=l.findIndex(x=>/File "(?!\/lib\/)/.test(x));post("out",[["e",(i>0&&/^Traceback/.test(l[0])?[l[0],...l.slice(i)].join("\n"):m).replace(/\n*$/,"\n")]])};
+  const libs=s=>py.loadPackagesFromImports(s,{messageCallback:m=>/^Loading/.test(m)&&post("note",m),errorCallback:()=>{}}).catch(()=>{});
+  onmessage=async({data:q})=>{if(q.t==="answer"){const r=ask;ask=null;r&&r(q.d);return}try{await boot}catch(_){return}
+    try{
+      for(const k in q.files||{})py.FS.writeFile(k,q.files[k]);
+      if(q.t==="repl"){if(!q.whole&&F("_more")(q.src))return post("more");await libs(q.src);let s=q.src;try{s=F("_last")(q.src)}catch(_){}await py.runPythonAsync(s,{filename:"<input>"})}
+      if(q.t==="pip"){await py.loadPackage("micropip",{messageCallback:()=>{}});await py.pyimport("micropip").install(py.toPy(q.d));post("out",[["g","Installed "+q.d.join(", ")+"\n"]])}
+      if(q.t==="run"){await libs(Object.entries(q.files).filter(([k])=>k===q.name||/\.py$/.test(k)&&q.src.includes(k.slice(0,-3))).map(f=>f[1]).join("\n"));const g=F("_fresh")([],py.toPy([q.name,...q.args]));try{await py.runPythonAsync(q.src,{globals:g,filename:q.name})}finally{g.destroy()}}
+    }catch(e){fail(e)}
+    try{py.runPython("sys.stdout.flush();sys.stderr.flush()");const f=F("_figs")(),l=f.toJs();f.destroy();l.forEach(x=>post("pic",x))}catch(e){fail(e)}
+    if(q.files){const o={};for(const k of py.FS.readdir("."))try{const s=py.FS.stat(k);if(!py.FS.isFile(s.mode)||s.size>1e6)continue;const t=new TextDecoder("utf-8",{fatal:true}).decode(py.FS.readFile(k));if(q.files[k]!==t)o[k]=t}catch(_){}if(Object.keys(o).length)post("files",o)}
+    post("done")}
+};
+const PY={w:null,busy:false,
+  start(){const w=this.w=new Worker("data:text/javascript;charset=utf-8,"+encodeURIComponent("("+WORKER+")("+JSON.stringify(CDN)+")"),{type:"module"});w.onmessage=e=>{if(PY.w===w)heard(e.data)};w.onerror=e=>{if(PY.w===w)heard({t:"dead",d:e.message||"it did not load"})};say("Starting Python. The first time it downloads about 10 MB.","m")},
+  send(m){if(!this.w)this.start();busy(true);this.w.postMessage(m)},
+  kill(){if(this.w)this.w.terminate();this.w=null;asking=false;busy(false)}};
+let asking=false,block="";
+const busy=b=>{PY.busy=mood.busy=b;prompt_()};
+const prompt_=()=>{const st=PY.busy&&!asking;$("#ps").textContent=asking?"?":block?"...":">";const g=$("#go");g.classList.toggle("stop",st);g.innerHTML=st?STOP:ARROW;g.setAttribute("aria-label",st?"Stop":"Run");inp.placeholder=asking?"Your program is waiting for an answer":block?"Keep typing. An empty line runs it":st?"Running. Press Stop or Ctrl+C to end it":"Type here and press Enter"};
+async function heard({t,d}){
+  if(t==="out")for(const[c,s]of d)put(s,c);else if(t==="up"){say("Python "+d+" is ready.","m")}else if(t==="note")say(d,"m");else if(t==="pic")pic(d);
+  else if(t==="ask"){asking=true;prompt_();inp.focus()}else if(t==="more"){busy(false);block=pend+"\n";prompt_();if(/:\s*$/.test(pend)||/^\s+\S/.test(pend.split("\n").pop())){inp.value=/^\s*/.exec(pend.split("\n").pop())[0]+(/:\s*$/.test(pend)?"    ":"");grow()}}
+  else if(t==="files"){const n=[];for(const k in d)try{await fs.write(k,d[k]);n.push(k)}catch(_){}if(n.length)say("Saved "+n.join(", ")+" to Documents, Terminal","m")}
+  else if(t==="done")busy(false);else if(t==="dead"){PY.kill();mood.blink=true;say("Python could not start: "+d+"\nCheck that this network allows cdn.jsdelivr.net, then try again.","e")}}
+let pend="";const stop=()=>{if(!PY.busy)return;PY.kill();block="";prompt_();say("Stopped. Python starts fresh next time.","m")};
+const repl=async(src,whole)=>{pend=src;block="";return PY.send({t:"repl",src,whole,files:await fs.texts()})};
+async function runFile(n,args){try{const src=await fs.read(n);if(PY.busy)return say("Something is still running. Press Stop first.","e");await PY.send({t:"run",name:fs.find(n).name,src,args,files:await fs.texts()})}catch(e){say(e.message,"e")}}
+
+/* ---- commands ---- */
+const when=t=>t?new Date(t).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}):"";
+const CMD={
+  help:["","Show this list",()=>{const l=Object.entries(CMD).filter(c=>c[1][1]);say(table(l.map(([k,c])=>["  "+k+" "+c[0],c[1]])));say("Anything else is run as Python. Text that starts with < opens as a web page.","m")}],
+  new:["file","Make a .py or .html file and edit it",a=>newFile(a[0]||"main.py")],edit:["file","Open a file in the editor",async a=>{const n=need(a[0],"edit main.py");fs.find(n)?openEd(fs.find(n).name,await fs.read(n)):newFile(n)}],
+  run:["file","Run a .py file, or show an .html file",async a=>{const n=need(a[0],"run main.py");if(/\.html?$/i.test(n))showPage(await fs.read(n));else await runFile(n,a.slice(1))}],
+  ls:["","List your files",()=>{const l=fs.list();say(l.length?table(l.map(f=>["  "+f.name,f.size+" bytes",when(f.at)])):"No files yet. Type new main.py to make one.",l.length?"":"m")}],
+  cat:["file","Print a file",async a=>say(await fs.read(need(a[0],"cat main.py")))],rm:["file","Move a file to the Recycle Bin",async a=>{const n=need(a[0],"rm old.py"),f=fs.find(n);if(!f)throw new Error(`There is no file called "${n}".`);await H.fs.trash([f.id]);say(f.name+" is in the Recycle Bin.","m")}],
+  mv:["old new","Rename a file",async a=>{const n=need(a[1]&&a[0],"mv old.py new.py"),f=fs.find(n);if(!f)throw new Error(`There is no file called "${n}".`);await H.fs.rename(f.id,a[1]);say("Renamed.","m")}],
+  pip:["install name","Add a Python package",a=>{if(a[0]!=="install"||!a[1])throw new Error("Type it like this: pip install requests");return PY.send({t:"pip",d:a.slice(1)})}],
+  users:["","Everyone with an account",async()=>{const{users}=await H.api("users");say(table([["NAME","ROLE","JOINED",""],...users.map(u=>[u.username,u.role,when(u.created),u.banned?"banned":""])]));say(users.length+" accounts","m")}],
+  online:["","Who is on RatOS right now",async()=>{const{users}=await H.api("online");say(users.length?users.join("\n"):"Nobody else is online.")}],
+  bans:["","Who is banned, and why",async()=>{const{bans}=await H.api("bans");say(bans.length?table(bans.map(b=>[b.username,b.until?"until "+when(b.until):"forever",b.reason||""])):"Nobody is banned.")}],
+  audit:["","The last 20 moderation actions",async()=>{const{audit}=await H.api("audit");say(audit.length?table(audit.slice(0,20).map(x=>[when(x.at),x.by,x.act,x.target,x.detail||""])):"Nothing yet.")}],
+  ban:["name minutes reason","Ban someone. Minutes can be forever",async a=>{const m=a[1]==="forever"?null:Number(a[1]);if(!a[0]||m!==null&&!(m>0))throw new Error("Type it like this: ban Name 60 being rude");if(await H.mod("ban",{username:a[0],minutes:m,reason:a.slice(2).join(" ")}))say(a[0]+" is banned "+(m===null?"forever.":"for "+m+" minutes."),"g");else say("Cancelled.","m")}],
+  unban:["name","End someone's ban",async a=>{const n=need(a[0],"unban Name");say(await H.mod("unban",{username:n})?n+" is unbanned.":"Cancelled.","g")}],
+  open:["app","Open a RatOS app",a=>{const n=need(a.join(" "),"open settings"),r=H.open(n);if(!r)throw new Error(`There is no app called "${n}".`);say("Opened "+r,"m")}],
+  bg:["eye, hands or off","Change the background",a=>{if(!["eye","hands","off"].includes(a[0]))throw new Error("Type bg eye, bg hands or bg off");setBg(a[0])}],
+  clear:["","Clear the screen",()=>{out.textContent="";size=0;main.classList.remove("talk")}],
+  exit:["","Close Terminal",()=>H.close()]};
+CMD.python=CMD.py=["","",a=>a[0]?CMD.run[2](a):say("Just type Python here, or run a file: python main.py","m")];CMD.nano=["","",CMD.edit[2]];CMD.cls=["","",CMD.clear[2]];CMD.dir=["","",CMD.ls[2]];
+const need=(v,ex)=>{if(!v)throw new Error("Type it like this: "+ex);return v};
+const words=s=>(s.match(/"[^"]*"|\S+/g)||[]).map(w=>w.replace(/^"|"$/g,""));
+let HIST=mem.get("hist",[]),hi=HIST.length;
+async function enter(raw){
+  if(asking){asking=false;put(raw+"\n","c");prompt_();PY.w.postMessage({t:"answer",d:raw});return}
+  if(block){put("... "+raw+"\n","c");const s=block+raw;if(!raw.trim())return repl(block,true);if(raw.includes("\n"))return repl(s,true);return repl(s)}
+  if(!raw.trim())return;if(HIST[HIST.length-1]!==raw&&raw.length<4000){HIST.push(raw);HIST=HIST.slice(-100);mem.set("hist",HIST)}hi=HIST.length;say("> "+raw,"c");out.scrollTop=1e9;
+  const s=raw.trim();if(/^<[!a-z]/i.test(s)){showPage(raw);return say("Showing your page on the right.","m")}
+  const m=/^([a-z]+)(?:\s+([^=(\s.,+\-*/%<>|&^[:][\s\S]*))?$/i.exec(s),c=m&&!s.includes("\n")&&Object.hasOwn(CMD,m[1].toLowerCase())?CMD[m[1].toLowerCase()]:null;
+  if(c){try{await c[2](words(m[2]||""))}catch(e){mood.blink=true;say(e.message,"e")}return}
+  if(/\.py$/i.test(s)&&fs.find(s.replace(/^\.\//,"")))return runFile(s.replace(/^\.\//,""),[]);
+  return repl(raw,raw.includes("\n"))}
+const grow=()=>{inp.style.height="37px";inp.style.height=Math.min(180,inp.scrollHeight)+"px";if(!asking&&!block)$("#ask").style.borderRadius=inp.scrollHeight>45?"16px":""};
+const fire=()=>{if(PY.busy&&!asking)return;const v=inp.value;inp.value="";grow();enter(v)};
+inp.oninput=grow;$("#go").onclick=()=>{PY.busy&&!asking?stop():fire();inp.focus()};
+inp.onkeydown=e=>{if(e.isComposing)return;if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();fire()}else if(e.key==="Tab"&&!e.shiftKey&&(inp.value||block)){e.preventDefault();const v=inp.value,p=/^(\w+)\s+(\S+)$/.exec(v),o=!v.trim()||block?[]:p?fs.list().map(f=>f.name).filter(n=>n.startsWith(p[2])):Object.keys(CMD).filter(k=>CMD[k][1]&&k.startsWith(v));if(o.length===1)inp.value=p?p[1]+" "+o[0]:o[0]+" ";else if(o.length>1)say(o.join("  "),"m");else inp.setRangeText("    ",inp.selectionStart,inp.selectionEnd,"end")}
+  else if(e.ctrlKey&&e.key==="c"&&inp.selectionStart===inp.selectionEnd){if(PY.busy)stop();else{block="";inp.value="";prompt_();grow()}}else if(e.ctrlKey&&e.key==="l"){e.preventDefault();CMD.clear[2]()}
+  else if((e.key==="ArrowUp"||e.key==="ArrowDown")&&!asking&&!inp.value.includes("\n")){const n=hi+(e.key==="ArrowUp"?-1:1);if(n>=0&&n<=HIST.length){e.preventDefault();hi=n;inp.value=HIST[n]||"";grow()}}};
+out.onclick=()=>{if(!String(getSelection()))inp.focus()};
+if(!H){document.body.textContent="Terminal is part of RatOS and only opens there, for the owner.";document.body.style.padding="24px"}else{setBg(mem.get("bg","eye"));prompt_();inp.focus();H.fs.ready.then(()=>window.TERM={enter,look,mood,setBg,PY,fs})}
+</script></body></html>
