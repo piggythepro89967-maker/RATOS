@@ -29,7 +29,7 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798150607738,
+        "at": 1798156120635,
         "theme": "win11",
         "look": {
           "ratos": {
@@ -46,7 +46,7 @@
           }
         },
         "align": "center",
-        "one": false,
+        "one": true,
         "glass": false,
         "motion": true,
         "fps": 60,
