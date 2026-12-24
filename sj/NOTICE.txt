@@ -1,0 +1,22 @@
+Fast proxy engine files, unmodified:
+- scramjet.all.js, scramjet.sync.js, scramjet.wasm.wasm: Scramjet 2.0.0-alpha by Mercury Workshop,
+  AGPL-3.0, source at https://github.com/MercuryWorkshop/scramjet
+- lib/wisp-server.cjs: wisp-js 0.5.4 server (with ws and ipaddr.js bundled) by Mercury Workshop,
+  LGPL-3.0, source at https://github.com/MercuryWorkshop/wisp-js
+
+Local change to scramjet.all.js (Dec 2026): the 2.0.0-alpha WebSocket shim never sent data, never
+closed, and never left readyState 0. Patched so WebSockets open/send/close correctly, binary messages
+arrive as proper ArrayBuffer/Blob, and sockets opened before the page's connection client is ready wait
+for it. Search the file for "$sjEp" to find the changed code.
+WebSockets now run through sjws.js (appended to scramjet.all.js; the readable copy is public/sj/sjws.js),
+a small RFC 6455 client over epoxy's raw TCP/TLS streams, because the bundled epoxy WebSocket drops every
+message after the first.
+
+Also changed (Dec 21 2026): same-site check is built in instead of downloading publicsuffix.org's list
+(search "sj-site"), and requests reconnect to the relay and retry after a drop (search "$sjReconnect").
+
+Also changed (Dec 22 2026): the rewriter is compiled once and trimmed after big jobs ("sj-once", "sj-trim"), pages start
+their own network client only when they open a WebSocket, and the worker finishes setup after waking ("sj-wake", "$sjLoad").
+
+RatOS change (Dec 23 2026): addresses that are already proxied are not encoded a second time ("sj-twice").
+In RatOS these files live in sj/ (sjws.js is only the readable copy) and lib/.

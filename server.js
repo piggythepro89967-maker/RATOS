@@ -6,6 +6,7 @@ const accounts = require("./accounts");
 const ai = require("./ai");
 const games = require("./games");
 const chess = require("./chess");
+const engine = require("./engine");
 const OK = /^https:\/\/(html\.duckduckgo\.com|raw\.githubusercontent\.com|[\w-]+\.github\.io)\//;
 
 async function grab(u) {
@@ -42,6 +43,7 @@ async function handle(req, res) {
   if (games.handle(req, res)) return; // /api/games/* and /games/* (the game library)
   if (chess.handle(req, res)) return; // /api/chess/*, /chess.html and /chesscore.js (RatChess)
   if (proxy.handle(req, res)) return;
+  if (engine.handle(req, res)) return; // /sw.js, /sj/* and /scramjet/* (the fast page engine)
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/healthz") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()) })); }
   if (url.pathname === "/studio.mp4" || url.pathname === "/gameplay.mp4") {
@@ -98,6 +100,8 @@ const server = http.createServer((req, res) => {
     } catch (_) {}
   });
 });
+
+server.on("upgrade", engine.upgrade); // /wisp/ (the relay the fast page engine uses)
 
 // Render gives us the port in PORT (10000) and needs the server on 0.0.0.0.
 // Locally, if the port is taken (usually an old copy still running), try the next one instead of crashing.

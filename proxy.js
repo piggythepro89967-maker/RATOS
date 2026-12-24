@@ -1,6 +1,7 @@
 // RatOS web proxy. Adapted from the ideas in aydenluong4-dev/proxy-site (server fetch, rewriting, cookie jar).
 // Proxied pages always run in an opaque origin (CSP sandbox), so they can never read RatOS storage or keys.
 const http = require("http"), https = require("https"), dns = require("dns"), net = require("net"), zlib = require("zlib"), crypto = require("crypto");
+const engine = require("./engine");
 const cfg = { allowPrivate: false }; // only tests change this
 const KEY = process.env.SESSION_SECRET || crypto.randomBytes(32);
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36";
@@ -8,10 +9,11 @@ const MAX = 15e6, tokens = new Map(), jars = new Map(), cache = new Map(), searc
 let cacheSize = 0;
 const cap = (m, n) => { while (m.size > n) m.delete(m.keys().next().value); };
 
-const blocked = new net.BlockList(), global6 = new net.BlockList();
+const blocked = new net.BlockList(), global6 = new net.BlockList(), special6 = new net.BlockList();
 for (const [a, p] of [["0.0.0.0",8],["10.0.0.0",8],["100.64.0.0",10],["127.0.0.0",8],["169.254.0.0",16],["172.16.0.0",12],["192.0.0.0",24],["192.168.0.0",16],["198.18.0.0",15],["224.0.0.0",3]]) blocked.addSubnet(a, p, "ipv4");
 global6.addSubnet("2000::", 3, "ipv6");
-const isPrivate = ip => net.isIPv4(ip) ? blocked.check(ip) : !global6.check(ip, "ipv6") || /^200[12]:/.test(ip);
+for (const [a, p] of [["2001::", 23], ["2001:db8::", 32], ["2002::", 16]]) special6.addSubnet(a, p, "ipv6"); // tunnels and reserved ranges (not all of 2001:, Google lives there)
+const isPrivate = ip => net.isIPv4(ip) ? blocked.check(ip) : !global6.check(ip, "ipv6") || special6.check(ip, "ipv6");
 // checked at connect time, so DNS rebinding cannot slip past
 function lookup(host, opts, cb) {
   dns.lookup(host, { all: true }, (e, list) => {
@@ -175,6 +177,8 @@ async function proxy(req, res, token, target) {
     if (doc && siteOf(next) !== info.site) return reply(req, res, 200, "text/html", Buffer.from(`<script>parent.postMessage({ratos:1,type:'redirect',url:${js(next.href)}},'*')</script>`));
     res.writeHead(r.status, { location: wrap(next.href, target, token), "access-control-allow-origin": "*", "referrer-policy": "unsafe-url" }); return res.end();
   }
+  // the OPSEC window answers this by showing quick results from another engine
+  if (doc && searchBlocked(target, r.status, r.body.toString())) return reply(req, res, 200, "text/html", Buffer.from(`<script>parent.postMessage({ratos:1,type:'blocked',url:${js(target.href)}},'*')</script>`));
   let type = r.headers["content-type"] || "application/octet-stream", out = r.body;
   if (/text\/(html|css)/i.test(type)) {
     let text; try { text = new TextDecoder(/charset=["']?([\w-]+)/i.exec(type)?.[1] || "utf-8").decode(out); } catch { text = out.toString(); }
@@ -204,12 +208,48 @@ function parseResults(engine, page) {
   return out;
 }
 
+function parseBingRss(xml) {
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => {
+    const g = t => text((new RegExp(`<${t}>([\\s\\S]*?)</${t}>`).exec(m[1])?.[1] || "").replace(/^<!\[CDATA\[|\]\]>$/g, ""));
+    return { url: g("link"), title: g("title"), snippet: g("description") };
+  }).filter(r => /^https?:/.test(r.url));
+}
+function parseDdgLite(page) {
+  const snips = [...page.matchAll(/class=['"]result-snippet['"][^>]*>([\s\S]*?)<\/td>/g)].map(m => text(m[1]));
+  return [...page.matchAll(/<a[^>]*href=["']([^"']+)["'][^>]*class=['"]result-link['"][^>]*>([\s\S]*?)<\/a>/g)].map((m, i) => {
+    let url = text(m[1]); const d = /[?&]uddg=([^&]+)/.exec(url); if (d) url = decodeURIComponent(d[1]);
+    return { url, title: text(m[2]), snippet: snips[i] || "" };
+  }).filter(r => /^https?:/.test(r.url) && !/duckduckgo\.com\/y\.js/.test(r.url));
+}
+// Ask the chosen engine first; if it refuses or sends nothing useful, ask the other one. Each result says who it came from.
+async function findResults(engine, q) {
+  const e = encodeURIComponent(q);
+  const ask = async (from, url, parse) => {
+    const r = await request(new URL(url), { headers: { accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" } });
+    const list = parse(r.body.toString()); if (!list.length) throw new Error("no results");
+    return list.map(x => ({ ...x, from }));
+  };
+  const bing = () => Promise.any([ask("Bing", "https://www.bing.com/search?q=" + e, p => parseResults("bing", p)), ask("Bing", "https://www.bing.com/search?format=rss&count=20&q=" + e, parseBingRss)]);
+  const ddg = () => ask("DuckDuckGo", "https://html.duckduckgo.com/html/?q=" + e, p => parseResults("ddg", p)).catch(() => ask("DuckDuckGo", "https://lite.duckduckgo.com/lite/?q=" + e, parseDdgLite));
+  for (const f of engine === "bing" ? [bing, ddg] : [ddg, bing]) try { return await f(); } catch {}
+  return [];
+}
+// did a search engine answer with a robot check (or, for Google, a page that is blank without its own scripts) instead of results?
+function searchBlocked(u, status, page) {
+  if (/(^|\.)duckduckgo\.com$/.test(u.hostname)) return [202, 403, 418].includes(status) || /anomaly-modal|challenge-form/i.test(page);
+  if (/(^|\.)google\.com$/.test(u.hostname)) return u.pathname.startsWith("/sorry") || (u.pathname === "/search" && (status === 429 || /unusual traffic|\/httpservice\/retry\/enablejs/i.test(page)));
+  if (u.hostname === "www.bing.com") return u.pathname === "/search" && /captcha|challenge/i.test(page) && !/b_algo/.test(page);
+  if (/^(www\.mojeek|search\.yahoo)\.com$/.test(u.hostname)) return u.pathname === "/search" && (status >= 400 || /<title>\s*captcha/i.test(page));
+  return false;
+}
+
 async function api(req, res, url) {
   const send = (status, data) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(data)); };
   // custom header: proxied pages cannot pass the CORS preflight, so only the RatOS window gets in
   if (req.headers["x-ratos"] !== "1") return send(403, { error: "forbidden: this API only answers requests from the RatOS browser window (missing x-ratos header)" });
   if (process.env.PROXY_PASSWORD && req.headers["x-key"] !== process.env.PROXY_PASSWORD) return send(401, { error: "password" });
   if (req.method !== "GET" && req.method !== "HEAD") return send(405, { error: "Use GET for " + url.pathname });
+  if (url.pathname === "/api/relay") { const c = engine.grant(req); if (c) res.setHeader("set-cookie", c); return send(200, { ok: engine.ready() }); }
   const q = (url.searchParams.get("q") || "").slice(0, 300);
   if (url.pathname === "/api/token") {
     const sid = url.searchParams.get("sid") || "";
@@ -225,13 +265,13 @@ async function api(req, res, url) {
     return send(200, list.slice(0, 8));
   }
   if (url.pathname === "/api/search") {
-    const engine = url.searchParams.get("engine") === "bing" ? "bing" : "ddg", key = engine + q, hit = searches.get(key);
+    const name = url.searchParams.get("engine") === "bing" ? "bing" : "ddg", key = name + q, hit = searches.get(key);
     if (hit && hit.until > Date.now()) return send(200, await hit.p);
-    const p = request(new URL((engine === "bing" ? "https://www.bing.com/search?q=" : "https://html.duckduckgo.com/html/?q=") + encodeURIComponent(q))).then(r => parseResults(engine, r.body.toString()));
+    const p = findResults(name, q);
     searches.set(key, { p, until: Date.now() + 300000 }); cap(searches, 100);
     try { const list = await p; if (!list.length) searches.delete(key); return send(200, list); } catch (e) { searches.delete(key); throw e; }
   }
-  send(404, { error: "Unknown API route " + url.pathname, routes: ["/api/token", "/api/search", "/api/suggest"] });
+  send(404, { error: "Unknown API route " + url.pathname, routes: ["/api/token", "/api/search", "/api/suggest", "/api/relay"] });
 }
 
 // returns true when the request belongs to the proxy
@@ -248,4 +288,4 @@ function handle(req, res) {
   if (ref && ref[1] === req.headers.host) { res.writeHead(307, { location: ref[2] + req.url, "access-control-allow-origin": "*" }); res.end(); return true; }
   return false;
 }
-module.exports = { handle, cfg, isPrivate, parseResults };
+module.exports = { handle, cfg, isPrivate, parseResults, parseBingRss, parseDdgLite, searchBlocked };
