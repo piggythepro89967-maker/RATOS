@@ -29,7 +29,7 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798145660559,
+        "at": 1798145744626,
         "theme": "win11",
         "look": {
           "ratos": {
@@ -50,7 +50,11 @@
         "glass": false,
         "motion": true,
         "fps": 60,
-        "h24": false
+        "h24": false,
+        "web": {
+          "skin": "zen",
+          "over": {}
+        }
       }
     },
     "fartglob6y": {
