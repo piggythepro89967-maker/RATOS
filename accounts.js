@@ -60,6 +60,27 @@ function update(msg, fn) {
   const p = queue.then(run, run); queue = p.catch(() => {}); return p;
 }
 
+// ---- other saved files (RatChat): next to the accounts file, or in ./data. Saves wait in the same line as account saves, so they never clash. ----
+const beside = n => { const d = path.posix.dirname(GH.file); return (d === "." ? "" : d + "/") + n; };
+const fileUrl = n => `${GH.api}/repos/${GH.repo}/contents/${encodeURI(beside(n))}`, refQ = GH.branch ? "?ref=" + encodeURIComponent(GH.branch) : "";
+const canStore = !useGH || !!process.env.SESSION_SECRET; // on GitHub only encrypted, and that needs a secret that stays the same
+async function fileMeta(n) { const r = await fetch(fileUrl(n) + refQ, { headers: ghHead() }); if (r.status === 404) return null; if (!r.ok) throw new Error("GitHub read failed (" + r.status + ")"); return r.json(); }
+async function fileRead(n) {
+  if (!useGH) { try { return fs.readFileSync(path.join(__dirname, "data", n), "utf8"); } catch (_) { return null; } }
+  const j = await fileMeta(n); return j ? Buffer.from(j.content || "", "base64").toString("utf8") : null;
+}
+function fileWrite(n, text, msg) {
+  const run = async () => {
+    if (!useGH) { const f = path.join(__dirname, "data", n); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + ".new", text, { mode: 0o600 }); fs.renameSync(f + ".new", f); return; }
+    for (let i = 0; i < 4; i++) {
+      const m = await fileMeta(n), body = { message: msg + " [skip render]", content: Buffer.from(text).toString("base64") }; if (m) body.sha = m.sha; if (GH.branch) body.branch = GH.branch;
+      const r = await fetch(fileUrl(n), { method: "PUT", headers: { ...ghHead(), "content-type": "application/json" }, body: JSON.stringify(body) }); if (r.ok) return; if (r.status !== 409 && r.status !== 422) throw new Error("GitHub write failed (" + r.status + ")");
+    }
+    throw new Error("Could not save, try again");
+  };
+  const p = queue.then(run, run); queue = p.catch(() => {}); return p;
+}
+
 // ---- passwords + sessions ----
 const hashPw = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 64, { N: 16384 }, (e, k) => e ? no(e) : ok(k.toString("hex"))));
 const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -170,6 +191,7 @@ function saveLooks(now) {
   const go = () => { looksT = 0; if (!looks.size) return; const batch = [...looks]; return update("saved looks", d => { for (const [k, v] of batch) if (Object.hasOwn(d.users, k)) d.users[k].prefs = v; }).then(() => { for (const [k, v] of batch) if (looks.get(k) === v) looks.delete(k); }).catch(e => { console.error("accounts:", e.message); saveLooks(); }); };
   if (now) return go(); looksT = setTimeout(go, 60e3); looksT.unref();
 }
+let pollHook = null; // RatChat adds unread messages and ringing calls to the poll
 const fail = (msg, code) => Object.assign(new Error(msg), { code });
 const st = e => typeof e.code === "number" ? e.code : 500;
 
@@ -195,7 +217,7 @@ async function route(req, res, url) {
     const k = who(req), db = await load(), u = k && db.users[k]; if (!u) return send(res, 401, { error: "Not signed in" });
     const hit = banOf(db, u); if (hit) return banned(hit);
     seen.set(k, { name: u.name, at: Date.now() }); sweep();
-    return send(res, 200, { role: roleOf(k, u), can: rights(k, u), pranks: [...active.values()].filter(p => p.key === k).map(p => ({ id: p.id, type: p.type, msg: p.msg, by: p.by, secs: p.secs, left: p.ends - Date.now() })) });
+    return send(res, 200, { role: roleOf(k, u), can: rights(k, u), pranks: [...active.values()].filter(p => p.key === k).map(p => ({ id: p.id, type: p.type, msg: p.msg, by: p.by, secs: p.secs, left: p.ends - Date.now() })), chat: pollHook ? pollHook(k) : undefined });
   }
 
   if (act === "register" || act === "login") {
@@ -407,4 +429,14 @@ const setAI = v => update("assistant settings", db => { if (v) db.ai = v; else d
 const getConf = async n => ((await load()).conf || {})[n] || null; // small named settings (Mittens' voice)
 const setConf = (n, v) => update("settings: " + n, db => { db.conf = db.conf || {}; if (v) db.conf[n] = v; else delete db.conf[n]; });
 const nameOf = async k => { const u = (await load()).users[k]; return u ? u.name : k; }; // display name for a username key
-module.exports = { handle, session, bannedNow, nameOf, getConf, setConf, getAI, setAI, seal, unseal, persistent: !!(process.env.SESSION_SECRET && useGH) };
+// ---- used by chat.js ----
+const sealBytes = b => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", chatKey, iv), d = Buffer.concat([c.update(b), c.final()]); return Buffer.concat([iv, c.getAuthTag(), d]).toString("base64"); };
+const chatKey = crypto.createHash("sha256").update("chat:" + SECRET).digest();
+const pack = b => process.env.SESSION_SECRET ? sealBytes(b) : "plain:" + b.toString("base64"); // plain only ever happens in ./data on your own computer
+function unpack(t) { try { if (!t) return null; if (t.startsWith("plain:")) return useGH ? null : Buffer.from(t.slice(6), "base64"); const x = Buffer.from(t, "base64"), c = crypto.createDecipheriv("aes-256-gcm", chatKey, x.subarray(0, 12)); c.setAuthTag(x.subarray(12, 28)); return Buffer.concat([c.update(x.subarray(28)), c.final()]); } catch (_) { return null; } }
+async function chatUser({ token, device, cookie }) { // same checks as every other signed-in request
+  const req = { headers: { authorization: "Bearer " + String(token || ""), "x-device": String(device || ""), cookie: cookie || "" } }, s = await session(req); if (!s) return null;
+  const u = (await load()).users[s.key]; return { key: s.key, name: u.name, role: s.role, ban: canDo(s.key, u, "ban"), created: u.created };
+}
+const people = async () => Object.fromEntries(Object.entries((await load()).users).map(([k, u]) => [k, { name: u.name, role: roleOf(k, u), created: u.created, banned: !!liveBan(u.banned) }]));
+module.exports = { chatUser, people, pack, unpack, fileRead, fileWrite, canStore, online: isLive, idle: () => queue, onPoll: f => { pollHook = f; }, handle, session, bannedNow, nameOf, getConf, setConf, getAI, setAI, seal, unseal, persistent: !!(process.env.SESSION_SECRET && useGH) };

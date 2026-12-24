@@ -411,7 +411,7 @@ $("#lf").onsubmit=async e=>{e.preventDefault();const L=$("#lock"),er=$("#le");er
 
 const SP=()=>{let l="";for(let i=0;i<12;i++){const a=i*Math.PI/6,r=[27,19,24,16,28,18][i%6],c=Math.cos(a),n=Math.sin(a);l+=`<path d="M${(32+c*8).toFixed(1)} ${(32+n*8).toFixed(1)}L${(32+c*r).toFixed(1)} ${(32+n*r).toFixed(1)}"/>`}return l};
 const SPARK=(n,c)=>`<svg viewBox="0 0 64 64" width="${n}" height="${n}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round">${SP()}</svg>`;
-const CORE=[["tiktok","","TikTok",()=>openTube("tt")],["music","","RatMusic",()=>openMusic()],["ai","","Assistant",openAI],["proxy","","OPSEC",()=>openOpsec()],["yt","","YouTube",()=>openTube("yt")],["files","","Files",()=>openFiles()],["settings","","Settings",()=>openSettings()],["canvas","","Canvas",openCanvas],["ps","","PowerSchool",openPS],["gta6","","Grand Theft Auto VI port",openGTA6],["ratdos","","RATDoS",openRat],["acct","","Account",openAccount],["bgs","","Backgrounds",openBgPicker],["store","","App Store",openStore],["trash","","Recycle Bin",()=>openFiles("trash")]];
+const CORE=[["chat","","RatChat",()=>openChat()],["tiktok","","TikTok",()=>openTube("tt")],["music","","RatMusic",()=>openMusic()],["ai","","Assistant",openAI],["proxy","","OPSEC",()=>openOpsec()],["yt","","YouTube",()=>openTube("yt")],["files","","Files",()=>openFiles()],["settings","","Settings",()=>openSettings()],["canvas","","Canvas",openCanvas],["ps","","PowerSchool",openPS],["gta6","","Grand Theft Auto VI port",openGTA6],["ratdos","","RATDoS",openRat],["acct","","Account",openAccount],["bgs","","Backgrounds",openBgPicker],["store","","App Store",openStore],["trash","","Recycle Bin",()=>openFiles("trash")]];
 const APPS=[];
 /* ---- installed apps, custom apps, app store, movable icons ---- */
 const PICK=["#3b82f6","#8b5cf6","#ec4899","#ef4444","#f59e0b","#10b981","#14b8a6","#6366f1"];
@@ -553,12 +553,12 @@ function showBan(reason,until){LS.set("banned",{reason:reason||"",until:until||n
 function clearBan(){clearInterval(banT);LS.set("banned",null);document.cookie="rbn=;max-age=0;path=/";const e=document.getElementById("banscr");if(e)e.remove()}
 let ME=null,pollT=0;
 const rightsOf=m=>m?[m.username,m.role,m.can&&m.can.ban,m.can&&m.can.prank].join():"";
-function setMe(me){const was=rightsOf(ME),who0=ME&&ME.username;ME=me;if(me&&me.username!==who0)prefPull(me.username);if((me&&me.username)!==(who0||null))dispatchEvent(new Event("oslook"));if(!me){if(stream)stopShare();if(VOICE.on)stopMic();stopPrank()}
+function setMe(me){const was=rightsOf(ME),who0=ME&&ME.username;ME=me;if(me&&me.username!==who0)prefPull(me.username);if((me&&me.username)!==(who0||null))dispatchEvent(new Event("oslook"));if(!me){if(stream)stopShare();if(VOICE.on)stopMic();stopPrank();closeW("chat");chatN=0;chatR=""}
   if(was!==rightsOf(me)){rebuildApps();renderShell();if(!(me&&me.can&&me.can.prank))closeW("prank");if(!(me&&me.role==="owner"))closeW("gimp")}
   if(me&&who0===me.username&&pollT)return;clearTimeout(pollT);pollT=0;if(me)pollOnce()}
 /* asks the server every 5 s for pranks and changed rights; every second while a prank runs, so Stop Prank works right away */
 async function pollOnce(){clearTimeout(pollT);pollT=-1;const who0=ME&&ME.username;let gone=false;
-  try{const r=await authApi("poll");if(ME&&ME.username===who0){if(r.can&&rightsOf({...ME,role:r.role,can:r.can})!==rightsOf(ME))setMe({...ME,role:r.role,can:r.can});syncPranks(r.pranks||[])}}catch(e){if(e.status===401&&ME&&ME.username===who0){gone=true;AUTH.tok="";setMe(null)}}
+  try{const r=await authApi("poll");if(ME&&ME.username===who0){if(r.can&&rightsOf({...ME,role:r.role,can:r.can})!==rightsOf(ME))setMe({...ME,role:r.role,can:r.can});syncPranks(r.pranks||[]);chatNews(r.chat)}}catch(e){if(e.status===401&&ME&&ME.username===who0){gone=true;AUTH.tok="";setMe(null)}}
   if(!gone&&ME&&ME.username===who0){clearTimeout(pollT);pollT=setTimeout(pollOnce,CURP&&CURP.id?1000:5000)}}
 addEventListener("load",async()=>{if(wasBanned()){const x=LS.get("banned",{})||{};showBan(x.reason,x.until)}
   try{await authApi("check");if(wasBanned())clearBan()}catch(_){}
@@ -732,6 +732,10 @@ function openBgPicker(){openWin("bgs","Backgrounds",680,560,b=>{b.classList.add(
   b.onclick=e=>{const tab=e.target.closest("[data-section]");if(tab){section=tab.dataset.section;return draw()}lookClick(e,draw)};b.onchange=e=>{if(e.target.dataset.wcol!==undefined){setWall("color:"+e.target.value);draw()}};
   draw()})}
 /* ---- RatChess: chess with Coach Mittens, bots and online play (page: chess.html, server: chess.js) ---- */
+/* ---- RatChat: runs in its own frame. While it's closed, the normal check (every 5 s) says if there are new messages or a call ---- */
+function openChat(to,answer){const run=f=>{let n=0;const t=setInterval(()=>{let w;try{w=f.contentWindow}catch(_){}let ok=false;try{ok=w&&w.RATCHAT&&w.document.querySelector("#load").hidden}catch(_){}if(ok||++n>60){clearInterval(t);if(ok&&to)answer?w.RATCHAT.answer(to):w.RATCHAT.open(to)}},150)};
+  if(wins.chat){showWin("chat");return run(wins.chat.el.querySelector("iframe"))}openWin("chat","RatChat",1100,700,b=>{b.innerHTML='<iframe title="RatChat" src="/chat.html" allow="autoplay; microphone; camera; display-capture; clipboard-write; fullscreen"></iframe>'});if(to)run(wins.chat.el.querySelector("iframe"))}
+let chatN=0,chatR="";function chatNews(c){const n=c?c.n:0,r=c&&c.ring?c.ring.c:"";if(n>chatN)notify("RatChat",n===1?"You have a new message":`You have ${n} new messages`,{id:"chat",ico:"chat",act:()=>openChat(),actName:"Open"});if(r&&r!==chatR)notify(c.ring.by+" is calling",c.ring.video?"Video call on RatChat":"Voice call on RatChat",{id:"chatcall",ico:"chat",act:()=>openChat(r,true),actName:"Answer"});chatN=n;chatR=r}
 function openChess(){openWin("chess","RatChess",1080,700,b=>{b.innerHTML='<iframe title="RatChess" src="/chess.html" allow="autoplay"></iframe>'})}
 if(!OPT.some(o=>o.id==="chess"))OPT.push({id:"chess",name:"RatChess",desc:"Chess with Coach Mittens. Play her bots or other people online.",open:openChess});
 

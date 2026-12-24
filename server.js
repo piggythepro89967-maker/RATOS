@@ -8,6 +8,7 @@ const games = require("./games");
 const chess = require("./chess");
 const engine = require("./engine");
 const statics = require("./statics");
+const chat = require("./chat");
 const OK = /^https:\/\/(html\.duckduckgo\.com|raw\.githubusercontent\.com|[\w-]+\.github\.io)\//;
 
 async function grab(u) {
@@ -40,11 +41,12 @@ function notFound(req, res, url) {
 async function handle(req, res) {
   // OPSEC browser backend first: /x/<token>/... (proxied pages) and /api/token, /api/search, /api/suggest
   if (accounts.handle(req, res)) return; // /api/auth/* (must come before the proxy, which claims every /api/ path)
-  const gated = /^\/(api|x|p|games|scramjet)(\/|\?|$)/.test(req.url) && await accounts.bannedNow(req);
+  const gated = /^\/(api|x|p|games|scramjet|chatpic|chatgif)(\/|\?|$)/.test(req.url) && await accounts.bannedNow(req);
   if (gated) { res.writeHead(403, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ banned: true, error: "You are banned", reason: gated.reason, until: gated.until || null })); }
   if (ai.handle(req, res)) return; // /api/ai/* (also before the proxy)
   if (games.handle(req, res)) return; // /api/games/* and /games/* (the game library)
   if (chess.handle(req, res)) return; // /api/chess/*, /chess.html and /chesscore.js (RatChess)
+  if (chat.handle(req, res)) return; // /chatpic/* and /chatgif/* (RatChat pictures)
   if (proxy.handle(req, res)) return;
   if (engine.handle(req, res)) return; // /sw.js, /sj/* and /scramjet/* (the fast page engine)
   const url = new URL(req.url, "http://x");
@@ -96,7 +98,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.on("upgrade", async (req, socket, head) => { socket.on("error", () => {}); if (await accounts.bannedNow(req)) return socket.destroy(); try { engine.upgrade(req, socket, head); } catch (_) { socket.destroy(); } }); // /wisp/ (the relay the fast page engine uses)
+server.on("upgrade", async (req, socket, head) => { socket.on("error", () => {}); if (await accounts.bannedNow(req)) return socket.destroy(); try { if (!chat.upgrade(req, socket)) engine.upgrade(req, socket, head); } catch (_) { socket.destroy(); } }); // /wisp/ (the relay the fast page engine uses)
 
 // Render gives us the port in PORT (10000) and needs the server on 0.0.0.0.
 // Locally, if the port is taken (usually an old copy still running), try the next one instead of crashing.
@@ -113,7 +115,7 @@ function start() {
   });
   server.on("listening", () => console.log(`RatOS is running on port ${server.address().port}`));
   server.listen(port, "0.0.0.0");
-  const quit = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+  const quit = () => { server.close(() => accounts.idle().finally(() => process.exit(0))); setTimeout(() => process.exit(0), 12000).unref(); chat.closeAll(); }; // the last saves (accounts, chat) finish first
   process.on("SIGTERM", quit); process.on("SIGINT", quit);
 }
 if (require.main === module) start();
