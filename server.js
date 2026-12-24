@@ -39,6 +39,8 @@ function notFound(req, res, url) {
 async function handle(req, res) {
   // OPSEC browser backend first: /x/<token>/... (proxied pages) and /api/token, /api/search, /api/suggest
   if (accounts.handle(req, res)) return; // /api/auth/* (must come before the proxy, which claims every /api/ path)
+  const gated = /^\/(api|x|p|games|scramjet)(\/|\?|$)/.test(req.url) && await accounts.bannedNow(req);
+  if (gated) { res.writeHead(403, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ banned: true, error: "You are banned", reason: gated.reason, until: gated.until || null })); }
   if (ai.handle(req, res)) return; // /api/ai/* (also before the proxy)
   if (games.handle(req, res)) return; // /api/games/* and /games/* (the game library)
   if (chess.handle(req, res)) return; // /api/chess/*, /chess.html and /chesscore.js (RatChess)
@@ -101,7 +103,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.on("upgrade", engine.upgrade); // /wisp/ (the relay the fast page engine uses)
+server.on("upgrade", async (req, socket, head) => { socket.on("error", () => {}); if (await accounts.bannedNow(req)) return socket.destroy(); try { engine.upgrade(req, socket, head); } catch (_) { socket.destroy(); } }); // /wisp/ (the relay the fast page engine uses)
 
 // Render gives us the port in PORT (10000) and needs the server on 0.0.0.0.
 // Locally, if the port is taken (usually an old copy still running), try the next one instead of crashing.
