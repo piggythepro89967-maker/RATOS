@@ -406,6 +406,16 @@
       "devices": [
         "2401b2a7c2c44542b2ccc7194df33fc0"
       ]
+    },
+    "testokay": {
+      "name": "testokay",
+      "salt": "4edeb0f362ea4db7a05a5435be7d816c",
+      "hash": "57b74181597d413cc1cf35b7edec381fbf18bf9b3f15fca4eac95023e8ade821308abba596e1ea7da1246276596059cb937d9349d15a436f580448459e789ec0",
+      "role": "user",
+      "created": "2026-12-24T22:02:09.486Z",
+      "devices": [
+        "1db5b8d07174aeb99d095fc1fc02baea"
+      ]
     }
   },
   "ai": {
