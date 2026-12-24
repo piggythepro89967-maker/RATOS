@@ -29,20 +29,20 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798145895273,
-        "theme": "win11",
+        "at": 1798146145675,
+        "theme": "ratos",
         "look": {
           "ratos": {
             "mode": "dark",
-            "acc": 0,
-            "own": "#4fd1a5",
-            "wall": "bloom"
+            "acc": 8,
+            "own": "#eaf5f1",
+            "wall": ""
           },
           "win11": {
             "mode": "light",
             "acc": 4,
             "own": "#1a7fe0",
-            "wall": "bg:13"
+            "wall": "bg:14"
           }
         },
         "align": "center",
