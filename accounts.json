@@ -29,7 +29,7 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798171238030,
+        "at": 1798171604024,
         "theme": "mint",
         "look": {
           "ratos": {
@@ -54,7 +54,7 @@
             "mode": "dark",
             "acc": 8,
             "own": "#3a8f42",
-            "wall": "bg:6"
+            "wall": "bg:27"
           },
           "chromeos": {
             "mode": "light",
