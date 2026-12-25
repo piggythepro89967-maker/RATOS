@@ -29,7 +29,7 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798160843204,
+        "at": 1798168966575,
         "theme": "ubuntu",
         "look": {
           "ratos": {
@@ -76,7 +76,7 @@
         "fps": 60,
         "h24": false,
         "web": {
-          "skin": "operagx",
+          "skin": "zen",
           "over": {
             "operagx": {
               "home": {}
