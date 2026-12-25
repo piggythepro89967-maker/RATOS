@@ -16,6 +16,7 @@ const lazily = (srcs, fn) => async (...a) => { try { for (const s of srcs) await
 const APPJS = ["/shell/apps.js"], WEBJS = ["/shell/browser-themes.js", "/browser.js"];
 const openSettings = lazily(APPJS, () => settingsApp), openFiles = lazily(APPJS, () => filesApp), openFile = lazily(APPJS, () => fileOpen), openTerm = null;
 const openOpsec = lazily(WEBJS, () => v => { if (wins.proxy) { showWin("proxy"); if (v) wins.proxy.go(v); } else { openProxyWeb(v); addSwitch("proxy", "Classic", classicToggle); } });
+const openGames = lazily(["/shell/games.js"], () => gamesApp);
 const openMusic = lazily(["/music.js"], () => openRatMusic);
 /* a small button at the right of a title bar */
 function addSwitch(id, label, fn) { const s = wins[id].el.querySelector(".tb>span:last-child"); if (s.firstChild) return; s.innerHTML = `<button title="Switch browser">${label}</button>`; s.firstChild.onpointerdown = e => e.stopPropagation(); s.firstChild.onclick = fn; }
@@ -33,7 +34,7 @@ const TH = {
   ubuntu: { name: "Ubuntu", about: "Orange and purple, a black top bar and a dock down the left side.", bar: "side", top: true, btn: "right", look: { mode: "dark", acc: MINE, own: "#e95420", wall: "dusk" } },
 };
 const THEMES = Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, t.name])), themeOk = t => Object.hasOwn(TH, t) ? t : "ratos";
-const OSDEF = () => ({ theme: "ratos", look: Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, { ...t.look }])), align: "center", one: false, glass: false, motion: true, fps: 60, dnd: false, vol: 100, mute: false, bright: 100, warm: 0, h24: false, sec: false, at: 0, who: "" });
+const OSDEF = () => ({ theme: "ratos", look: Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, { ...t.look }])), align: "center", one: false, glass: false, motion: true, santa: true, fps: 60, dnd: false, vol: 100, mute: false, bright: 100, warm: 0, h24: false, sec: false, at: 0, who: "" });
 const OS = (() => {
   const d = OSDEF(), o = LS.get("os", null);
   if (o && typeof o === "object") return { ...d, ...o, theme: themeOk(o.theme), look: Object.fromEntries(Object.keys(TH).map(k => [k, { ...d.look[k], ...(o.look || {})[k] }])) };
@@ -345,7 +346,7 @@ function startDraw() {
   b.innerHTML = `<div class="sthd">Pinned<button data-v="all">All apps</button></div><div class="stpn">${SPINS.map(appOf).filter(Boolean).map(stTile).join("") || "Right-click an app under All apps to pin it."}</div>${rec.length + fl.length ? `<div class="sthd">Recent</div><div class="strc">${[...rec, ...fl].map(x => `<button class="strow" ${x.i ? `data-i="${esc(x.i)}"` : `data-f="${esc(x.f)}"`}>${ico(x.ico)}<span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span></button>`).join("")}</div>` : ""}`;
 }
 /* everything search can find: apps, settings pages, files, then the web */
-const SETPAGES = [["system", "Display and sound", "brightness night light volume clock"], ["personal", "Personalization", "theme wallpaper accent colour color dark light mode background windows ratos"], ["taskbar", "Desktop and taskbar", "icons pins start dock double click"], ["browser", "Browser themes", "chrome firefox opera gx zen opsec tabs"], ["apps", "Apps", "install uninstall remove"], ["account", "Account", "sign out password user"], ["notifs", "Notifications", "do not disturb"], ["speed", "Performance", "animation effects frame rate cache"], ["storage", "Storage", "files space clear"], ["privacy", "Panic and tab cloak", "panic button key hide escape exit link tab cloak cloaker disguise title icon about:blank blank"], ["about", "About RatOS", "version shortcuts keyboard help"]];
+const SETPAGES = [["system", "Display and sound", "brightness night light volume clock"], ["personal", "Personalization", "theme wallpaper accent colour color dark light mode background windows ratos"], ["taskbar", "Desktop and taskbar", "icons pins start dock double click"], ["browser", "Browser themes", "chrome firefox opera gx zen opsec tabs"], ["apps", "Apps", "install uninstall remove"], ["account", "Account", "sign out password user"], ["notifs", "Notifications", "do not disturb"], ["speed", "Performance", "animation effects frame rate cache santa sleigh"], ["storage", "Storage", "files space clear"], ["privacy", "Panic and tab cloak", "panic button key hide escape exit link tab cloak cloaker disguise title icon about:blank blank"], ["about", "About RatOS", "version shortcuts keyboard help"]];
 function osFind(q) {
   const l = q.toLowerCase(), score = n => { n = n.toLowerCase(); return n === l ? 4 : n.startsWith(l) ? 3 : n.split(/[\s._-]+/).some(w => w.startsWith(l)) ? 2 : n.includes(l) ? 1 : 0; }, best = (a, n) => a.filter(x => x.s).sort((x, y) => y.s - x.s).slice(0, n);
   return [...best(APPS.map(a => ({ s: Math.max(score(a[2]), score(deskName(a[0]))), ico: icoOf(a[0]), id: a[0], name: deskName(a[0]), sub: "App", run: () => runApp(a[0]) })), 7), ...best(SETPAGES.map(([k, n, w]) => ({ s: Math.max(score(n), Math.min(2, score(w))), ico: "settings", name: n, sub: "Settings", run: () => openSettings(k) })), 3), ...best(FS.all().map(f => ({ s: score(f.name), ico: FS.ico(f), name: f.name, sub: FS.where(f), run: () => openFile(f.id) })), 6), { ico: "web", name: `Search the web for "${q}"`, sub: "OPSEC", run: () => openOpsec(q) }];
@@ -531,6 +532,6 @@ function launchVideo() {
 /* ---- start everything (called by the page once the apps are known) ---- */
 function osStart() {
   if (!PINS) { PINS = APPS.slice(0, 7).map(a => a[0]); for (const p of ["files", "settings"]) if (!PINS.includes(p)) PINS.push(p); LS.set("pins", PINS); }
-  if (!SPINS) { SPINS = ["proxy", "ai", "files", "settings", "store", "music", "tiktok", "yt", "canvas", "ps", "bgs", "acct"]; LS.set("spins", SPINS); }
+  if (!SPINS) { SPINS = ["proxy", "ai", "files", "settings", "store", "games", "music", "tiktok", "yt", "canvas", "ps", "bgs", "acct"]; LS.set("spins", SPINS); }
   document.body.append(osEl('<div id="toasts" aria-live="polite"></div>')); startInit(); trayInit(); panicButton(); taskbarInit(); menubarInit(); spotInit(); desktopInit(); icoTheme = "ratos"; applyLook(); renderShell(); clockLoop(); netCheck(); setInterval(() => document.hidden || netCheck(), 60e3); volHook(window); badge(); applyVol();
 }
