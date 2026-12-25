@@ -183,3 +183,25 @@ body:has(.fly) #toasts{display:none} /* the panel already lists them */
 .body.st{flex-direction:row;overflow:hidden}.stn{overflow:auto}@media(max-width:600px){.body.st{flex-direction:column}.body.st .stn{width:auto;flex-direction:row;padding:8px;border-right:0;border-bottom:1px solid var(--edge)}.stn h3{display:none}.st .stn button{white-space:nowrap}}
 #launch{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;transition:opacity .4s}#launch::backdrop{background:#000}#launch.bye{opacity:0}#launch.bye::backdrop{background:none}#launch video{width:100%;height:100%;object-fit:contain;display:block}
 #launch button{position:absolute;border:0;border-radius:99px;font:600 15px var(--font);cursor:pointer}#launch .lgo{left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 34px;font-size:19px;background:#4fd1a5;color:#04140f}#launch .lgo:hover{background:#74dfba}#launch .lskip{right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));padding:10px 20px;background:#1b2226cc;color:#fff}#launch .lskip:hover{background:#2c363c}#launch button:focus-visible{outline:2px solid #fff;outline-offset:3px}#launch [hidden]{display:none}
+
+/* full screen: a maximized window gets the whole screen and the bars slide in from the edge (see fullDraw in os.js) */
+#edgeb,#edget{display:none;position:fixed;z-index:49;touch-action:none}
+html[data-full] :is(#edgeb,#edget){display:block}
+#edgeb{left:0;right:0;bottom:0;height:5px}#edget{left:0;right:0;top:0;height:2px}
+html[data-bar=side] #edgeb{right:auto;top:0;height:auto;width:5px}html[data-top=off] #edget{display:none!important}
+@media(pointer:coarse){#edgeb{height:12px}html[data-bar=side] #edgeb{width:12px}}
+#task,#menubar{transition:translate .2s var(--ease),visibility 0s}
+html[data-full] #desk{inset:0;z-index:1}
+html[data-full] #icons{margin:var(--deskt) 0 var(--deskb) var(--deskl,0px);height:calc(100% - var(--deskt) - var(--deskb))}
+html[data-full] .win.max{border:0}
+html[data-full]:not([data-peek=b],:has(#start:not([hidden])),:has(.fly)) #task{translate:0 calc(100% + 16px);visibility:hidden;transition:translate .2s var(--ease),visibility 0s .2s}
+html[data-full][data-bar=side]:not([data-peek=b],:has(#start:not([hidden])),:has(.fly)) #task{translate:-110% 0}
+html[data-full]:not([data-peek=t],:has(.fly)) #menubar{translate:0 -110%;visibility:hidden;transition:translate .2s var(--ease),visibility 0s .2s}
+/* the menu bar pushes the window down, so its buttons are never covered */
+html[data-full] .win.max{transition:opacity .16s var(--ease),transform .2s var(--ease),visibility 0s}
+html[data-full][data-top=on]:is([data-peek=t],:has(.fly)) .win.max:not(.min){transform:translateY(var(--deskt))}
+html[data-motion=off] :is(#task,#menubar,.win.max){transition:none!important}
+#swapp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9000;display:flex;flex-wrap:wrap;gap:6px;max-width:min(720px,92vw);background:var(--pop);border:1px solid var(--edge);border-radius:18px;box-shadow:var(--sh);padding:14px;--is:52px}#swapp div{width:92px;padding:10px 6px;border-radius:12px;display:grid;justify-items:center;gap:7px;font-size:12px;text-align:center}#swapp .on{background:var(--sel);outline:2px solid var(--acc)}#swapp span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the profile page in Settings */
+.pfc{display:flex;gap:16px;align-items:center;border-radius:var(--r);padding:20px;color:#fff;text-shadow:0 1px 3px #0009}.pfc .lav{margin:0;width:76px;height:76px;font-size:36px;box-shadow:0 0 0 4px #ffffffb0;text-shadow:none;flex:none}.pfc .lnm{font-size:22px;margin:0;display:block}.pfe{margin-bottom:22px}.pfc{margin-bottom:10px}.pfe .sr input:not([type=color]){width:min(240px,50%)}.pfe input[type=color]{width:52px;height:34px;padding:3px}.avs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}.avs button{width:44px;height:44px;font-size:23px;padding:0;border-radius:50%}.avs .on{outline:3px solid var(--acc)}
+#lsay{color:var(--mute);margin:-8px 0 12px;font-size:14px}#lsay[hidden]{display:none}.lav{background-size:cover}.calg [data-day]{cursor:pointer}.calg [data-day]:not(.now):hover{background:var(--hov)}

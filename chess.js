@@ -1,5 +1,6 @@
 // RatChess online play. Plain module (never listens on a port); server.js calls handle() before the proxy.
-// Games live in memory (they last as long as the server runs). The server checks every move with chesscore.js,
+// Games live in memory. Each player's browser also keeps a sealed copy (save) that only this server can read or make,
+// so a game goes on after the server restarts. The server checks every move with chesscore.js,
 // keeps the clocks, and hands the browsers the position. Only signed-in, un-banned RatOS accounts can play.
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const RC = require("./chesscore"), accounts = require("./accounts");
@@ -10,7 +11,7 @@ const rid = () => crypto.randomBytes(5).toString("hex");
 const send = (res, code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
 const fail = (msg, code) => Object.assign(new Error(msg), { code });
 const st = e => typeof e.code === "number" ? e.code : 500;
-const readBody = req => new Promise((ok, no) => { let b = ""; req.on("data", c => { b += c; if (b.length > 4096) { no(fail("too big", 413)); req.destroy(); } }); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch (_) { no(fail("bad json", 400)); } }); req.on("error", no); });
+const readBody = req => new Promise((ok, no) => { let b = ""; req.on("data", c => { b += c; if (b.length > 65536) { no(fail("too big", 413)); req.destroy(); } }); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch (_) { no(fail("bad json", 400)); } }); req.on("error", no); });
 
 // ---- clocks ----
 const running = g => g.result || !g.base || g.since === null ? null : g.st.t;
@@ -30,11 +31,23 @@ function newGame(a, b, base, inc, aWhite) {
   const g = { id: rid(), w: { key: w.key, name: w.name }, b: { key: k.key, name: k.name }, base, inc, clock: { w: base * 1000, b: base * 1000 }, since: null, st: RC.load(RC.START), moves: [], last: null, v: 1, result: null, draw: null, chat: [], rematch: null, at: Date.now(), lastChat: {} };
   games.set(g.id, g); return g;
 }
+// ---- the sealed copy: everything needed to put a game back. Browsers can't read or change it ----
+const gone = new Map(), KEEP = 2592e5; // gone: finished games that were tidied away, so an old copy can't bring them back
+const pack = (g, now) => accounts.seal(JSON.stringify({ t: "chess", id: g.id, w: g.w, b: g.b, base: g.base, inc: g.inc, clock: { w: remaining(g, "w", now), b: remaining(g, "b", now) }, u: g.moves.map(m => m.u), v: g.v, result: g.result, draw: g.draw, chat: g.chat.slice(-40), rematch: g.rematch, at: g.at }));
+function restore(save, key) {
+  let d; try { d = JSON.parse(accounts.unseal(String(save || ""))); } catch (_) {}
+  if (!d || d.t !== "chess" || (d.w.key !== key && d.b.key !== key) || gone.has(d.id) || Date.now() - d.at > KEEP) return null;
+  const old = games.get(d.id); if (old && (old.result || old.moves.length > d.u.length || (old.moves.length === d.u.length && !d.result))) return old; // the server's own copy is at least as new
+  const g = { id: d.id, w: d.w, b: d.b, base: d.base, inc: d.inc, clock: d.clock, since: null, st: RC.load(RC.START), moves: [], last: null, v: Math.max(d.v, old ? old.v : 0) + 1000, result: d.result, draw: d.draw, chat: d.chat, rematch: d.rematch, at: d.at, lastChat: {} };
+  for (const u of d.u) { const m = RC.find(g.st, RC.sqIdx(u.slice(0, 2)), RC.sqIdx(u.slice(2, 4)), u[4] || "q"); if (!m) return null; g.moves.push({ s: RC.san(g.st, m), u }); g.st = RC.make(g.st, m, true); g.last = { f: RC.sqName(m.f), t: RC.sqName(m.t) }; }
+  if (g.result) g.endedAt = Date.now(); else if (g.base && g.moves.length >= 2) g.since = Date.now(); // the time the server was away isn't counted
+  if (old) clearTimeout(old.timer); games.set(g.id, g); schedule(g); wake(g); return g;
+}
 const sideOf = (g, key) => g.w.key === key ? "w" : g.b.key === key ? "b" : null;
 function view(g, key) {
   tick(g); const now = Date.now();
   return { id: g.id, v: g.v, fen: RC.fen(g.st), turn: g.st.t, you: sideOf(g, key), w: g.w.name, b: g.b.name, moves: g.moves, last: g.last, base: g.base, inc: g.inc,
-    clock: { w: remaining(g, "w", now), b: remaining(g, "b", now), run: running(g), at: now }, result: g.result, draw: g.draw, chat: g.chat.slice(-40), rematch: g.rematch };
+    clock: { w: remaining(g, "w", now), b: remaining(g, "b", now), run: running(g), at: now }, result: g.result, draw: g.draw, chat: g.chat.slice(-40), rematch: g.rematch, save: pack(g, now) };
 }
 const SQ = /^[a-h][1-8]$/;
 function doMove(g, side, b) {
@@ -77,12 +90,12 @@ const mine = key => [...games.values()].filter(g => !g.result && sideOf(g, key))
 async function route(req, res, act, url) {
   const s = await accounts.session(req); if (!s) return send(res, 401, { error: "Sign in to RatOS first (Account app) to play online" });
   const key = s.key, name = await accounts.nameOf(key), me = { key, name }, GET = req.method === "GET";
-  const g = id => { const x = games.get(String(id || "")); if (!x || !sideOf(x, key)) throw fail("No such game", 404); return x; };
+  const g = id => { const x = games.get(String(id || "")); if (!x || !sideOf(x, key)) throw fail("This game isn't here anymore", 404); return x; };
   if (GET && act === "lobby") {
     const now = Date.now(); for (const [k, v] of seeks) if (now - v.at > 60000) seeks.delete(k);
     const mineSeek = seeks.get(key); if (mineSeek) mineSeek.at = now; // being here keeps your game offer alive
-    const o = opened.get(key); opened.delete(key);
-    return send(res, 200, { me: name, open: o || null, mine: mineSeek ? { id: mineSeek.id, base: mineSeek.base, inc: mineSeek.inc, to: mineSeek.toName || null } : null,
+    const o = opened.get(key), og = games.get(o); opened.delete(key); // skip a game that ended or was tidied away meanwhile
+    return send(res, 200, { me: name, open: og && !og.result ? o : null, mine: mineSeek ? { id: mineSeek.id, base: mineSeek.base, inc: mineSeek.inc, to: mineSeek.toName || null } : null,
       seeks: [...seeks.values()].filter(x => x.key !== key && now - x.at < 12000 && (!x.to || x.to === key)).map(x => ({ id: x.id, name: x.name, base: x.base, inc: x.inc, private: !!x.to })),
       games: mine(key).map(x => ({ id: x.id, opp: x.w.key === key ? x.b.name : x.w.name, you: sideOf(x, key), turn: x.st.t, base: x.base, inc: x.inc })) });
   }
@@ -130,12 +143,13 @@ async function route(req, res, act, url) {
     const to = String(b.to || "").trim().toLowerCase(); if (to && to === key) throw fail("You can't challenge yourself", 400);
     const x = { id: rid(), key, name, base, inc, to: to || null, toName: to ? String(b.to).trim().slice(0, 20) : null, at: Date.now() }; seeks.set(key, x); return send(res, 200, { ok: true, id: x.id });
   }
+  if (act === "restore") { const x = restore(b.save, key); if (!x) throw fail("This game isn't here anymore", 404); return send(res, 200, view(x, key)); }
   if (act === "cancel") { seeks.delete(key); return send(res, 200, { ok: true }); }
   if (act === "join") {
     const x = [...seeks.values()].find(v => v.id === String(b.id)); if (!x || Date.now() - x.at > 12000) throw fail("That game offer is gone", 404);
     if (x.key === key) throw fail("That's your own offer", 400); if (x.to && x.to !== key) throw fail("That challenge isn't for you", 403);
     if (mine(key).length >= 5) throw fail("You already have 5 games going. Finish one first.", 400);
-    seeks.delete(x.key); const game = newGame({ key: x.key, name: x.name }, me, x.base, x.inc); opened.set(x.key, game.id); return send(res, 200, { id: game.id });
+    seeks.delete(x.key); const game = newGame({ key: x.key, name: x.name }, me, x.base, x.inc); opened.set(x.key, game.id); return send(res, 200, { id: game.id, save: pack(game, Date.now()) });
   }
   const x = g(b.id), side = sideOf(x, key), other = side === "w" ? "b" : "w";
   if (act === "move") { doMove(x, side, b); return send(res, 200, view(x, key)); }
@@ -172,6 +186,7 @@ function handle(req, res) {
 }
 setInterval(() => { // tidy up: stale offers, finished games after an hour, abandoned games after a day
   const now = Date.now(); for (const [k, v] of seeks) if (now - v.at > 60000) seeks.delete(k);
-  for (const [id, g] of games) if ((g.result && now - g.endedAt > 36e5) || (!g.result && now - g.at > 864e5 && !g.moves.length) || now - g.at > 2592e5) { clearTimeout(g.timer); games.delete(id); waiters.delete(id); }
+  for (const [id, g] of games) if ((g.result && now - g.endedAt > 36e5) || (!g.result && now - g.at > 864e5 && !g.moves.length) || now - g.at > KEEP) { clearTimeout(g.timer); games.delete(id); waiters.delete(id); gone.set(id, now); }
+  for (const [id, t] of gone) if (now - t > KEEP) gone.delete(id);
 }, 60000).unref();
 module.exports = { handle };

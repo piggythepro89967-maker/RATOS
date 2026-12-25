@@ -184,6 +184,8 @@ setInterval(sweep, 1000).unref();
 // Only plain settings are kept (no pictures, no typed text). Saved in batches, because every save is a commit.
 const looks = new Map(); let looksT = 0;
 const LOOK_KEYS = ["at", "theme", "look", "align", "one", "glass", "motion", "fps", "h24", "web"];
+// the RatOS profile: a name and a status line in the person's own words, two colours and a built-in picture. Only they get it back.
+function cleanProf(v) { if (!v || typeof v !== "object") return undefined; const t = (s, n) => typeof s === "string" ? s.replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, "").trim().slice(0, n) : "", c = x => /^#[\da-f]{6}$/i.test(x) ? x : ""; return { n: t(v.n, 24), say: t(v.say, 80), c1: c(v.c1), c2: c(v.c2), av: /^a\d{1,2}$/.test(v.av) ? v.av : "" }; }
 function cleanLook(v, depth = 0) { // copies only small numbers, switches and short code words; everything else is dropped
   if (typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v))) return v;
   if (typeof v === "string") return /^[\w#:.-]{0,40}$/.test(v) ? v : undefined;
@@ -266,7 +268,7 @@ async function route(req, res, url) {
   }
   if (act === "prefs") { // your own looks, nobody else's
     if (GET) return send(res, 200, { prefs: looks.get(me) || mu.prefs || null });
-    const b = await readBody(req), p = cleanLook(Object.fromEntries(LOOK_KEYS.filter(k => Object.hasOwn(b, k)).map(k => [k, b[k]])));
+    const b = await readBody(req), p = cleanLook(Object.fromEntries(LOOK_KEYS.filter(k => Object.hasOwn(b, k)).map(k => [k, b[k]]))), pf = cleanProf(b.prof); if (pf) p.prof = pf;
     if (JSON.stringify(p).length > 6000) return send(res, 413, { error: "Those settings are too big to save" });
     p.at = Math.min(Number(p.at) || 0, Date.now()); if (JSON.stringify(p) !== JSON.stringify(looks.get(me) || mu.prefs)) { looks.set(me, p); saveLooks(); }
     return send(res, 200, { ok: true, at: p.at });

@@ -17,6 +17,8 @@ const APPJS = ["/shell/apps.js"], WEBJS = ["/shell/browser-themes.js", "/browser
 const openSettings = lazily(APPJS, () => settingsApp), openFiles = lazily(APPJS, () => filesApp), openFile = lazily(APPJS, () => fileOpen), openTerm = null;
 const openOpsec = lazily(WEBJS, () => v => { if (wins.proxy) { showWin("proxy"); if (v) wins.proxy.go(v); } else { openProxyWeb(v); addSwitch("proxy", "Classic", classicToggle); } });
 const openGames = lazily(["/shell/games.js"], () => gamesApp);
+const EXJS = ["/shell/extras.js"], openClock = lazily(EXJS, () => clockApp), openCal = lazily(EXJS, () => calApp), openCam = lazily(EXJS, () => camApp), openRec = lazily(EXJS, () => recApp), openTasks = lazily(EXJS, () => tasksApp), openSnip = lazily(EXJS, () => snipApp);
+const openUno = lazily(["/shell/unocore.js", "/shell/uno.js"], () => unoApp);
 const openMusic = lazily(["/music.js"], () => openRatMusic);
 /* a small button at the right of a title bar */
 function addSwitch(id, label, fn) { const s = wins[id].el.querySelector(".tb>span:last-child"); if (s.firstChild) return; s.innerHTML = `<button title="Switch browser">${label}</button>`; s.firstChild.onpointerdown = e => e.stopPropagation(); s.firstChild.onclick = fn; }
@@ -34,7 +36,7 @@ const TH = {
   ubuntu: { name: "Ubuntu", about: "Orange and purple, a black top bar and a dock down the left side.", bar: "side", top: true, btn: "right", look: { mode: "dark", acc: MINE, own: "#e95420", wall: "dusk" } },
 };
 const THEMES = Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, t.name])), themeOk = t => Object.hasOwn(TH, t) ? t : "ratos";
-const OSDEF = () => ({ theme: "ratos", look: Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, { ...t.look }])), align: "center", one: false, glass: false, motion: true, santa: true, fps: 60, dnd: false, vol: 100, mute: false, bright: 100, warm: 0, h24: false, sec: false, at: 0, who: "" });
+const OSDEF = () => ({ theme: "ratos", look: Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, { ...t.look }])), align: "center", one: false, hidebar: true, glass: false, motion: true, santa: true, fps: 60, dnd: false, prof: { n: "", say: "", c1: "", c2: "", av: "" }, vol: 100, mute: false, bright: 100, warm: 0, h24: false, sec: false, at: 0, who: "" });
 const OS = (() => {
   const d = OSDEF(), o = LS.get("os", null);
   if (o && typeof o === "object") return { ...d, ...o, theme: themeOk(o.theme), look: Object.fromEntries(Object.keys(TH).map(k => [k, { ...d.look[k], ...(o.look || {})[k] }])) };
@@ -45,22 +47,37 @@ const lookNow = () => OS.look[OS.theme];
 let pi = lookNow().acc, osT = 0;
 function osSave(sync) { LS.set("os", OS); LS.set("theme", OS.theme); if (sync) { OS.at = Date.now(); LS.set("os", OS); clearTimeout(osT); osT = setTimeout(prefPush, 2500); } }
 /* looks follow the account: whoever signs in gets their own theme back, on any computer. Files, shortcuts and pictures stay in this browser. */
-const prefPack = () => ({ at: OS.at, theme: OS.theme, look: Object.fromEntries(Object.entries(OS.look).map(([k, l]) => [k, { ...l, wall: l.wall.startsWith("img:") ? "" : l.wall }])), align: OS.align, one: OS.one, glass: OS.glass, motion: OS.motion, fps: OS.fps, h24: OS.h24, web: webPack() });
+const prefPack = () => ({ at: OS.at, theme: OS.theme, look: Object.fromEntries(Object.entries(OS.look).map(([k, l]) => [k, { ...l, wall: l.wall.startsWith("img:") ? "" : l.wall }])), align: OS.align, one: OS.one, glass: OS.glass, motion: OS.motion, fps: OS.fps, h24: OS.h24, prof: OS.prof, web: webPack() });
 const webPack = () => { const w = LS.get("btheme", null); return w && { skin: w.skin, over: JSON.parse(JSON.stringify(w.over || {}, (k, v) => k === "title" || k === "img" ? undefined : v)) }; };
 async function prefPush() { clearTimeout(osT); osT = 0; if (!ME) return; try { await authApi("prefs", prefPack()); } catch (_) {} }
 async function prefPull(user) {
   try {
     const { prefs: p } = await authApi("prefs"); if (!ME || ME.username !== user) return;
-    if (!p || (OS.who === user && OS.at > p.at)) { OS.who = user; if (!OS.at) OS.at = Date.now(); osSave(); return prefPush(); }
-    if (OS.who === user && OS.at === p.at) return;
-    const d = OSDEF();
+    if (OS.who && OS.who !== user) { OS.prof = OSDEF().prof; } // somebody else signed in here: their own profile, not the last person's
+    if (!p || (OS.who === user && OS.at > p.at)) { OS.who = user; if (!OS.at) OS.at = Date.now(); osSave(); profDraw(); return prefPush(); }
+    if (OS.who === user && OS.at === p.at) return profDraw();
+    const d = OSDEF(); if (p.prof && typeof p.prof === "object") OS.prof = { ...d.prof, ...p.prof };
     for (const k of ["align", "one", "glass", "motion", "fps", "h24"]) if (typeof p[k] === typeof d[k]) OS[k] = p[k];
     OS.theme = themeOk(p.theme);
     for (const k in TH) { const l = (p.look || {})[k] || {}, own = OS.look[k].wall; OS.look[k] = { mode: /^(light|dark)$/.test(l.mode) ? l.mode : d.look[k].mode, acc: PAL[l.acc] ? l.acc : d.look[k].acc, own: /^#[\da-f]{6}$/i.test(l.own) ? l.own : d.look[k].own, wall: (Object.hasOwn(WALLS, l.wall) || /^(bg:\d{1,3}|color:#[\da-f]{6})$/i.test(l.wall)) ? l.wall : own.startsWith("img:") ? own : d.look[k].wall }; }
     if (p.web && p.web.skin) { const w = LS.get("btheme", {}) || {}; const over = p.web.over || {}, mine = w.over || {}; for (const k in mine) { const h = (mine[k] || {}).home || {}; for (const f of ["title", "img"]) if (h[f] !== undefined) { over[k] = over[k] || {}; over[k].home = { ...over[k].home, [f]: h[f] }; } } LS.set("btheme", { ...w, skin: String(p.web.skin), over }); /* the heading you typed and your picture never leave this browser */ dispatchEvent(new Event("btheme")); }
-    OS.at = p.at; OS.who = user; osSave(); applyLook();
+    OS.at = p.at; OS.who = user; osSave(); applyLook(); profDraw();
   } catch (_) {} // offline: this browser's own settings are already in use
 }
+
+/* ---- your RatOS profile: Start, the lock screen, Settings and Games show it. Name, status, colors and a built-in picture follow the account; your own photo stays in this browser. ---- */
+const AVS = ["🐀", "🐭", "🧀", "🐱", "🐶", "🦊", "🐸", "🐼", "🦄", "🐙", "🐲", "🤖", "👾", "👻", "🚀", "🎮", "🎧", "⚡", "🔥", "🌙", "🌈", "🍕", "⚽", "💎"];
+let profPicU = "", profPicB = null;
+const profNow = () => { const p = OS.prof || {}; return { n: p.n || LS.get("name", "") || "Rat", say: p.say || "", c1: p.c1 || "", c2: p.c2 || "", av: p.av || "", pic: profPicU }; };
+const avaFill = e => { const p = profNow(), a = p.av && AVS[+p.av.slice(1)]; e.style.background = p.pic ? `#222 url(${p.pic}) center/cover` : p.c1 || p.c2 ? `linear-gradient(135deg,${p.c1 || "var(--acc)"},${p.c2 || p.c1 || "var(--acc2)"})` : ""; e.style.color = !p.pic && p.c1 ? lum(p.c1) > .26 ? "#06201a" : "#fff" : ""; e.textContent = p.pic ? "" : a || p.n[0].toUpperCase(); };
+async function profDraw() {
+  try { const x = await FS.kv("profpic"), b = x && x.u === OS.who ? x.b : null; if (b !== profPicB) { if (profPicU) URL.revokeObjectURL(profPicU); profPicB = b; profPicU = b ? URL.createObjectURL(b) : ""; } } catch (_) {}
+  const p = profNow(); document.querySelectorAll(".lnm,#stu b").forEach(e => e.textContent = p.n); document.querySelectorAll(".lav").forEach(avaFill); const s = $("#lsay"); if (s) { s.textContent = p.say; s.hidden = !p.say; } dispatchEvent(new Event("osprof"));
+}
+async function profPic() { // the picture as a file, for RatChat
+  if (profPicB) return profPicB; const p = profNow(), a = p.av && AVS[+p.av.slice(1)]; if (!a) return null; const c = document.createElement("canvas"); c.width = c.height = 320; const g = c.getContext("2d"), l = g.createLinearGradient(0, 0, 320, 320); l.addColorStop(0, p.c1 || PAL[pi][0]); l.addColorStop(1, p.c2 || p.c1 || PAL[pi][1]); g.fillStyle = l; g.fillRect(0, 0, 320, 320); g.font = "170px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(a, 160, 172); return new Promise(r => c.toBlob(r, "image/png"));
+}
+async function profSetPic(file) { if (!file) await FS.kv("profpic", null); else { const im = await createImageBitmap(file), n = Math.min(im.width, im.height), c = document.createElement("canvas"); c.width = c.height = 320; c.getContext("2d").drawImage(im, (im.width - n) / 2, (im.height - n) / 2, n, n, 0, 0, 320, 320); im.close(); await FS.kv("profpic", { u: OS.who, b: await new Promise(r => c.toBlob(r, "image/webp", .9)) }); } return profDraw(); }
 
 /* ---- OS themes ---- */
 const lum = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
@@ -141,7 +158,7 @@ const ZONES = { max: [0, 0, 1, 1], l: [0, 0, .5, 1], r: [.5, 0, .5, 1], t: [0, 0
 function snapWin(id, zone, quick) {
   const w = wins[id]; if (!w) return; const el = w.el; if (!w.snap) w.rest = winBox(el);
   if (!quick) { el.classList.add("glide"); setTimeout(() => el.classList.remove("glide"), 230); }
-  w.snap = zone; el.classList.toggle("max", zone === "max"); el.classList.toggle("snapd", !!zone && zone !== "max");
+  w.snap = zone; el.classList.toggle("max", zone === "max"); fullDraw(); el.classList.toggle("snapd", !!zone && zone !== "max");
   const px = v => v + "px", pc = v => +(v * 100).toFixed(3) + "%";
   if (zone) { const [x, y, a, b] = ZONES[zone]; Object.assign(el.style, { left: pc(x), top: pc(y), width: pc(a), height: pc(b) }); } else if (w.rest) { const D = deskBox(), r = w.rest; Object.assign(el.style, { left: px(Math.min(r.x, D.w - 80)), top: px(Math.max(0, Math.min(r.y, D.h - 40))), width: px(Math.min(r.w, D.w)), height: px(Math.min(r.h, D.h)) }); }
   const b = el.querySelector('[data-a="z"]'); b.innerHTML = si(zone === "max" ? "rest" : "max"); b.title = zone === "max" ? "Restore" : "Maximize"; b.setAttribute("aria-label", b.title);
@@ -153,9 +170,9 @@ function pointerDrag(e, move, up) { // follows one pointer even over embedded pa
   addEventListener("pointermove", mv); addEventListener("pointerup", end); addEventListener("pointercancel", end);
 }
 function dragWin(e, id) {
-  if (e.button || e.target.closest("button")) return; const w = wins[id], el = w.el, D = deskBox(), sx = e.clientX, sy = e.clientY; let o = winBox(el), on = false, zone = null; const sn = $("#snap");
+  if (e.button || e.target.closest("button")) return; const w = wins[id], el = w.el, sx = e.clientX, sy = e.clientY; let D = deskBox(), o = winBox(el), on = false, zone = null; const sn = $("#snap");
   pointerDrag(e, m => {
-    if (!on) { if (Math.hypot(m.clientX - sx, m.clientY - sy) < 5) return; on = true; if (w.snap) { const r = w.rest || o, k = (sx - D.x - o.x) / o.w; snapWin(id, null, true); o = { x: sx - D.x - r.w * k, y: sy - D.y - 18, w: r.w, h: r.h }; } }
+    if (!on) { if (Math.hypot(m.clientX - sx, m.clientY - sy) < 5) return; on = true; if (w.snap) { const r = w.rest || o, k = (sx - D.x - o.x) / o.w; snapWin(id, null, true); D = deskBox(); /* the taskbar is back */ o = { x: sx - D.x - r.w * k, y: sy - D.y - 18, w: r.w, h: r.h }; } }
     el.style.left = Math.min(D.w - 60, Math.max(60 - o.w, o.x + m.clientX - sx)) + "px"; el.style.top = Math.min(D.h - 30, Math.max(0, o.y + m.clientY - sy)) + "px";
     const L = m.clientX < 8, R = m.clientX > innerWidth - 8, T = m.clientY < D.y + 6, hi = m.clientY < D.y + D.h * .22, lo = m.clientY > D.y + D.h * .78;
     const nz = L ? hi ? "tl" : lo ? "bl" : "l" : R ? hi ? "tr" : lo ? "br" : "r" : T ? "max" : null;
@@ -175,7 +192,20 @@ function snapMenu(id, at) {
   document.body.append(e); e.style.left = Math.max(6, Math.min(r.left - 90, innerWidth - 244)) + "px"; e.style.top = r.bottom + 6 + "px";
   e.onclick = x => { const k = x.target.dataset.z; if (k) { snapWin(id, k); focus(id); e.remove(); } }; let t; e.onpointerleave = () => t = setTimeout(() => e.remove(), 350); e.onpointerenter = () => clearTimeout(t); at.addEventListener("pointerleave", () => t = setTimeout(() => e.remove(), 500), { once: true });
 }
-const winMenu = id => { const w = wins[id]; return [["Restore", () => { showWin(id); if (w.snap) snapWin(id, null); }, { ico: "rest", dis: !w.snap && !w.el.classList.contains("min") }], ["Minimize", () => minWin(id), { ico: "min" }], ["Maximize", () => { showWin(id); snapWin(id, "max"); }, { ico: "max", dis: w.snap === "max" }], 0, ["Snap left", () => { showWin(id); snapWin(id, "l"); }, { ico: "snapl", key: "Ctrl+Alt+←" }], ["Snap right", () => { showWin(id); snapWin(id, "r"); }, { ico: "snapr", key: "Ctrl+Alt+→" }], 0, ["Close", () => closeW(id), { ico: "close" }]]; };
+const winMenu = id => { const w = wins[id]; return [["Restore", () => { showWin(id); if (w.snap) snapWin(id, null); }, { ico: "rest", dis: !w.snap && !w.el.classList.contains("min") }], ["Minimize", () => minWin(id), { ico: "min" }], ["Maximize", () => { showWin(id); snapWin(id, "max"); }, { ico: "max", dis: w.snap === "max" }], ["Full screen", () => { showWin(id); fullScreen(id); }, { ico: "full", key: "Ctrl+Alt+F" }], 0, ["Snap left", () => { showWin(id); snapWin(id, "l"); }, { ico: "snapl", key: "Ctrl+Alt+←" }], ["Snap right", () => { showWin(id); snapWin(id, "r"); }, { ico: "snapr", key: "Ctrl+Alt+→" }], 0, ["Close", () => closeW(id), { ico: "close" }]]; };
+/* full screen: while the window in front is maximized, the taskbar and menu bar slide away. Pushing the pointer against their edge brings them back. */
+let peekT = 0, peekS = "";
+const isFull = () => { const w = wins[activeId]; return !!(OS.hidebar && w && w.snap === "max" && w.el.dataset.f === "1" && !w.el.classList.contains("min")); };
+function fullDraw() {
+  const H = document.documentElement, on = isFull() ? "1" : ""; if ((H.dataset.full || "") === on) return; if (on) H.dataset.full = "1"; else delete H.dataset.full; if (!on) peek(""); if (on && !LS.get("fullTip", false)) { LS.set("fullTip", true); notify("The taskbar is hidden", `Push the pointer against the ${TH[OS.theme].bar === "side" ? "left" : "bottom"} edge to bring it back. Settings, Desktop and taskbar, can turn this off.`, { ico: "s-full", id: "full0" }); }
+}
+function peek(s) { clearTimeout(peekT); if (peekS === s) return; peekS = s; const H = document.documentElement; if (s) H.dataset.peek = s; else delete H.dataset.peek; }
+const peekBusy = () => menuEls.length || dkDrag || !$("#start").hidden || $(".fly") || $("#task").matches(":hover") || $("#menubar").matches(":hover") || $("#edgeb").matches(":hover") || $("#edget").matches(":hover");
+const peekOff = () => { clearTimeout(peekT); peekT = setTimeout(() => peekBusy() ? peekOff() : peek(""), 450); };
+function fullInit() {
+  for (const [i, s, ms] of [["edgeb", "b", 60], ["edget", "t", 320]]) { const e = osEl(`<div id="${i}"></div>`); let t = 0; document.body.append(e); e.onpointerenter = p => { if (p.pointerType !== "mouse") return; t = setTimeout(() => { peek(s); peekOff(); }, ms); }; e.onpointerleave = () => clearTimeout(t); e.onpointerdown = () => { clearTimeout(t); peek(s); peekOff(); }; }
+}
+function fullScreen(id) { if (document.fullscreenElement) { document.exitFullscreen(); if (wins[id]) snapWin(id, null); return; } if (wins[id]) snapWin(id, "max"); document.documentElement.requestFullscreen?.().catch(() => notify("Full screen isn't available", "This browser didn't allow it.", { ico: "s-full" })); }
 const showDesk = () => { const l = Object.keys(wins).filter(k => !wins[k].el.classList.contains("min")); if (l.length) { showDesk.was = l; l.forEach(k => wins[k].el.classList.add("min")); topWin(); } else { (showDesk.was || []).forEach(k => wins[k] && wins[k].el.classList.remove("min")); topWin(); } };
 /* clicking inside an embedded page also brings its window forward and closes open menus */
 addEventListener("blur", () => setTimeout(() => { const f = document.activeElement; if (f && f.tagName === "IFRAME") { const w = f.closest(".win"); if (w) focus(w.dataset.id); closeFlys(); closeMenus(); } }, 0));
@@ -196,7 +226,7 @@ function dock() {
   const ids = [...PINS.filter(appOf), ...Object.keys(wins).filter(k => !isPin(k))], key = ids.join("|") + "|" + APPS.length, box = $("#tbtn");
   if (key !== dockKey) { dockKey = key; box.innerHTML = ids.map(id => `<button class="ti" data-i="${esc(id)}">${ico(icoOf(id))}</button>`).join(""); } // only rebuilt when the list itself changed
   for (const b of box.children) { const id = b.dataset.i, w = wins[id]; b.classList.toggle("on", !!w); b.classList.toggle("act", id === activeId); const n = appName(id); if (b.title !== n) { b.title = n; b.setAttribute("aria-label", n); } }
-  if (act !== activeId) dispatchEvent(new Event("osfocus"));
+  fullDraw(); if (act !== activeId) dispatchEvent(new Event("osfocus"));
 }
 let dkMoved = 0, dkDrag = null;
 function taskbarInit() {
@@ -215,8 +245,8 @@ function taskbarInit() {
   bar.addEventListener("pointerleave", () => { cancelAnimationFrame(raf); raf = 0; bar.querySelectorAll(".ti").forEach(b => b.style.transform = ""); });
   bar.addEventListener("contextmenu", e => {
     e.preventDefault(); const b = e.target.closest("#tbtn .ti"); if (e.target.closest("#tray")) return;
-    if (e.target.closest("#sbtn")) return ctxMenu(e.clientX, e.clientY, [["Settings", () => openSettings(), { ico: "gear" }], ["File Explorer", () => openFiles(), { ico: "fold" }], ["Search", openSpot, { ico: "search", key: "Ctrl+Space" }], ["App Store", () => openStore("discover"), { ico: "grid" }], 0, ["Show desktop", showDesk, { ico: "desk" }], 0, ...powerItems()]);
-    if (!b) return ctxMenu(e.clientX, e.clientY, [["Show desktop", showDesk, { ico: "desk", key: "Ctrl+Alt+D" }], ["Close all windows", () => Object.keys(wins).forEach(closeW), { ico: "close", dis: !Object.keys(wins).length }], 0, ["Taskbar settings", () => openSettings("taskbar"), { ico: "gear" }]]);
+    if (e.target.closest("#sbtn")) return ctxMenu(e.clientX, e.clientY, [["Settings", () => openSettings(), { ico: "gear" }], ["File Explorer", () => openFiles(), { ico: "fold" }], ["Search", openSpot, { ico: "search", key: "Ctrl+Space" }], ["App Store", () => openStore("discover"), { ico: "grid" }], ["Task Manager", () => openTasks(), { ico: "list", key: "Ctrl+Alt+T" }], ["Take a screenshot", () => openSnip(), { ico: "full", key: "Ctrl+Alt+P" }], 0, ["Show desktop", showDesk, { ico: "desk" }], 0, ...powerItems()]);
+    if (!b) return ctxMenu(e.clientX, e.clientY, [["Show desktop", showDesk, { ico: "desk", key: "Ctrl+Alt+D" }], ["Close all windows", () => Object.keys(wins).forEach(closeW), { ico: "close", dis: !Object.keys(wins).length }], ["Task Manager", () => openTasks(), { ico: "list", key: "Ctrl+Alt+T" }], 0, ["Taskbar settings", () => openSettings("taskbar"), { ico: "gear" }]]);
     const id = b.dataset.i; ctxMenu(e.clientX, e.clientY, [[appName(id), () => wins[id] ? showWin(id) : runApp(id), { ico: "open" }], ...(appOf(id) ? [[isPin(id) ? "Unpin from taskbar" : "Pin to taskbar", () => togglePin(id), { ico: isPin(id) ? "unpin" : "pin" }]] : []), ...(wins[id] ? [0, ...winMenu(id)] : [])]);
   });
   $("#sbtn").innerHTML = ico("start"); $("#sbtn").onclick = () => startToggle(); $("#osearch").innerHTML = si("search"); $("#osearch").onclick = () => { closeFlys(); openSpot(); };
@@ -280,12 +310,31 @@ function fly(id, btn, html) { const was = $("#" + id); closeFlys(); closeMenus()
 let calM = 0;
 function noteDraw() {
   const e = $("#flyn"); if (!e) return; notify.new = 0; badge(); const now = new Date(), m = new Date(now.getFullYear(), now.getMonth() + calM, 1), s = new Date(m); s.setDate(1 - m.getDay()); let g = "";
-  for (let i = 0; i < 42; i++) { const d = new Date(s); d.setDate(s.getDate() + i); g += `<span class="${d.getMonth() !== m.getMonth() ? "off" : ""}${d.toDateString() === now.toDateString() ? " now" : ""}">${d.getDate()}</span>`; }
+  for (let i = 0; i < 42; i++) { const d = new Date(s); d.setDate(s.getDate() + i); g += `<span class="${d.getMonth() !== m.getMonth() ? "off" : ""}${d.toDateString() === now.toDateString() ? " now" : ""}" data-n="d" data-day="${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}">${d.getDate()}</span>`; }
   e.innerHTML = `<div class="nch">Notifications<button data-n="dnd" title="Do not disturb">${OS.dnd ? "Turn sound and pop-ups on" : "Do not disturb"}</button><button data-n="clr"${NOTES.length ? "" : " disabled"}>Clear all</button></div><div class="ncl" role="list">${NOTES.map(n => noteHtml(n)).join("") || "<p>No new notifications</p>"}</div><div class="cal"><header><span>${m.toLocaleDateString([], { month: "long", year: "numeric" })}</span><button data-n="-" aria-label="Previous month">${si("up")}</button><button data-n="+" aria-label="Next month">${si("down")}</button></header><div class="calg">${["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(d => `<i>${d}</i>`).join("")}${g}</div></div>`;
   e.querySelector('[data-n="dnd"]').textContent = OS.dnd ? "Allow pop-ups" : "Do not disturb";
-  e.onclick = x => { const b = x.target.closest("[data-n]"), k = x.target.closest(".nt1")?.dataset.k; if (b) { const a = b.dataset.n; if (a === "dnd") { OS.dnd = !OS.dnd; osSave(); } else if (a === "clr") NOTES = []; else calM += a === "+" ? 1 : -1; } else if (k) { if (!x.target.closest(".nx")) { if (!noteAct[k]) return; noteRun(k); closeFlys(); } NOTES = NOTES.filter(n => n.k !== k); } else return; LS.set("notifs", NOTES); noteDraw(); };
+  e.onclick = x => { const b = x.target.closest("[data-n]"), k = x.target.closest(".nt1")?.dataset.k; if (b && b.dataset.day) { closeFlys(); return openCal(b.dataset.day); } if (b) { const a = b.dataset.n; if (a === "dnd") { OS.dnd = !OS.dnd; osSave(); } else if (a === "clr") NOTES = []; else calM += a === "+" ? 1 : -1; } else if (k) { if (!x.target.closest(".nx")) { if (!noteAct[k]) return; noteRun(k); closeFlys(); } NOTES = NOTES.filter(n => n.k !== k); } else return; LS.set("notifs", NOTES); noteDraw(); };
 }
 const openNotes0 = () => { calM = 0; if (fly("flyn", $("#tclock"), "")) noteDraw(); };
+
+/* ---- alarms, timers and event reminders: checked here every second, so they ring while the Clock and Calendar windows are closed ---- */
+const ALARMS = LS.get("alarms", []), EVENTS = LS.get("events", []); let TIMER = LS.get("timer", null), ringAt = Date.now(), ringN = 0;
+const eventsOn = k => { const d = new Date(k + "T12:00"); return EVENTS.filter(v => { if (v.d === k) return true; if (!v.rep || k < v.d) return false; const o = new Date(v.d + "T12:00"); return v.rep === "w" ? o.getDay() === d.getDay() : o.getDate() === d.getDate() && (v.rep === "m" || o.getMonth() === d.getMonth()); }).sort((a, b) => (a.t || "").localeCompare(b.t || "")); };
+function ringTick(now = Date.now()) {
+  const from = Math.max(ringAt, now - 6e5); ringAt = now; const due = (h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d > from && d <= now; };
+  if (TIMER && TIMER.end && now >= TIMER.end) { TIMER = null; LS.set("timer", null); ringUp("Time's up", "Your timer is done."); }
+  for (const a of ALARMS) if (a.on && due(a.h, a.m) && (!a.days.length || a.days.includes(new Date(now).getDay()))) { if (!a.days.length) { a.on = false; LS.set("alarms", ALARMS); if (wins.clock) wins.clock.go(); } ringUp(a.label || "Alarm", new Date(now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: !OS.h24 }), true); }
+  if (EVENTS.length) { const d = new Date(now), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; for (const v of eventsOn(k)) if (v.t && due(...v.t.split(":").map(Number))) { notify(v.x, "Happening now.", { ico: "cal", id: "ev" + v.id, act: () => openCal(k) }); chime(1); } }
+}
+let ringAc = null; function chime(times) { const v = volNow(); if (!v) return () => {}; try { ringAc = ringAc || new AudioContext(); if (ringAc.state === "suspended") ringAc.resume(); const g = ringAc.createGain(); g.gain.value = v; g.connect(ringAc.destination); let t = ringAc.currentTime + .05; for (let i = 0; i < times; i++, t += 1.1) for (const [f, s] of [[880, 0], [1109, .16], [1319, .32]]) { const o = ringAc.createOscillator(), e = ringAc.createGain(); o.type = "triangle"; o.frequency.value = f; e.gain.setValueAtTime(0, t + s); e.gain.linearRampToValueAtTime(.22, t + s + .015); e.gain.exponentialRampToValueAtTime(.0005, t + s + .5); o.connect(e).connect(g); o.start(t + s); o.stop(t + s + .52); } return () => g.disconnect(); } catch (_) { return () => {}; } }
+async function ringUp(title, text, snooze) { ringN++; const off = chime(40); notify(title, text, { ico: "clock", id: "ring", quiet: true }); const ok = await sysDlg({ title, text, ok: "Stop", cancel: snooze ? "Snooze 5 min" : "", ico: "clock" }); off(); if (snooze && !ok) setTimeout(() => ringUp(title, text, true), 3e5); }
+setInterval(() => ringTick(), 1000);
+
+/* ---- app switcher: hold Ctrl and tap the key left of 1 ---- */
+let swL = null, swI = 0;
+function switchApp(back) { if (!swL) { swL = Object.keys(wins).sort((a, b) => wins[b].el.style.zIndex - wins[a].el.style.zIndex); if (!swL.length) { swL = null; return; } swI = 0; document.body.append(osEl('<div id="swapp" role="listbox" aria-label="Open apps"></div>')); } swI = (swI + (back ? -1 : 1) + swL.length) % swL.length; $("#swapp").innerHTML = swL.map((id, i) => `<div role="option" aria-selected="${i === swI}" class="${i === swI ? "on" : ""}">${ico(icoOf(id))}<span>${esc(appName(id))}</span></div>`).join(""); }
+function switchEnd(go) { if (!swL) return; const id = swL[swI]; swL = null; $("#swapp")?.remove(); if (go && wins[id]) showWin(id); }
+addEventListener("keyup", e => { if (e.key === "Control") switchEnd(true); }); addEventListener("blur", () => switchEnd(false));
 
 /* sound: one volume for RatOS, multiplied into every player it can reach */
 const volNow = () => OS.mute ? 0 : OS.vol / 100, volWins = new Set();
@@ -346,7 +395,7 @@ function startDraw() {
   b.innerHTML = `<div class="sthd">Pinned<button data-v="all">All apps</button></div><div class="stpn">${SPINS.map(appOf).filter(Boolean).map(stTile).join("") || "Right-click an app under All apps to pin it."}</div>${rec.length + fl.length ? `<div class="sthd">Recent</div><div class="strc">${[...rec, ...fl].map(x => `<button class="strow" ${x.i ? `data-i="${esc(x.i)}"` : `data-f="${esc(x.f)}"`}>${ico(x.ico)}<span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span></button>`).join("")}</div>` : ""}`;
 }
 /* everything search can find: apps, settings pages, files, then the web */
-const SETPAGES = [["system", "Display and sound", "brightness night light volume clock"], ["personal", "Personalization", "theme wallpaper accent colour color dark light mode background windows ratos"], ["taskbar", "Desktop and taskbar", "icons pins start dock double click"], ["browser", "Browser themes", "chrome firefox opera gx zen opsec tabs"], ["apps", "Apps", "install uninstall remove"], ["account", "Account", "sign out password user"], ["notifs", "Notifications", "do not disturb"], ["speed", "Performance", "animation effects frame rate cache santa sleigh"], ["storage", "Storage", "files space clear"], ["privacy", "Panic and tab cloak", "panic button key hide escape exit link tab cloak cloaker disguise title icon about:blank blank"], ["about", "About RatOS", "version shortcuts keyboard help"]];
+const SETPAGES = [["system", "Display and sound", "brightness night light volume clock"], ["personal", "Personalization", "theme wallpaper accent colour color dark light mode background windows ratos"], ["taskbar", "Desktop and taskbar", "icons pins start dock double click hide full screen fullscreen"], ["browser", "Browser themes", "chrome firefox opera gx zen opsec tabs"], ["apps", "Apps", "install uninstall remove"], ["account", "Profile and account", "sign out password user picture name status avatar photo"], ["notifs", "Notifications", "do not disturb"], ["speed", "Performance", "animation effects frame rate cache santa sleigh"], ["storage", "Storage", "files space clear"], ["privacy", "Panic and tab cloak", "panic button key hide escape exit link tab cloak cloaker disguise title icon about:blank blank"], ["about", "About RatOS", "version shortcuts keyboard help"]];
 function osFind(q) {
   const l = q.toLowerCase(), score = n => { n = n.toLowerCase(); return n === l ? 4 : n.startsWith(l) ? 3 : n.split(/[\s._-]+/).some(w => w.startsWith(l)) ? 2 : n.includes(l) ? 1 : 0; }, best = (a, n) => a.filter(x => x.s).sort((x, y) => y.s - x.s).slice(0, n);
   return [...best(APPS.map(a => ({ s: Math.max(score(a[2]), score(deskName(a[0]))), ico: icoOf(a[0]), id: a[0], name: deskName(a[0]), sub: "App", run: () => runApp(a[0]) })), 7), ...best(SETPAGES.map(([k, n, w]) => ({ s: Math.max(score(n), Math.min(2, score(w))), ico: "settings", name: n, sub: "Settings", run: () => openSettings(k) })), 3), ...best(FS.all().map(f => ({ s: score(f.name), ico: FS.ico(f), name: f.name, sub: FS.where(f), run: () => openFile(f.id) })), 6), { ico: "web", name: `Search the web for "${q}"`, sub: "OPSEC", run: () => openOpsec(q) }];
@@ -362,7 +411,7 @@ function startInit() {
   s.addEventListener("click", e => { const b = e.target.closest("[data-i],[data-f],[data-h],[data-v]"); if (!b) return; const d = b.dataset; if (d.v) { stView = d.v; startDraw(); $("#stbd").scrollTop = 0; return; } startToggle(false); if (d.i) wins[d.i] ? showWin(d.i) : runApp(d.i); else if (d.f) openFile(d.f); else stHits[d.h].run(); });
   s.addEventListener("contextmenu", e => { const b = e.target.closest("[data-i]"), h = e.target.closest("[data-h]"), id = b ? b.dataset.i : h && stHits[h.dataset.h].id; if (id) { e.preventDefault(); ctxMenu(e.clientX, e.clientY, appMenu(id, "start")); } });
   const up = (b, items) => { const r = b.getBoundingClientRect(); ctxMenu(r.left, r.top - 6 - items.length * 33, items); };
-  $("#stu").onclick = e => up(e.currentTarget, [["Account", () => { closeFlys(); openAccount(); }, { ico: "user" }], ["Settings", () => { closeFlys(); openSettings("account"); }, { ico: "gear" }], ["Lock", () => { closeFlys(); lockNow(); }, { ico: "lock" }], ...(ME ? [["Sign out", () => { closeFlys(); signOut(); }, { ico: "out" }]] : [])]);
+  $("#stu").onclick = e => up(e.currentTarget, [["Edit my profile", () => { closeFlys(); openSettings("account"); }, { ico: "edit" }], ["Account", () => { closeFlys(); openAccount(); }, { ico: "user" }], ["Settings", () => { closeFlys(); openSettings(); }, { ico: "gear" }], ["Lock", () => { closeFlys(); lockNow(); }, { ico: "lock" }], ...(ME ? [["Sign out", () => { closeFlys(); signOut(); }, { ico: "out" }]] : [])]);
   $("#stp").onclick = e => up(e.currentTarget, powerItems());
 }
 
@@ -381,7 +430,7 @@ const MENU = {
   rat: () => [["About RatOS", () => openSettings("about"), { ico: "info" }], ["Settings", () => openSettings(), { ico: "gear" }], ["App Store", () => openStore("discover"), { ico: "grid" }], 0, ...powerItems(), 0, ["Run setup again", () => { LS.set("setupDone", false); location.reload(); }, { ico: "spark" }]],
   File: () => [["New folder on desktop", () => FS.mkdir("desktop").then(f => icRename("f:" + f.id)), { ico: "fold" }], ["Open Files", () => openFiles(), { ico: "doc" }], 0, ["Close window", () => activeId && closeW(activeId), { ico: "close", dis: !activeId }]],
   View: () => [["Maximize or restore", () => activeId && snapWin(activeId, wins[activeId].snap === "max" ? null : "max"), { ico: "max", dis: !activeId }], ["Search", openSpot, { ico: "search", key: "Ctrl+Space" }], ["Next accent color", () => { setAccent((pi + 1) % MINE); }, { ico: "palette" }], 0, ["Backgrounds", () => openBgPicker(), { ico: "image" }], ["Next background", () => setBg(bgi + 1, 1), { ico: "restart" }]],
-  Window: () => [["Minimize", () => activeId && minWin(activeId), { ico: "min", dis: !activeId }], ["Snap left", () => activeId && snapWin(activeId, "l"), { ico: "snapl", dis: !activeId, key: "Ctrl+Alt+←" }], ["Snap right", () => activeId && snapWin(activeId, "r"), { ico: "snapr", dis: !activeId, key: "Ctrl+Alt+→" }], ["Show desktop", showDesk, { ico: "desk", key: "Ctrl+Alt+D" }], 0, ...Object.keys(wins).map(id => [appName(id), () => showWin(id), { chk: id === activeId }]), 0, ["Close all windows", () => Object.keys(wins).forEach(closeW), { ico: "close", dis: !Object.keys(wins).length }]],
+  Window: () => [["Minimize", () => activeId && minWin(activeId), { ico: "min", dis: !activeId }], ["Full screen", () => activeId && fullScreen(activeId), { ico: "full", dis: !activeId, key: "Ctrl+Alt+F" }], ["Snap left", () => activeId && snapWin(activeId, "l"), { ico: "snapl", dis: !activeId, key: "Ctrl+Alt+←" }], ["Snap right", () => activeId && snapWin(activeId, "r"), { ico: "snapr", dis: !activeId, key: "Ctrl+Alt+→" }], ["Show desktop", showDesk, { ico: "desk", key: "Ctrl+Alt+D" }], 0, ...Object.keys(wins).map(id => [appName(id), () => showWin(id), { chk: id === activeId }]), 0, ["Close all windows", () => Object.keys(wins).forEach(closeW), { ico: "close", dis: !Object.keys(wins).length }]],
   Help: () => [["Keyboard shortcuts", () => openSettings("about"), { ico: "key" }], ["Ask the assistant", () => openQB(), { ico: "spark", key: ";" }]],
 };
 function menubarInit() {
@@ -394,8 +443,9 @@ function menubarInit() {
 addEventListener("keydown", e => {
   if (e.key === "Escape") { closeMenus(); closeFlys(); $("#spot").hidden = true; $("#snaps")?.remove(); return; }
   if (e.ctrlKey && e.code === "Space" && !e.altKey) { e.preventDefault(); $("#spot").hidden ? openSpot() : $("#spot").hidden = true; return; }
+  if (e.ctrlKey && e.code === "Backquote" && !e.altKey && $("#lock").style.display === "none") { e.preventDefault(); return switchApp(e.shiftKey); }
   if (!e.ctrlKey || !e.altKey || $("#lock").style.display !== "none") return; const w = wins[activeId], k = { ArrowLeft: "l", ArrowRight: "r", ArrowUp: "max", ArrowDown: "down" }[e.key];
-  if (k && w) { e.preventDefault(); k === "down" ? w.snap ? snapWin(activeId, null) : minWin(activeId) : snapWin(activeId, w.snap === k && k === "max" ? null : k); } else if (e.code === "KeyD") { e.preventDefault(); showDesk(); } else if (e.code === "KeyL") { e.preventDefault(); lockNow(); } else if (e.code === "KeyS") { e.preventDefault(); startToggle(); } else if (e.code === "KeyW" && w) { e.preventDefault(); closeW(activeId); }
+  if (k && w) { e.preventDefault(); k === "down" ? w.snap ? snapWin(activeId, null) : minWin(activeId) : snapWin(activeId, w.snap === k && k === "max" ? null : k); } else if (e.code === "KeyD") { e.preventDefault(); showDesk(); } else if (e.code === "KeyF" && w) { e.preventDefault(); fullScreen(activeId); } else if (e.code === "KeyP") { e.preventDefault(); openSnip(); } else if (e.code === "KeyT") { e.preventDefault(); openTasks(); } else if (e.code === "KeyL") { e.preventDefault(); lockNow(); } else if (e.code === "KeyS") { e.preventDefault(); startToggle(); } else if (e.code === "KeyW" && w) { e.preventDefault(); closeW(activeId); }
 });
 
 /* ---- files: kept in this browser (IndexedDB). Names and folders stay in memory, contents load when opened ---- */
@@ -533,5 +583,6 @@ function launchVideo() {
 function osStart() {
   if (!PINS) { PINS = APPS.slice(0, 7).map(a => a[0]); for (const p of ["files", "settings"]) if (!PINS.includes(p)) PINS.push(p); LS.set("pins", PINS); }
   if (!SPINS) { SPINS = ["proxy", "ai", "files", "settings", "store", "games", "music", "tiktok", "yt", "canvas", "ps", "bgs", "acct"]; LS.set("spins", SPINS); }
-  document.body.append(osEl('<div id="toasts" aria-live="polite"></div>')); startInit(); trayInit(); panicButton(); taskbarInit(); menubarInit(); spotInit(); desktopInit(); icoTheme = "ratos"; applyLook(); renderShell(); clockLoop(); netCheck(); setInterval(() => document.hidden || netCheck(), 60e3); volHook(window); badge(); applyVol();
+  if (LS.get("appsv", 1) < 2) { LS.set("appsv", 2); for (const i of ["uno", "clock", "cal", "cam", "tasks"]) if (!SPINS.includes(i)) SPINS.push(i); LS.set("spins", SPINS); } // the new built-in apps, once
+  document.body.append(osEl('<div id="toasts" aria-live="polite"></div>')); startInit(); trayInit(); panicButton(); fullInit(); taskbarInit(); menubarInit(); spotInit(); desktopInit(); icoTheme = "ratos"; applyLook(); renderShell(); clockLoop(); netCheck(); setInterval(() => document.hidden || netCheck(), 60e3); volHook(window); badge(); applyVol();
 }

@@ -14,7 +14,7 @@
   const zip = async t => new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()), unzip = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
 
   /* ---- the person's side ---- */
-  const HIDDEN = '.win[data-id="acct"] .body,.win[data-id="ai"] .body,.win[data-id="chat"] .body,.win[data-id="oterm"] .body,.win[data-id="rview"] .body,#toasts,#flyn,#qb,#shp,.ait'; // replaced by "Private"
+  const HIDDEN = '.win[data-id="acct"] .body,.win[data-id="ai"] .body,.win[data-id="chat"] .body,.win[data-id="oterm"] .body,.win[data-id="rview"] .body,.win[data-id="cam"] .body,.win[data-id="rec"] .body,.win[data-id="cal"] .body,#snip,#toasts,#flyn,#qb,#shp,.ait'; // replaced by "Private"
   const NOTOUCH = HIDDEN + ",.rcbar,.rcask,#banscr,#lock,#setup,#launch,#capbar,.dlg,iframe,input[type=password]"; // the owner can't click or type here
   const TYPED = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]):not([type=color])";
   function copy() {

@@ -5,7 +5,7 @@ const proxy = require("./proxy");
 const accounts = require("./accounts");
 const ai = require("./ai");
 const games = require("./games");
-const chess = require("./chess");
+const chess = require("./chess"), uno = require("./uno");
 const engine = require("./engine");
 const statics = require("./statics");
 const chat = require("./chat"), remote = require("./remote");
@@ -41,12 +41,13 @@ function notFound(req, res, url) {
 async function handle(req, res) {
   // OPSEC browser backend first: /x/<token>/... (proxied pages) and /api/token, /api/search, /api/suggest
   if (accounts.handle(req, res)) return; // /api/auth/* (must come before the proxy, which claims every /api/ path)
-  const gated = /^\/(api|x|p|games|scramjet|chatpic|chatgif)(\/|\?|$)/.test(req.url) && await accounts.bannedNow(req);
+  const gated = /^\/(api|x|p|games|scramjet|chatpic|chatgif|chatfile)(\/|\?|$)/.test(req.url) && await accounts.bannedNow(req);
   if (gated) { res.writeHead(403, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ banned: true, error: "You are banned", reason: gated.reason, until: gated.until || null })); }
   if (ai.handle(req, res)) return; // /api/ai/* (also before the proxy)
   if (games.handle(req, res)) return; // /api/games/* and /games/* (the game library)
   if (chess.handle(req, res)) return; // /api/chess/*, /chess.html and /chesscore.js (RatChess)
-  if (chat.handle(req, res)) return; // /chatpic/* and /chatgif/* (RatChat pictures)
+  if (uno.handle(req, res)) return; // /api/uno/* (online UNO tables)
+  if (chat.handle(req, res)) return; // /chatpic/*, /chatgif/* and /chatfile (RatChat pictures and files)
   if (proxy.handle(req, res)) return;
   if (engine.handle(req, res)) return; // /sw.js, /sj/* and /scramjet/* (the fast page engine)
   const url = new URL(req.url, "http://x");

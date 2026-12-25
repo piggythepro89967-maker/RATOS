@@ -179,7 +179,7 @@ function commit(m){G.sel=-1;
   if(G.mode==="local"){applyMove(m);if(G.over)endGame();return}
   if(G.mode==="bot"){const pre=G.st;applyMove(m);if(G.over)return endGame();G.busy=true;renderBars();renderCoach();setTimeout(()=>{coachReview(pre,m);botTurn()},40);return}
   if(G.mode==="online"){const was=G.view;G.hist.push({});snd(!!m.c);G.st=RC.make(G.st,m,true);G.last={f:m.f,t:m.t};G.ms=[];G.sel=-1;renderBoard();
-    api("move",{id:G.gid,from:RC.sqName(m.f),to:RC.sqName(m.t),promo:m.pr||undefined}).then(onView).catch(e=>{say(e.message,"\uD83D\uDE3F");onView(was)})}}
+    gapi("move",{id:G.gid,from:RC.sqName(m.f),to:RC.sqName(m.t),promo:m.pr||undefined},G.gid).then(onView).catch(e=>{say(e.message,"\uD83D\uDE3F");onView(was)})}}
 function coachReview(pre,m){const A=RC.analyse(pre,2,700),best=A.list[0],me=A.list.find(x=>x.m.f===m.f&&x.m.t===m.t&&x.m.pr===m.pr);if(!me||G.mode!=="bot")return;
   const same=best.m.f===m.f&&best.m.t===m.t&&best.m.pr===m.pr,gr=same?"best":RC.grade(Math.max(0,best.s-me.s)),san=G.moves[G.moves.length-1].s;G.marks[G.moves.length-1]=gr;
   const x=[];if(m.c&&RC.VAL[m.c.toLowerCase()]>=300&&(gr==="best"||gr==="good"))x.push(`You won a ${NAME[m.c.toUpperCase()]}!`);if(/\+$/.test(san))x.push("Check!");if(m.fl==="k"||m.fl==="q")x.push("Castling keeps your king cozy.");
@@ -205,12 +205,16 @@ function review(){if(G.reviewing||!G.over)return;$("#ov").hidden=true;const pres
     const A=RC.analyse(pres[i],2,350),mv=G.moves[i],x=A.list.find(y=>RC.uci(y.m)===mv.u);if(x){const l=Math.max(0,A.list[0].s-x.s),g=RC.uci(A.list[0].m)===mv.u?"best":RC.grade(l);G.marks[i]=g;cnt[g]++;loss+=Math.min(l,400);n++;if(!worst||l>worst.l)worst={l,i}}i++;updatePanel();setTimeout(step,10)};step()}
 
 /* ---------- online ---------- */
+// a sealed copy of every running game stays in this browser, so a game goes on after the server restarted
+const saves=()=>ls("rcgames")||{};function keepSave(id,save){const s=saves();if(save)s[id]={save,at:Date.now()};else delete s[id];const l=Object.entries(s).filter(x=>Date.now()-x[1].at<2592e5).sort((a,b)=>b[1].at-a[1].at).slice(0,10);try{localStorage.setItem("rcgames",JSON.stringify(Object.fromEntries(l)))}catch(_){}}
+async function bringBack(id){const s=saves()[id];if(!s)return null;try{return await api("restore",{save:s.save})}catch(e){if(e.status===404)return null;throw e}}
+async function gapi(p,body,id){try{return await api(p,body)}catch(e){if(e.status!==404||!await bringBack(id))throw e;return api(p,body)}}
 const signedIn=()=>!!ls("authtoken");
 function toLobby(){reset("lobby");mount();refresh();G.lobby=null;say(signedIn()?"Let's find you someone to play! I can't give hints in games against real people (that wouldn't be fair!), but I'll cheer you on. \uD83D\uDC3E":"You need to be signed in to RatOS to play online. Open the Account app first!","\uD83D\uDE3A");lobbyTick()}
-async function lobbyTick(){const me=G;if(me.mode!=="lobby")return;try{const d=await api("lobby");if(G!==me)return;me.lobby=d;me.lerr="";if(d.open)return openOnline(d.open);drawLobby()}catch(e){if(G!==me)return;me.lerr=e.message;drawLobby()}timer=setTimeout(lobbyTick,2500)}
+async function lobbyTick(){const me=G;if(me.mode!=="lobby")return;try{let d=await api("lobby");if(G!==me)return;if(!me.back){me.back=true;let n=0;for(const id of Object.keys(saves()))if(!d.games.some(g=>g.id===id)){const r=await bringBack(id);if(r&&!r.result)n++;else if(r)keepSave(id)}if(G!==me)return;if(n){const o=d.open;d=await api("lobby");d.open=d.open||o;if(G!==me)return}}me.lobby=d;me.lerr="";if(d.open)return openOnline(d.open);drawLobby()}catch(e){if(G!==me)return;me.lerr=e.message;drawLobby()}timer=setTimeout(lobbyTick,2500)}
 function openOnline(id){reset("online",{gid:id,v:0,view:null,skew:0,orient:"w"});mount();refresh();gameLoop(G)}
-async function gameLoop(me){while(G===me&&me.mode==="online"){try{const d=await api(`game?id=${me.gid}&v=${me.v||0}`);if(G!==me)return;onView(d)}catch(e){if(G!==me)return;if(e.status===404||e.status===401){say(e.message,"\uD83D\uDE3F");return}await sleep(2500)}}}
-function onView(d){if(!d||G.mode!=="online"||d.id!==G.gid||(G.view&&d.v<G.v))return;const first=!G.view,prevN=G.moves.length;G.view=d;G.v=d.v;G.skew=d.clock.at-Date.now();G.st=RC.load(d.fen);G.moves=d.moves;G.hist=d.moves.map(()=>({}));G.last=d.last?{f:RC.sqIdx(d.last.f),t:RC.sqIdx(d.last.t)}:null;G.you=d.you;
+async function gameLoop(me){while(G===me&&me.mode==="online"){try{let d=await gapi(`game?id=${me.gid}&v=${me.v||0}`,undefined,me.gid);if(G!==me)return;if(d.moves.length<G.moves.length)d=await bringBack(me.gid)||d;if(G!==me)return;onView(d)}catch(e){if(G!==me)return;if(e.status===404){keepSave(me.gid);toLobby();G.lerr=e.message+". You can start a new one here.";say(G.lerr,"\uD83D\uDE3F");return}if(e.status===401){say(e.message,"\uD83D\uDE3F");return}await sleep(2500)}}}
+function onView(d){if(!d||G.mode!=="online"||d.id!==G.gid||(G.view&&d.v<G.v))return;if(d.save)keepSave(d.id,d.result?null:d.save);const first=!G.view,prevN=G.moves.length;G.view=d;G.v=d.v;G.skew=d.clock.at-Date.now();G.st=RC.load(d.fen);G.moves=d.moves;G.hist=d.moves.map(()=>({}));G.last=d.last?{f:RC.sqIdx(d.last.f),t:RC.sqIdx(d.last.t)}:null;G.you=d.you;
   if(first){G.orient=d.you||"w";say(`Game on! You're ${d.you==="w"?"White":"Black"} against ${d.you==="w"?d.b:d.w}. I can't give hints in real games, but I'm cheering for you! \uD83D\uDC3E`,"\uD83D\uDE3A")}
   else if(d.moves.length>prevN&&(d.moves.length%2?"w":"b")!==G.you){snd(/x/.test(d.moves[d.moves.length-1].s))}
   const was=G.over;G.over=d.result?{res:d.result.res,why:d.result.why}:null;G.sel=-1;refresh();updateChat();if(G.over&&!was)endGame();
@@ -241,20 +245,20 @@ function updatePanel(){if(!$("#moves"))return;const o=G.over;$("#ptitle").textCo
   else{if(!o&&G.mode==="bot")b.push('<button class="r" data-a="resignbot">Resign</button>');b.push('<button data-a="menu">New game</button>')}
   $("#ctl").innerHTML=b.join("");renderCoach()}
 $("#panel").addEventListener("click",e=>{const x=e.target.closest("button");if(!x||x.disabled)return;if(x.dataset.l){PREF.lv=+x.dataset.l;savePref();return mount()}if(x.dataset.c){PREF.col=x.dataset.c;savePref();return mount()}act(x.dataset.a,x)});
-$("#panel").addEventListener("submit",e=>{e.preventDefault();const i=$("#cin");if(!i||!i.value.trim())return;const t=i.value;i.value="";api("chat",{id:G.gid,text:t}).catch(x=>say(x.message,"\uD83D\uDE3F"))});
+$("#panel").addEventListener("submit",e=>{e.preventDefault();const i=$("#cin");if(!i||!i.value.trim())return;const t=i.value;i.value="";gapi("chat",{id:G.gid,text:t},G.gid).catch(x=>say(x.message,"\uD83D\uDE3F"))});
 $("#panel").addEventListener("change",e=>{if(e.target.id==="tc"){PREF.tc=e.target.value;savePref()}});
 async function act(a,el){const tc=()=>{const s=$("#tc"),[b,i]=(s?s.value:PREF.tc).split(",").map(Number);return{base:b,inc:i}};
   try{switch(a){
     case"gobot":return startBot(PREF.lv,PREF.col);case"golocal":return startLocal();case"golobby":return toLobby();case"menu":return toMenu();case"again":return startBot(G.lv,PREF.col);
     case"seek":await api("seek",tc());return lobbyTickNow();case"chal":{const to=$("#fr").value.trim();if(!to){$("#lmsg").textContent="Type your friend's username first";return}await api("seek",Object.assign(tc(),{to}));return lobbyTickNow()}
     case"cancel":await api("cancel",{});return lobbyTickNow();
-    case"join":{const r=await api("join",{id:el.dataset.id});return openOnline(r.id)}case"resume":return openOnline(el.dataset.id);
+    case"join":{const r=await api("join",{id:el.dataset.id});keepSave(r.id,r.save);return openOnline(r.id)}case"resume":return openOnline(el.dataset.id);
     case"flip":G.orient=G.orient==="w"?"b":"w";return refresh();case"snd":PREF.snd=!PREF.snd;savePref();return updatePanel();
     case"voice":return voiceBox();case"coaches":return coachBox();case"hint":return hint();case"back":return takeBack();case"review":return review();case"closeov":$("#ov").hidden=true;return;
     case"tip":return say(pick(COACH.tips),"\uD83D\uDE3A");
     case"resignbot":if(confirm("Resign this game?")){G.over={res:G.you==="w"?"0-1":"1-0",why:"resignation"};refresh();endGame()}return;
-    case"resign":if(confirm("Resign this game?"))onView(await api("resign",{id:G.gid}));return;case"abort":onView(await api("abort",{id:G.gid}));return;
-    case"doffer":onView(await api("draw",{id:G.gid,do:"offer"}));return;case"daccept":onView(await api("draw",{id:G.gid,do:"accept"}));return;case"ddecline":onView(await api("draw",{id:G.gid,do:"decline"}));return;
+    case"resign":if(confirm("Resign this game?"))onView(await gapi("resign",{id:G.gid},G.gid));return;case"abort":onView(await gapi("abort",{id:G.gid},G.gid));return;
+    case"doffer":onView(await gapi("draw",{id:G.gid,do:"offer"},G.gid));return;case"daccept":onView(await gapi("draw",{id:G.gid,do:"accept"},G.gid));return;case"ddecline":onView(await gapi("draw",{id:G.gid,do:"decline"},G.gid));return;
     case"rematch":{const r=await api("rematch",{id:G.gid});if(r.id)return openOnline(r.id);$("#ov").hidden=true;say("Rematch requested! Waiting for them... \uD83D\uDC3E","\uD83D\uDE3A");return}}}
   catch(e){if(G.mode==="lobby"){G.lerr=e.message;drawLobby()}else say(e.message,"\uD83D\uDE3F")}}
 function lobbyTickNow(){clearTimeout(timer);lobbyTick()}

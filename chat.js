@@ -4,9 +4,11 @@
 //     and calls also work on networks that block peer-to-peer traffic. Sound and picture are never saved.
 //   - pictures can only come from the GIF sites below or from a profile picture this server checked, so a message can't
 //     load something from a stranger's server.
+//   - photos and files people send are only handed to signed-in people who can see that message (GET /chatfile/<id>).
+//     Small ones are saved like the chat itself, big ones wait encrypted on this server's disk for a day at most.
 //   - saved data (messages, profiles) is encrypted with SESSION_SECRET before it leaves this server. Without that secret
 //     nothing is written to GitHub and chat lasts until the server restarts.
-const crypto = require("crypto"), zlib = require("zlib"), accounts = require("./accounts");
+const crypto = require("crypto"), zlib = require("zlib"), fs = require("fs"), os = require("os"), path = require("path"), accounts = require("./accounts");
 
 const CHANNELS = [["general", "Talk about anything"], ["gaming", "Games, clips and finding people to play with"], ["memes", "GIFs and jokes"]];
 const KEEP = 300, KEEP_G = 200, MAXLEN = 2000, MAX_GROUP = 25, MAX_CALL = 8, DAY = 864e5, SAVE_MS = +process.env.CHAT_SAVE_MS || 5 * 6e4;
@@ -17,7 +19,7 @@ const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u00
 const line = (s, n) => clean(String(s ?? "").replace(/\s+/g, " "), n);
 
 // ---- data ----
-const blank = () => ({ v: 1, n: 1, conv: {}, prof: {}, block: {}, read: {}, mute: {}, reports: [], made: {} });
+const blank = () => ({ v: 1, n: 1, conv: {}, prof: {}, block: {}, read: {}, mute: {}, reports: [], made: {}, files: {} });
 let db = blank(), ready = null, dirty = false, saveT = 0;
 const channels = () => { for (const [n, about] of CHANNELS) { const id = "c:" + n; db.conv[id] = { msgs: [], ...(db.conv[id] || {}), id, t: "ch", name: n, about }; } };
 const FILE = "chat.dat", pics = new Map(); // id -> {type, buf}; loaded again from storage when needed
@@ -132,6 +134,48 @@ async function keepPic(v, max) {
 }
 async function loadPic(id) { let p = pics.get(id); if (p) return p; const inUse = Object.values(db.prof).some(x => (x.av || "").endsWith(id) || (x.bn || "").endsWith(id)); if (!inUse) return null; const raw = accounts.unpack(await accounts.fileRead("chatpics/" + id + ".dat")); if (!raw) return null; p = { type: raw.subarray(1, 1 + raw[0]).toString(), buf: raw.subarray(1 + raw[0]) }; pics.set(id, p); return p; }
 
+// ---- photos and files in messages ----
+const FILE_SMALL = 7e5, FILE_MAX = 8e6, FILE_DAY = 4e7, TMP_MAX = 3e8, held = new Map(); let heldSize = 0, savedDay = "", savedN = 0, tmpDir = "";
+const tmpFile = id => { if (!tmpDir) { tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ratchat-")); process.once("exit", () => { try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {} }); } return path.join(tmpDir, id); };
+const picKind = b => kind(b) || (/^GIF8[79]a/.test(b.subarray(0, 6).toString("latin1")) ? "image/gif" : null);
+const fileName = s => line(String(s || "").replace(/[\\/:*?"<>|]/g, "_"), 100).replace(/^\.+/, "") || "file";
+function hold(id, buf) { if (held.has(id)) return; held.set(id, buf); heldSize += buf.length; for (const [o, b] of held) { if (heldSize < 4e7 || o === id) break; held.delete(o); heldSize -= b.length; } }
+const drop = id => { const b = held.get(id); if (b) { held.delete(id); heldSize -= b.length; } };
+const fileUsed = () => { const s = new Set(); for (const c of Object.values(db.conv)) for (const m of c.msgs) for (const f of m.f || []) s.add(f.i); for (const r of db.reports) for (const f of r.f || []) s.add(f.i); return s; };
+function tidyFiles() { // attachments whose message is gone, uploads nobody sent, and big files after a day
+  const used = fileUsed(), now = Date.now();
+  for (const [id, f] of Object.entries(db.files)) { if (used.has(id) ? !(f.tmp && now > f.tmp) : now - f.at < 36e5) continue; delete db.files[id]; drop(id); touch(); if (f.tmp) fs.rm(tmpFile(id), { force: true }, () => {}); else if (accounts.canStore) accounts.fileWrite("chatfiles/" + id + ".dat", "", "removed chat file").catch(e => console.error("chat:", e.message)); }
+}
+let tidyT = 0; const tidySoon = () => { clearTimeout(tidyT); tidyT = setTimeout(tidyFiles, 4000); tidyT.unref(); }; setInterval(() => { if (ready) tidyFiles(); }, 6e5).unref();
+const mayPost = (c, v) => { // who can add photos and files here
+  if (v.t === "ch") { const u = db.mute[c.key]; if (u > Date.now()) throw fail(`You're timed out from the channels for ${Math.ceil((u - Date.now()) / 6e4)} more min`, 403); }
+  if (v.t === "dm") { const o = [...v.m, ...v.p].find(k => k !== c.key); if (!own(dir, o) || blocked(o, c.key) || blocked(c.key, o)) throw fail("You can't message this person", 403); if (v.p.length) throw fail("Photos and files work once they accept your message", 403); }
+};
+async function takeFile(req, me, conv, name) {
+  await start(); await refresh(); const c = { key: me.key }, v = get(conv, me.key, true); mayPost(c, v); const len = +req.headers["content-length"] || 0; if (len > FILE_MAX) throw fail("Files can be up to 8 MB", 413);
+  limit(me.key, "file", 15, 6e5, "You sent a lot of files. Wait a few minutes."); const parts = []; let n = 0;
+  for await (const d of req) { n += d.length; if (n > FILE_MAX) throw fail("Files can be up to 8 MB", 413); parts.push(d); } if (!n) throw fail("That file is empty");
+  const buf = Buffer.concat(parts), pic = picKind(buf), id = rid(12), f = { k: me.key, c: v.id, n: fileName(name), s: n, at: Date.now() }; if (pic) f.p = pic;
+  const today = new Date().toISOString().slice(0, 10); if (savedDay !== today) { savedDay = today; savedN = 0; }
+  if (n <= FILE_SMALL && savedN + n < FILE_DAY && accounts.canStore) { savedN += n; accounts.fileWrite("chatfiles/" + id + ".dat", accounts.pack(buf), "saved chat file").catch(e => console.error("chat:", e.message)); }
+  else { if (Object.values(db.files).reduce((a, x) => a + (x.tmp ? x.s : 0), 0) + n > TMP_MAX) throw fail("RatChat's space for big files is full right now. Try a smaller one.", 507); f.tmp = f.at + DAY; await fs.promises.writeFile(tmpFile(id), accounts.pack(buf), { mode: 0o600 }); }
+  db.files[id] = f; hold(id, buf); touch(); return { i: id, n: f.n, s: n, p: pic ? 1 : undefined, x: f.tmp };
+}
+async function giveFile(id, me) {
+  await start(); const f = own(db.files, id) ? db.files[id] : null, has = m => (m.f || []).some(x => x.i === id); if (!f || (f.tmp && Date.now() > f.tmp)) return null;
+  const v = db.conv[f.c], sees = v && seat(v, me.key) && v.msgs.some(has), mod = me.ban && db.reports.some(has), mine = f.k === me.key && v && seat(v, me.key); if (!sees && !mod && !mine) return null;
+  let buf = held.get(id); if (!buf) { buf = accounts.unpack(f.tmp ? await fs.promises.readFile(tmpFile(id), "utf8").catch(() => null) : await accounts.fileRead("chatfiles/" + id + ".dat")); if (!buf) return null; hold(id, buf); } return { f, buf };
+}
+async function fileRoute(req, res, id) {
+  const out = (code, o) => { if (res.headersSent) return; res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store", ...(code >= 400 && req.method === "POST" ? { connection: "close" } : {}) }); res.end(JSON.stringify(o)); };
+  try {
+    const me = await accounts.chatUser({ token: (req.headers.authorization || "").replace(/^Bearer /, ""), device: req.headers["x-device"], cookie: req.headers.cookie }); if (!me) return out(401, { error: "Sign in first" });
+    if (!id) { if (req.method !== "POST") return out(405, { error: "Use POST" }); let n = ""; try { n = decodeURIComponent(req.headers["x-name"] || ""); } catch (_) {} return out(200, await takeFile(req, me, req.headers["x-chat"], n)); }
+    if (req.method !== "GET") return out(405, { error: "Use GET" }); const g = await giveFile(id, me); if (!g) return out(404, { error: "This file isn't here anymore" });
+    res.writeHead(200, { "content-type": g.f.p || "application/octet-stream", "content-length": g.buf.length, "content-disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(g.f.n).replace(/['()*]/g, x => "%" + x.charCodeAt(0).toString(16)), "cache-control": "private, no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox" }); res.end(g.buf);
+  } catch (e) { if (!e.shown) console.error("chat:", e.message); out(e.shown ? e.code : 500, { error: e.shown ? e.message : "Something went wrong, try again" }); }
+}
+
 // reaction GIFs come through this server: that site only answers apps that say who they are, and this way it never sees who is chatting
 const reacts = new Map(); let reactSize = 0;
 async function reactGif(cat, id) {
@@ -167,10 +211,12 @@ function joinCall(c, id, video) {
   for (const [n, o] of x.peers) if (o !== c) { c.need.set(n, 1); o.need.set(c.peer, 1); if (o.cs.cam || o.cs.scr) o.ws.json({ e: "key" }); }
   tellCall(id); return { ...callView(id), you: c.peer };
 }
-// a media frame is [kind, time x4, data]; kind 1 = sound, 2 = full picture, 3 = change to the last picture. The receiver gets the sender's number in front.
+const BOARD = new Set(["horn", "trombone", "rimshot", "tada", "drum", "crickets", "quack", "boing", "laser", "fart", "squeak", "drop", "right", "wrong", "clap", "dun"]); // the built-in soundboard; the browsers make these sounds themselves
+// a media frame is [kind, time x4, data]; kind 1 = sound, 2 = full picture, 3 = change to the last picture, 4 = somebody's own soundboard sound (at most 5 seconds). The receiver gets the sender's number in front.
 function media(c, d) {
   const x = c.call && calls.get(c.call); if (!x || d.length < 6) return; const t = d[0], now = Date.now();
   if (now - c.mAt > 1000) { c.mAt = now; c.mN = 0; } c.mN += d.length; if (c.mN > 260e3) return; // about 2 Mbit/s for one person
+  if (t === 4) { if (d.length > 82e3 || now - (c.sbAt || 0) < 1500) return; c.sbAt = now; const o4 = Buffer.concat([Buffer.from([c.peer]), d]); for (const o of x.peers.values()) if (o !== c && o.ws.busy() < 5e5) o.ws.raw(2, o4); return; }
   if (t === 1 ? !c.cs.mic || d.length > 2000 : (t !== 2 && t !== 3) || !(c.cs.cam || c.cs.scr)) return;
   const out = Buffer.concat([Buffer.from([c.peer]), d]);
   for (const o of x.peers.values()) {
@@ -195,13 +241,14 @@ const ops = {
   async find(c, b) { limit(c.key, "find", 20, 6e4); await refresh(); return { u: card(userKey(b.n)) }; },
   hist(c, b) { const v = get(b.c, c.key), end = +b.before || Infinity, l = v.msgs.filter(m => m.i < end), out = l.slice(-50); return { m: out, more: l.length > out.length }; },
   send(c, b) {
-    const v = get(b.c, c.key), x = clean(b.x, MAXLEN), g = b.g ? gifUrl(b.g.u) : null; if (b.g && !g) throw fail("GIFs can only come from GIPHY, Tenor or KLIPY"); if (!x && !g) throw fail("Nothing to send");
+    const v = get(b.c, c.key), x = clean(b.x, MAXLEN), g = b.g ? gifUrl(b.g.u) : null; if (b.g && !g) throw fail("GIFs can only come from GIPHY, Tenor or KLIPY"); const f = [...new Set(Array.isArray(b.f) ? b.f.map(String) : [])].slice(0, 4); if (!x && !g && !f.length) throw fail("Nothing to send");
+    for (const i of f) if (!own(db.files, i) || db.files[i].k !== c.key || db.files[i].c !== v.id || db.files[i].sent) throw fail("That file didn't upload. Try again."); if (f.length) mayPost(c, v);
     if (SECRETS.test(x)) throw fail("Not sent: that contains a login token. Anyone who has it can take over your account, so never share it.");
     if (v.t === "ch") { const u = db.mute[c.key]; if (u > Date.now()) throw fail(`You're timed out from the channels for ${Math.ceil((u - Date.now()) / 6e4)} more min`, 403); }
     if (v.t === "dm") { const o = [...v.m, ...v.p].find(k => k !== c.key); if (!own(dir, o)) throw fail("That account doesn't exist anymore"); if (blocked(o, c.key)) throw fail("You can't message this person"); if (blocked(c.key, o)) throw fail("You blocked this person"); if (v.p.includes(o)) { if (!v.msgs.length && (db.prof[o] || {}).nodm) throw fail(nm(o) + " isn't taking messages from new people"); if (v.msgs.length >= 5) throw fail("Wait until they accept your message"); if (!v.msgs.length) limit(c.key, "newdm", 10, 36e5, "You've messaged a lot of new people. Try again later."); } }
     limit(c.key, "send", 7, 8000, "You're sending messages too fast");
     if (v.p && v.p.includes(c.key)) ops.accept(c, b);
-    const m = { k: c.key }; if (x) m.x = x; if (g) m.g = { u: g, w: size(b.g.w), h: size(b.g.h), a: line(b.g.a, 80) }; const r = +b.r && v.msgs.find(y => y.i === +b.r); if (r && r.k) m.r = r.i;
+    const m = { k: c.key }; if (x) m.x = x; if (f.length) m.f = f.map((i, n) => { const q = db.files[i], z = (Array.isArray(b.fs) && b.fs[n]) || []; q.sent = 1; return { i, n: q.n, s: q.s, p: q.p ? 1 : undefined, x: q.tmp, w: q.p ? size(z[0]) : undefined, h: q.p ? size(z[1]) : undefined }; }); if (g) m.g = { u: g, w: size(b.g.w), h: size(b.g.h), a: line(b.g.a, 80) }; const r = +b.r && v.msgs.find(y => y.i === +b.r); if (r && r.k) m.r = r.i;
     const first = v.t === "dm" && !v.msgs.length; if (first) { v.msgs.push(m); m.i = 0; pushConv(v); v.msgs.pop(); } add(v, m); (db.read[c.key] = db.read[c.key] || {})[v.id] = m.i; return { i: m.i };
   },
   edit(c, b) { const v = get(b.c, c.key, true), m = v.msgs.find(y => y.i === +b.i), x = clean(b.x, MAXLEN); if (!m || m.k !== c.key) throw fail("You can only edit your own messages", 403); if (!x || SECRETS.test(x)) throw fail("That can't be sent"); limit(c.key, "edit", 10, 2e4); m.x = x; m.e = 1; touch(); each(members(v), { e: "upd", c: v.id, m }); },
@@ -209,7 +256,7 @@ const ops = {
     const v = own(db.conv, String(b.c)) ? db.conv[b.c] : null, n = v ? v.msgs.findIndex(y => y.i === +b.i) : -1; if (n < 0) throw fail("That message is already gone", 404); const m = v.msgs[n], rep = db.reports.some(r => r.c === v.id && r.i === m.i);
     if (!(m.k === c.key && seat(v, c.key)) && !(c.ban && (v.t === "ch" || rep))) throw fail("You can't delete that", 403);
     if (m.k !== c.key && (dir[m.k] || {}).role === "owner") throw fail("The owner's messages can't be deleted", 403);
-    v.msgs.splice(n, 1); touch(); each(v.t === "ch" ? conns.keys() : [...v.m, ...v.p], { e: "del", c: v.id, i: m.i });
+    v.msgs.splice(n, 1); touch(); if (m.f) tidySoon(); each(v.t === "ch" ? conns.keys() : [...v.m, ...v.p], { e: "del", c: v.id, i: m.i });
   },
   react(c, b) { const v = get(b.c, c.key, true), m = v.msgs.find(y => y.i === +b.i), e = String(b.x || ""); if (!m || !m.k || e.length > 16 || !/^(\p{Extended_Pictographic}|\p{Regional_Indicator}{2})[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f\u20e3]*$/u.test(e)) throw fail("That reaction doesn't work"); limit(c.key, "react", 20, 1e4); m.re = m.re || {}; const l = m.re[e] || (Object.keys(m.re).length < 12 ? m.re[e] = [] : null); if (!l) throw fail("That message has enough reactions"); const at = l.indexOf(c.key); at < 0 ? l.push(c.key) : l.splice(at, 1); if (!l.length) delete m.re[e]; if (!Object.keys(m.re).length) delete m.re; touch(); each(members(v), { e: "upd", c: v.id, m }); },
   typing(c, b) { const v = get(b.c, c.key, true); if (Date.now() - (c.ty || 0) < 2000) return; c.ty = Date.now(); each(members(v), { e: "typing", c: v.id, k: c.key }, c); },
@@ -235,8 +282,8 @@ const ops = {
     if (SECRETS.test(JSON.stringify([p.dn, p.bio, p.say]))) throw fail("That contains a login token. Never share it."); db.prof[c.key] = p; touch(); showCard(c.key); return { u: card(c.key), nodm: !!p.nodm };
   },
   block(c, b) { const k = userKey(b.u, c), l = (db.block[c.key] || []).filter(x => x !== k); if (b.on) { l.push(k); const id = "d:" + [c.key, k].sort().join(":"); endCall(id); } db.block[c.key] = l; touch(); each([c.key], { e: "blocks", l }); },
-  report(c, b) { limit(c.key, "report", 10, 36e5, "You've sent a lot of reports. Try again later."); const v = get(b.c, c.key), m = v.msgs.find(y => y.i === +b.i); if (!m || !m.k || m.k === c.key) throw fail("You can't report that"); if (!db.reports.some(r => r.i === m.i && r.by === c.key)) db.reports = [...db.reports, { id: rid(), at: Date.now(), by: c.key, c: v.id, i: m.i, k: m.k, x: m.x || "", g: m.g, why: line(b.why, 200) }].slice(-100); touch(); for (const [, s] of conns) for (const o of s) if (o.ban) o.ws.json({ e: "reports", n: db.reports.length }); },
-  reports(c, b) { staffOnly(c); if (b.done) { db.reports = db.reports.filter(r => r.id !== b.done); touch(); } return { l: [...db.reports].reverse() }; },
+  report(c, b) { limit(c.key, "report", 10, 36e5, "You've sent a lot of reports. Try again later."); const v = get(b.c, c.key), m = v.msgs.find(y => y.i === +b.i); if (!m || !m.k || m.k === c.key) throw fail("You can't report that"); if (!db.reports.some(r => r.i === m.i && r.by === c.key)) db.reports = [...db.reports, { id: rid(), at: Date.now(), by: c.key, c: v.id, i: m.i, k: m.k, x: m.x || "", g: m.g, f: m.f, why: line(b.why, 200) }].slice(-100); touch(); for (const [, s] of conns) for (const o of s) if (o.ban) o.ws.json({ e: "reports", n: db.reports.length }); },
+  reports(c, b) { staffOnly(c); if (b.done) { db.reports = db.reports.filter(r => r.id !== b.done); touch(); tidySoon(); } return { l: [...db.reports].reverse() }; },
   timeout(c, b) { staffOnly(c); const k = userKey(b.u, c), r = dir[k].role; if (r === "owner" || (r === "admin" && c.role !== "owner")) throw fail("You can't time out that person", 403); const min = Math.max(0, Math.min(10080, Math.round(+b.min) || 0)); if (min) db.mute[k] = Date.now() + min * 6e4; else delete db.mute[k]; touch(); each([k], { e: "toast", x: min ? `A moderator timed you out from the channels for ${min} min` : "Your timeout is over" }); },
   async gif(c, b) { limit(c.key, "gif", 40, 6e4); return findGifs(b.src === "react" ? "react" : "giphy", line(b.s, 50), Math.max(0, Math.min(4900, +b.pos || 0))); },
   async gifkey(c, b) { if (c.role !== "owner") throw fail("Only the owner can do that", 403); const k = String(b.key || "").trim(); if (k && !/^[A-Za-z0-9]{16,64}$/.test(k)) throw fail("That doesn't look like a GIPHY API key"); if (k) try { await getJson(`${GIPHY}/v1/gifs/trending?${new URLSearchParams({ api_key: k, limit: 1 })}`); } catch (e) { throw fail(e.status === 401 || e.status === 403 ? "GIPHY says that key isn't valid" : "Couldn't reach GIPHY to check the key"); } await accounts.setConf("giphy", k ? { key: accounts.seal(k) } : null); gKeyAt = 0; everyone({ e: "giphy", on: !!(await giphyKey()) }); },
@@ -244,6 +291,7 @@ const ops = {
   hang(c) { leaveCall(c); },
   decline(c, b) { const x = calls.get(String(b.c)); if (!x || !x.rung.delete(c.key)) return; each([c.key], { e: "unring", c: b.c }); const v = db.conv[b.c]; if (v && v.t === "dm" && x.peers.size < 2) endCall(v.id); },
   state(c, b) { if (!c.call) return; c.cs = { mic: b.mic === true, cam: b.cam === true, scr: b.scr === true }; tellCall(c.call); },
+  sb(c, b) { const x = c.call && calls.get(c.call), s = String(b.s); if (!x || !BOARD.has(s)) throw fail("The soundboard works during a call"); limit(c.key, "sb", 6, 1e4, "Give the soundboard a second"); for (const o of x.peers.values()) if (o !== c) o.ws.json({ e: "sb", n: c.peer, s }); },
   need(c, b) { const x = c.call && calls.get(c.call), o = x && x.peers.get(+b.n); if (!o || o === c) return; c.need.set(+b.n, 1); if (Date.now() - (o.asked || 0) > 500) { o.asked = Date.now(); o.ws.json({ e: "key" }); } },
 };
 
@@ -287,6 +335,7 @@ function upgrade(req, socket) {
 function handle(req, res) {
   const g = MINE.exec((req.url || "").split("?")[0]);
   if (g) { reactGif(g[1], g[2]).catch(() => null).then(b => { if (!b) { res.writeHead(404); return res.end(); } res.writeHead(200, { "content-type": "image/gif", "content-length": b.length, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" }); res.end(b); }); return true; }
+  const f = /^\/chatfile(?:\/([0-9a-f]{24}))?$/.exec((req.url || "").split("?")[0]); if (f) { fileRoute(req, res, f[1]); return true; }
   const m = /^\/chatpic\/([0-9a-f]{20})$/.exec((req.url || "").split("?")[0]); if (!m) return false;
   start().then(() => loadPic(m[1])).then(p => { if (!p) { res.writeHead(404); return res.end(); } res.writeHead(200, { "content-type": p.type, "content-length": p.buf.length, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" }); res.end(p.buf); }).catch(() => { if (!res.headersSent) res.writeHead(503); res.end(); });
   return true;

@@ -196,14 +196,14 @@ body.pk-tilt #desk{animation:pktilt 5s ease-in-out infinite}@keyframes pktilt{0%
 .rat-shot{background:radial-gradient(circle at 75% 20%,#4fd1a5,#102c42 70%)}
 .win-shot{background:linear-gradient(140deg,#a7d7f1,#0878e8 55%,#071d83)}
 .theme-use{font-size:12px;font-weight:650;color:var(--acc)}
-</style><link rel="stylesheet" href="/shell/os.css?v=__V__"><link rel="stylesheet" href="/shell/themes.css?v=__V__"><link rel="stylesheet" href="/shell/ai.css?v=__V__" id="aicss"><link rel="stylesheet" href="/shell/games.css?v=__V__"></head><body>
+</style><link rel="stylesheet" href="/shell/os.css?v=__V__"><link rel="stylesheet" href="/shell/themes.css?v=__V__"><link rel="stylesheet" href="/shell/ai.css?v=__V__" id="aicss"><link rel="stylesheet" href="/shell/games.css?v=__V__"><link rel="stylesheet" href="/shell/uno.css?v=__V__"><link rel="stylesheet" href="/shell/extras.css?v=__V__"></head><body>
 <div id="wall" hidden></div>
 <canvas id="bg"></canvas>
 <div id="boot"><div><svg class="blogo" viewBox="0 0 120 120"><circle class="dr hd" pathLength="1" cx="30" cy="36" r="17"/><circle class="dr hd" pathLength="1" cx="90" cy="36" r="17"/><circle class="fd" cx="30" cy="36" r="9" style="fill:var(--acc);opacity:.35"/><circle class="fd" cx="90" cy="36" r="9" style="fill:var(--acc);opacity:.35"/>
 <path class="dr hd" pathLength="1" d="M28 62C28 44 42 34 60 34s32 10 32 28c0 16-10 28-24 34l-8 5-8-5C38 90 28 78 28 62z"/><path class="dr" pathLength="1" d="M42 84L10 77M42 91L12 98M78 84l32-7M78 91l30 7"/>
 <circle class="fd" cx="46" cy="60" r="4.5" style="fill:var(--acc)"/><circle class="fd" cx="74" cy="60" r="4.5" style="fill:var(--acc)"/><circle class="fd" cx="60" cy="88" r="5" style="fill:var(--acc2)"/></svg><div id="bl">RAT<b>OS</b></div><pre id="blog"></pre><div id="bbar"><i></i></div><small>Press any key to skip</small></div></div>
 <div id="setup" hidden><div class="su" id="suc"></div><div class="snav" id="snav"></div></div>
-<div id="lock"><div><h1 id="lt"></h1><p id="ld"></p><div class="lav">R</div><div class="lnm">Rat</div><form id="lf"><input id="lu" placeholder="Username" autocomplete="username" maxlength="20"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus><div id="le"></div><button class="go" type="submit">Sign in</button></form></div></div>
+<div id="lock"><div><h1 id="lt"></h1><p id="ld"></p><div class="lav">R</div><div class="lnm">Rat</div><div id="lsay" hidden></div><form id="lf"><input id="lu" placeholder="Username" autocomplete="username" maxlength="20"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus><div id="le"></div><button class="go" type="submit">Sign in</button></form></div></div>
 <div id="desk"><div id="icons"></div></div>
 <div id="menubar"><button data-m="rat" title="RatOS" aria-label="RatOS menu"><svg class="mk0" viewBox="0 0 120 120" width="17" height="17"><g style="fill:none;stroke:currentColor;stroke-width:9;stroke-linecap:round"><circle cx="30" cy="36" r="17"/><circle cx="90" cy="36" r="17"/><path d="M28 62C28 44 42 34 60 34s32 10 32 28c0 16-10 28-24 34l-8 5-8-5C38 90 28 78 28 62z"/></g></svg><svg class="mk1" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 7.200c1.300 0 2.500-1 4.200-1 1.600 0 3 .8 3.900 2-3 1.900-2.600 6.200.6 7.600-.8 2.200-2.500 5.200-4.500 5.200-1.300 0-1.900-.8-3.700-.8s-2.400.8-3.700.8C6 21 3.600 16.500 3.600 12.900c0-3.900 2.400-6.500 5-6.500 1.500 0 2.400.8 3.400.8zM12 5.800c-.1-2.200 1.600-4 3.700-4.200.2 2.300-1.700 4.200-3.700 4.200z"/></svg></button><b id="mbapp">Desktop</b>
 <button data-m="File">File</button><button data-m="View">View</button><button data-m="Window">Window</button><button data-m="Help">Help</button><div class="mr"></div></div><div id="snap"></div>
@@ -489,7 +489,7 @@ $("#lf").onsubmit=async e=>{e.preventDefault();const L=$("#lock"),er=$("#le");er
 
 const SP=()=>{let l="";for(let i=0;i<12;i++){const a=i*Math.PI/6,r=[27,19,24,16,28,18][i%6],c=Math.cos(a),n=Math.sin(a);l+=`<path d="M${(32+c*8).toFixed(1)} ${(32+n*8).toFixed(1)}L${(32+c*r).toFixed(1)} ${(32+n*r).toFixed(1)}"/>`}return l};
 const SPARK=(n,c)=>`<svg viewBox="0 0 64 64" width="${n}" height="${n}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round">${SP()}</svg>`;
-const CORE=[["chat","","RatChat",()=>openChat()],["tiktok","","TikTok",()=>openTube("tt")],["music","","RatMusic",()=>openMusic()],["ai","","Assistant",openAI],["proxy","","OPSEC",()=>openOpsec()],["yt","","YouTube",()=>openTube("yt")],["files","","Files",()=>openFiles()],["settings","","Settings",()=>openSettings()],["games","","Games",()=>openGames()],["canvas","","Canvas",openCanvas],["ps","","PowerSchool",openPS],["gta6","","Grand Theft Auto VI port",openGTA6],["ratdos","","RATDoS",openRat],["acct","","Account",openAccount],["bgs","","Backgrounds",openBgPicker],["store","","App Store",openStore],["trash","","Recycle Bin",()=>openFiles("trash")]];
+const CORE=[["chat","","RatChat",()=>openChat()],["tiktok","","TikTok",()=>openTube("tt")],["music","","RatMusic",()=>openMusic()],["ai","","Assistant",openAI],["proxy","","OPSEC",()=>openOpsec()],["yt","","YouTube",()=>openTube("yt")],["files","","Files",()=>openFiles()],["settings","","Settings",()=>openSettings()],["games","","Games",()=>openGames()],["canvas","","Canvas",openCanvas],["ps","","PowerSchool",openPS],["gta6","","Grand Theft Auto VI port",openGTA6],["uno","","UNO",()=>openUno()],["clock","","Clock",()=>openClock()],["cal","","Calendar",()=>openCal()],["cam","","Camera",()=>openCam()],["rec","","Recorder",()=>openRec()],["snip","","Screenshot",()=>openSnip()],["tasks","","Task Manager",()=>openTasks()],["ratdos","","RATDoS",openRat],["acct","","Account",openAccount],["bgs","","Backgrounds",openBgPicker],["store","","App Store",openStore],["trash","","Recycle Bin",()=>openFiles("trash")]];
 const APPS=[];
 /* ---- installed apps, custom apps, app store, movable icons ---- */
 const PICK=["#3b82f6","#8b5cf6","#ec4899","#ef4444","#f59e0b","#10b981","#14b8a6","#6366f1"];
@@ -635,7 +635,7 @@ function setMe(me){const was=rightsOf(ME),who0=ME&&ME.username;ME=me;if(me&&me.u
   if(was!==rightsOf(me)){rebuildApps();renderShell();if(!(me&&me.can&&me.can.prank))closeW("prank");if(!(me&&me.role==="owner")){closeW("gimp");closeW("oterm");closeW("rview")}if(!isStaff()){closeW("canvas");closeW("ps")}}
   if(me&&who0===me.username&&pollT)return;clearTimeout(pollT);pollT=0;if(me)pollOnce()}
 /* ---- timeouts, messages from the owner, desktop view ---- */
-let LOCKED=null,lockT=0;const LOCKALIAS={yt:/^yt2?$/,proxy:/^(proxy|web)$/,store:/^(store|games$|g_|cat:|play:|gn_|chess|snake|gta6)/,files:/^(files|f:|view)/};
+let LOCKED=null,lockT=0;const LOCKALIAS={yt:/^yt2?$/,proxy:/^(proxy|web)$/,store:/^(store|games$|g_|cat:|play:|gn_|chess|snake|gta6|uno$)/,files:/^(files|f:|view)/};
 const lockLeft=()=>LOCKED?Math.max(0,LOCKED.end-Date.now()):0;
 function isLocked(id){if(!lockLeft()||/^(acct|settings)$/.test(id))return false;return LOCKED.apps.some(a=>a==="*"||a===id||(LOCKALIAS[a]&&LOCKALIAS[a].test(id)))}
 const lockWhen=()=>{const m=Math.ceil(lockLeft()/6e4);return m<60?m+" minute"+(m===1?"":"s"):m<2880?Math.ceil(m/60)+" hours":Math.ceil(m/1440)+" days"};
@@ -1400,7 +1400,7 @@ function openRat(){openWin("ratdos","RATDoS",760,560,b=>{b.classList.add("rd");
 /* ---- setup assistant (fake) ---- */
 const LANGS=["Hello","Hola","Bonjour","\u4f60\u597d","\u3053\u3093\u306b\u3061\u306f","Hallo","Ciao","Ol\u00e1","\uc548\ub155\ud558\uc138\uc694","\u041f\u0440\u0438\u0432\u0435\u0442","\u0645\u0631\u062d\u0628\u0627","\u0928\u092e\u0938\u094d\u0924\u0947"],REG=["United States","Canada","United Kingdom","Australia","Germany","France","Japan","Brazil","India","Mexico"];
 const su={region:LS.get("region","United States"),name:LS.get("name","")};let suT;
-function applyName(){const n=LS.get("name","")||"Rat";document.querySelectorAll(".lnm,#stu b").forEach(e=>e.textContent=n);document.querySelectorAll(".lav").forEach(e=>e.textContent=n[0].toUpperCase())}
+function applyName(){profDraw()}
 function setupDone(){clearInterval(suT);LS.set("setupDone",true);$("#setup").style.opacity=0;setTimeout(()=>{$("#setup").hidden=true;$("#setup").style.opacity="";focusLock()},600)}
 function setupGo(n){clearInterval(suT);$("#setup").hidden=false;let h="";
   if(n===0){h='<div class="hi" id="hi">Hello</div>';let i=0;suT=setInterval(()=>{const e=$("#hi");if(!e)return;e.textContent=LANGS[++i%LANGS.length];e.style.animation="none";void e.offsetWidth;e.style.animation=""},1800)}
