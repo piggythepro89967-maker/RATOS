@@ -561,6 +561,9 @@
       "voiceId": "4877abd965af4a9abaaaf124e3619115",
       "model": "s3-pro-free",
       "voices": []
+    },
+    "giphy": {
+      "key": "9az6LfO71oC1wbaU.YrVM+16tJ7L7fub2oC9Kbw==.N0yUc7+xiph1dOVMxGJ3JuEQxujr0Hl38YsO4qrJw+U="
     }
   },
   "bans": {
