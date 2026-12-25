@@ -29,8 +29,8 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798160641917,
-        "theme": "chromeos",
+        "at": 1798160760020,
+        "theme": "mac",
         "look": {
           "ratos": {
             "mode": "light",
@@ -60,7 +60,7 @@
             "mode": "light",
             "acc": 8,
             "own": "#1a73e8",
-            "wall": "bg:14"
+            "wall": "bg:15"
           },
           "ubuntu": {
             "mode": "dark",
