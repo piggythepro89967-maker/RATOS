@@ -29,7 +29,7 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798205969607,
+        "at": 1798206405261,
         "theme": "chromeos",
         "look": {
           "ratos": {
@@ -57,8 +57,8 @@
             "wall": "bg:23"
           },
           "chromeos": {
-            "mode": "light",
-            "acc": 8,
+            "mode": "dark",
+            "acc": 7,
             "own": "#1a73e8",
             "wall": "bg:15"
           },
@@ -71,7 +71,7 @@
         },
         "align": "center",
         "one": true,
-        "glass": false,
+        "glass": true,
         "motion": true,
         "fps": 60,
         "h24": false,
