@@ -82,6 +82,7 @@ function applyScreen() { for (const [id, v] of [["dim", (100 - OS.bright) / 100 
 let z = 10, activeId = null; const wins = {};
 const deskBox = () => { const d = $("#desk"); return { w: d.clientWidth, h: d.clientHeight, x: d.offsetLeft, y: d.offsetTop }; };
 function openWin(id, title, w, h, build) {
+  if (isLocked(id)) return lockSay();
   if (wins[id]) return showWin(id);
   document.querySelectorAll(".win.closing").forEach(e => e.remove());
   const D = deskBox(), n = Object.keys(wins).length, old = LS.get("winpos", {})[id], el = document.createElement("div");
@@ -162,7 +163,7 @@ addEventListener("resize", () => { const D = deskBox(); for (const { el, snap } 
 
 /* ---- taskbar: pinned apps, then whatever else is running ---- */
 const appOf = id => APPS.find(a => a[0] === id), appName = id => (appOf(id) || [])[2] || (wins[id] && (wins[id].el.querySelector(".tb b").textContent || wins[id].title)) || "App";
-const runApp = id => { const a = appOf(id); if (a) a[3](); };
+const runApp = id => { const a = appOf(id); if (a) isLocked(id) ? lockSay() : a[3](); };
 let PINS = LS.get("pins", null), SPINS = LS.get("spins", null), RECENT = LS.get("recent", []);
 const isPin = id => PINS.includes(id);
 function togglePin(id) { PINS = isPin(id) ? PINS.filter(x => x !== id) : [...PINS, id]; LS.set("pins", PINS); dock(); }

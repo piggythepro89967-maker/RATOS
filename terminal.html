@@ -22,7 +22,7 @@ body.hands #main:not(.talk) #ask{position:absolute;left:50%;top:50%;transform:tr
 <div id="main"><div id="bg"></div>
 <div id="top"><b>Terminal</b><span id="mode"></span><button class="t" data-bg="eye">Eye</button><button class="t" data-bg="hands">Hands</button><button class="t" data-bg="off">Plain</button><button class="t" id="new">New file</button></div>
 <div id="out" role="log" aria-label="Output" tabindex="0"></div>
-<div id="lead">Python, HTML or a command. Try <span style="color:var(--hot)">help</span>.</div>
+<div id="lead">Python, HTML or a command. Try <span style="color:var(--hot)">help</span> or <span style="color:var(--hot)">/cmds</span>.</div>
 <div id="ask"><span id="ps">&gt;</span><textarea id="in" rows="1" aria-label="Command line" placeholder="Type here and press Enter" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea><button id="go" aria-label="Run"></button></div></div>
 <div id="side" hidden><div id="bar"><input id="fn" aria-label="File name" spellcheck="false" autocapitalize="off"><button class="t" id="tc">Code</button><button class="t" id="tv">Page</button><button class="t" id="sv">Save</button><button class="t run" id="rn">Run</button><button class="t" id="xs" aria-label="Close the file">Close</button></div><textarea id="code" aria-label="Code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea><iframe id="view" title="Page" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads" hidden></iframe></div>
 <script src="/shell/termbg.js"></script>
@@ -73,6 +73,8 @@ function newFile(n){const i=n.lastIndexOf("."),a=i>0?n.slice(0,i):n,x=i>0?n.slic
 /* ---- Python: Pyodide (real Python built for the browser) in a worker made from a data: address. Browsers give such a worker no origin and no storage, so code run here can't touch RatOS, the account or saved data ---- */
 const PYV="314.0.8",CDN=`https://cdn.jsdelivr.net/pyodide/v${PYV}/full/`;
 const WORKER=function(CDN){
+  // rarely the engine throws a stray error of its own between commands. Python keeps working after it, so it must not end the session
+  let up=false;self.addEventListener("error",e=>{if(!up)return;e.preventDefault();if(!/NoGil|GIL not held/.test(e.message))post("out",[["e",e.message+"\n"]])});self.addEventListener("unhandledrejection",e=>{if(up)e.preventDefault()});
   let py,ask,n=0,secN=0,sec=0,buf=[],last=0;const post=(t,d)=>{flush();postMessage({t,d})},flush=()=>{if(!buf.length)return;let b=buf,k=0;buf=[];last=Date.now();for(const x of b)if(x[1].length>30000){k+=x[1].length-30000;x[1]=x[1].slice(-30000)}if(k)b=[["m","\n("+k+" characters skipped)\n"],...b];postMessage({t:"out",d:b})};
   // every write shows at once, unless a program prints like mad: then the writes are sent in bundles
   const out=c=>{const d=new TextDecoder;return{write:b=>{const s=d.decode(b,{stream:true}),l=buf[buf.length-1],now=Date.now();if(l&&l[0]===c&&l[1].length<2e6)l[1]+=s;else if(l&&l[0]===c)l[1]=l[1].slice(-30000)+s;else buf.push([c,s]);if(now-sec>1000){sec=now;secN=0}if(secN<150||now-last>250){secN++;flush()}return b.length}}};
@@ -125,9 +127,9 @@ def _figs():
             o.append(base64.b64encode(b.getvalue()).decode())
         p.close("all")
     return o
-`);post("up",py.runPython("sys.version.split()[0]"))})();
+`);up=true;post("up",py.runPython("sys.version.split()[0]"))})();
   boot.catch(e=>post("dead",String(e.message||e)));
-  const F=k=>py.globals.get(k),fail=e=>{const m=String(e&&e.message||e);if(e&&e.type==="SystemExit"){const c=/SystemExit: (.*)/.exec(m);if(c&&c[1]&&c[1]!=="0")post("out",[["e","Exit: "+c[1]+"\n"]]);return}
+  const kept={},F=k=>kept[k]||(kept[k]=py.globals.get(k)),fail=e=>{const m=String(e&&e.message||e);if(e&&e.type==="SystemExit"){const c=/SystemExit: (.*)/.exec(m);if(c&&c[1]&&c[1]!=="0")post("out",[["e","Exit: "+c[1]+"\n"]]);return}
     const l=m.split("\n"),i=l.findIndex(x=>/File "(?!\/lib\/)/.test(x));post("out",[["e",(i>0&&/^Traceback/.test(l[0])?[l[0],...l.slice(i)].join("\n"):m).replace(/\n*$/,"\n")]])};
   const libs=s=>py.loadPackagesFromImports(s,{messageCallback:m=>/^Loading/.test(m)&&post("note",m),errorCallback:()=>{}}).catch(()=>{});
   onmessage=async({data:q})=>{if(q.t==="answer"){const r=ask;ask=null;r&&r(q.d);return}try{await boot}catch(_){return}
@@ -160,7 +162,7 @@ async function runFile(n,args){try{const src=await fs.read(n);if(PY.busy)return 
 /* ---- commands ---- */
 const when=t=>t?new Date(t).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}):"";
 const CMD={
-  help:["","Show this list",()=>{const l=Object.entries(CMD).filter(c=>c[1][1]);say(table(l.map(([k,c])=>["  "+k+" "+c[0],c[1]])));say("Anything else is run as Python. Text that starts with < opens as a web page.","m")}],
+  help:["","Show this list",()=>{const l=Object.entries(CMD).filter(c=>c[1][1]&&!OWNER.includes(c[0]));say(table(l.map(([k,c])=>["  "+k+" "+c[0],c[1]])));say("Anything else is run as Python. Text that starts with < opens as a web page.","m")}],
   new:["file","Make a .py or .html file and edit it",a=>newFile(a[0]||"main.py")],edit:["file","Open a file in the editor",async a=>{const n=need(a[0],"edit main.py");fs.find(n)?openEd(fs.find(n).name,await fs.read(n)):newFile(n)}],
   run:["file","Run a .py file, or show an .html file",async a=>{const n=need(a[0],"run main.py");if(/\.html?$/i.test(n))showPage(await fs.read(n));else await runFile(n,a.slice(1))}],
   ls:["","List your files",()=>{const l=fs.list();say(l.length?table(l.map(f=>["  "+f.name,f.size+" bytes",when(f.at)])):"No files yet. Type new main.py to make one.",l.length?"":"m")}],
@@ -173,11 +175,28 @@ const CMD={
   audit:["","The last 20 moderation actions",async()=>{const{audit}=await H.api("audit");say(audit.length?table(audit.slice(0,20).map(x=>[when(x.at),x.by,x.act,x.target,x.detail||""])):"Nothing yet.")}],
   ban:["name minutes reason","Ban someone. Minutes can be forever",async a=>{const m=a[1]==="forever"?null:Number(a[1]);if(!a[0]||m!==null&&!(m>0))throw new Error("Type it like this: ban Name 60 being rude");if(await H.mod("ban",{username:a[0],minutes:m,reason:a.slice(2).join(" ")}))say(a[0]+" is banned "+(m===null?"forever.":"for "+m+" minutes."),"g");else say("Cancelled.","m")}],
   unban:["name","End someone's ban",async a=>{const n=need(a[0],"unban Name");say(await H.mod("unban",{username:n})?n+" is unbanned.":"Cancelled.","g")}],
+  cmds:["","Show the owner commands",()=>{say(table(OWNER.map(k=>["  /"+k+" "+CMD[k][0],CMD[k][1]])));say("The / is optional. Minutes can be 1 to 43200. Banning, timeouts and roles ask for your admin PIN.","m")}],
+  view:["name","See their RatOS desktop and mouse, after they allow it",a=>watch(need(a[0],"view Name"),false)],control:["name","See and control their RatOS desktop, after they allow it",a=>watch(need(a[0],"control Name"),true)],unview:["","Stop viewing or controlling",()=>say(H.unview()?"Stopped.":"You aren't viewing a desktop.","m")],
+  timeout:["name minutes apps reason","Lock someone's apps for a while",async a=>{const m=Number(a[1]);if(!a[0]||!(m>0))throw new Error("Type it like this: timeout Name 30 all being rude\nOr only some apps: timeout Name 30 ratchat,tiktok");let i=2,apps=["*"],nm="All apps";const l=(a[2]||"").split(",").filter(Boolean),f=l.map(x=>H.app(x));if(/^(all|everything)$/i.test(a[2]||""))i=3;else if(l.length&&f.every(Boolean)){apps=f.map(x=>x[0]);nm=f.map(x=>x[1]).join(", ");i=3}else if(l.length>1)throw new Error("I don't know the app "+l[f.findIndex(x=>!x)]);
+    if(apps.some(x=>x==="acct"||x==="settings"))throw new Error("Account and Settings always stay open.");if(await H.mod("timeout",{username:a[0],minutes:m,apps,reason:a.slice(i).join(" ")}))say(`${nm} locked for ${a[0]} for ${m} minute${m===1?"":"s"}.`,"g");else say("Cancelled.","m")}],
+  untimeout:["name","Unlock their apps early",async a=>{const n=need(a[0],"untimeout Name");say(await H.mod("untimeout",{username:n})?n+" can use their apps again.":"Cancelled.","g")}],
+  timeouts:["","Who has locked apps",async()=>{const{timeouts:t}=await H.api("timeouts");say(t.length?table(t.map(x=>[x.username,"until "+when(x.until),x.apps[0]==="*"?"all apps":x.apps.join(", "),x.reason||""])):"Nobody is timed out.")}],
+  say:["name message","Send someone a message on their screen",a=>send({username:need(a[1]&&a[0],"say Name hello"),type:"say",text:a.slice(1).join(" ")},"Sent.")],
+  announce:["message","Send everyone online a message",a=>send({username:"*",type:"say",text:need(a.join(" "),"announce Server restarts soon")},"Sent to everyone online.")],
+  openfor:["name app","Open an app on their desktop",a=>{const n=need(a[1]&&a[0],"openfor Name youtube"),p=H.app(a.slice(1).join(" "));if(!p)throw new Error(`There is no app called "${a.slice(1).join(" ")}".`);return send({username:n,type:"open",app:p[0]},p[1]+" opens in a few seconds.")}],
+  closefor:["name app","Close one of their apps, or all of them",a=>{const n=need(a[0],"closefor Name youtube"),p=a[1]?H.app(a.slice(1).join(" ")):["","All apps"];if(!p)throw new Error(`There is no app called "${a.slice(1).join(" ")}".`);return send({username:n,type:"close",app:p[0]},p[1]+(a[1]?" closes":" close")+" in a few seconds.")}],
+  signout:["name","Sign someone out",a=>send({username:need(a[0],"signout Name"),type:"signout"},a[0]+" is signed out in a few seconds.")],
+  prank:["name type seconds","Send a prank, like rats, confetti or tilt",async a=>{need(a[1],"prank Name rats 15");await H.post("prank",{username:a[0],type:a[1].toLowerCase(),seconds:Number(a[2])||15,confirm:true});say("Sent.","g")}],
+  stopprank:["","Stop every prank",async()=>{await H.post("prank-stop",{});say("All pranks stopped.","m")}],
+  promote:["name","Make someone an admin",async a=>{const n=need(a[0],"promote Name");say(await H.mod("role",{username:n,role:"admin"})?n+" is an admin now.":"Cancelled.","g")}],
+  demote:["name","Make an admin a normal user",async a=>{const n=need(a[0],"demote Name");say(await H.mod("role",{username:n,role:"user"})?n+" is a normal user now.":"Cancelled.","g")}],
   open:["app","Open a RatOS app",a=>{const n=need(a.join(" "),"open settings"),r=H.open(n);if(!r)throw new Error(`There is no app called "${n}".`);say("Opened "+r,"m")}],
   bg:["eye, hands or off","Change the background",a=>{if(!["eye","hands","off"].includes(a[0]))throw new Error("Type bg eye, bg hands or bg off");setBg(a[0])}],
   clear:["","Clear the screen",()=>{out.textContent="";size=0;main.classList.remove("talk")}],
   exit:["","Close Terminal",()=>H.close()]};
-CMD.python=CMD.py=["","",a=>a[0]?CMD.run[2](a):say("Just type Python here, or run a file: python main.py","m")];CMD.nano=["","",CMD.edit[2]];CMD.cls=["","",CMD.clear[2]];CMD.dir=["","",CMD.ls[2]];
+const OWNER=["view","control","unview","timeout","untimeout","timeouts","ban","unban","bans","users","online","audit","say","announce","openfor","closefor","signout","prank","stopprank","promote","demote"];
+const watch=async(n,c)=>{await H.view(n,c);say(`Asking ${n}. The desktop opens in its own window when they allow it.`,"m")},send=async(o,t)=>{await H.post("order",o);say(t,"g")};
+CMD.commands=["","",CMD.cmds[2]];CMD.python=CMD.py=["","",a=>a[0]?CMD.run[2](a):say("Just type Python here, or run a file: python main.py","m")];CMD.nano=["","",CMD.edit[2]];CMD.cls=["","",CMD.clear[2]];CMD.dir=["","",CMD.ls[2]];
 const need=(v,ex)=>{if(!v)throw new Error("Type it like this: "+ex);return v};
 const words=s=>(s.match(/"[^"]*"|\S+/g)||[]).map(w=>w.replace(/^"|"$/g,""));
 let HIST=mem.get("hist",[]),hi=HIST.length;
@@ -186,6 +205,7 @@ async function enter(raw){
   if(block){put("... "+raw+"\n","c");const s=block+raw;if(!raw.trim())return repl(block,true);if(raw.includes("\n"))return repl(s,true);return repl(s)}
   if(!raw.trim())return;if(HIST[HIST.length-1]!==raw&&raw.length<4000){HIST.push(raw);HIST=HIST.slice(-100);mem.set("hist",HIST)}hi=HIST.length;say("> "+raw,"c");out.scrollTop=1e9;
   const s=raw.trim();if(/^<[!a-z]/i.test(s)){showPage(raw);return say("Showing your page on the right.","m")}
+  if(/^\/\w/.test(s)&&!s.includes("\n")){const w=/^\/(\w+)/.exec(s)[1].toLowerCase();if(!Object.hasOwn(CMD,w))return say(`There is no command /${w}. Type /cmds to see them all.`,"e");try{await CMD[w][2](words(s.slice(w.length+1)))}catch(e){mood.blink=true;say(e.message,"e")}return}
   const m=/^([a-z]+)(?:\s+([^=(\s.,+\-*/%<>|&^[:][\s\S]*))?$/i.exec(s),c=m&&!s.includes("\n")&&Object.hasOwn(CMD,m[1].toLowerCase())?CMD[m[1].toLowerCase()]:null;
   if(c){try{await c[2](words(m[2]||""))}catch(e){mood.blink=true;say(e.message,"e")}return}
   if(/\.py$/i.test(s)&&fs.find(s.replace(/^\.\//,"")))return runFile(s.replace(/^\.\//,""),[]);

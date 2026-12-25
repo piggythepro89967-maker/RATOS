@@ -119,10 +119,15 @@ const remember = (u, req) => { const d = devId(req); u.devices = u.devices || []
 function tidy(db) { // runs before every save: drops bans that ran out and everything the old network (IP) bans stored
   db.users = db.users || {};
   if (db.bans) delete db.bans.ips;
-  for (const u of Object.values(db.users)) { delete u.ips; if (u.banned) { delete u.banned.ip; if (!liveBan(u.banned)) delete u.banned; } }
+  for (const u of Object.values(db.users)) { delete u.ips; if (u.banned) { delete u.banned.ip; if (!liveBan(u.banned)) delete u.banned; } if (u.locked && !liveBan(u.locked)) delete u.locked; }
   const dv = devBans(db); for (const [d, b] of Object.entries(dv)) if (!liveBan(b)) delete dv[d];
   if (db.gone) for (const [k, b] of Object.entries(db.gone)) if (!liveBan(b)) delete db.gone[k];
 }
+// ---- timeouts: some or all apps are locked for a while. u.locked = { until, apps, by, reason, at }; apps ["*"] = every app ----
+// It also covers the browsers that account used, so a new account doesn't get around it. Admins and the owner only get their own.
+const lockOf = (db, k, req) => { const u = db.users[k]; let l = u && liveBan(u.locked); if (!l && u && roleOf(k, u) === "user") { const d = devId(req); if (d) for (const x of Object.values(db.users)) if (x.locked && liveBan(x.locked) && (x.devices || []).includes(d)) l = x.locked; } return l ? { left: Date.parse(l.until) - Date.now(), apps: l.apps, reason: l.reason, by: (db.users[l.by] || {}).name || "the owner" } : null; };
+// ---- things the owner sends to a signed-in page; handed over with its next poll ----
+const orders = new Map(), ORDERS = new Set(["say", "open", "close", "signout"]);
 function banList(db) {
   const out = new Map(), nm = k => (Object.hasOwn(db.users, k) ? db.users[k].name : k);
   const add = (k, b, name) => { if (liveBan(b) && !out.has(k)) out.set(k, { username: name || nm(k), reason: b.reason, at: b.at, until: b.until || null, by: b.by ? nm(b.by) : "", deleted: !Object.hasOwn(db.users, k) }); };
@@ -191,14 +196,16 @@ function saveLooks(now) {
   const go = () => { looksT = 0; if (!looks.size) return; const batch = [...looks]; return update("saved looks", d => { for (const [k, v] of batch) if (Object.hasOwn(d.users, k)) d.users[k].prefs = v; }).then(() => { for (const [k, v] of batch) if (looks.get(k) === v) looks.delete(k); }).catch(e => { console.error("accounts:", e.message); saveLooks(); }); };
   if (now) return go(); looksT = setTimeout(go, 60e3); looksT.unref();
 }
+let askHook = null; // remote.js: is the owner asking to see this desktop?
 let pollHook = null; // RatChat adds unread messages and ringing calls to the poll
+const take = k => { const l = orders.get(k); orders.delete(k); return l ? l.filter(o => Date.now() - o.at < 6e4) : undefined; };
 const fail = (msg, code) => Object.assign(new Error(msg), { code });
 const st = e => typeof e.code === "number" ? e.code : 500;
 
 async function route(req, res, url) {
   const act = url.pathname.slice("/api/auth/".length), GET = req.method === "GET";
   if (!GET && req.method !== "POST") return send(res, 405, { error: "Use GET or POST" });
-  if (GET && !["status", "me", "users", "check", "poll", "online", "bans", "audit", "security", "pranks", "prefs"].includes(act)) return send(res, 404, { error: "Not found" });
+  if (GET && !["status", "me", "users", "check", "poll", "online", "bans", "audit", "timeouts", "security", "pranks", "prefs"].includes(act)) return send(res, 404, { error: "Not found" });
   if (GET && act === "status") return send(res, 200, { storage: useGH ? "github" : "local", ownerReset: resetState });
   const banned = b => send(res, 403, { banned: true, reason: b.reason || "No reason given", until: b.until || null });
   const banOf = (db, u) => (u && liveBan(u.banned)) || banHit(db, req);
@@ -211,13 +218,13 @@ async function route(req, res, url) {
     const k = who(req); if (!k) return send(res, 401, { error: "Not signed in" });
     const db = await load(), u = db.users[k]; if (!u) return send(res, 401, { error: "Account no longer exists" });
     const hit = banOf(db, u); if (hit) return banned(hit);
-    return send(res, 200, pub(k, u));
+    return send(res, 200, { ...pub(k, u), lock: lockOf(db, k, req) });
   }
   if (GET && act === "poll") { // signed-in pages call this every few seconds: marks them online + hands over pending pranks
     const k = who(req), db = await load(), u = k && db.users[k]; if (!u) return send(res, 401, { error: "Not signed in" });
     const hit = banOf(db, u); if (hit) return banned(hit);
     seen.set(k, { name: u.name, at: Date.now() }); sweep();
-    return send(res, 200, { role: roleOf(k, u), can: rights(k, u), pranks: [...active.values()].filter(p => p.key === k).map(p => ({ id: p.id, type: p.type, msg: p.msg, by: p.by, secs: p.secs, left: p.ends - Date.now() })), chat: pollHook ? pollHook(k) : undefined });
+    return send(res, 200, { role: roleOf(k, u), can: rights(k, u), pranks: [...active.values()].filter(p => p.key === k).map(p => ({ id: p.id, type: p.type, msg: p.msg, by: p.by, secs: p.secs, left: p.ends - Date.now() })), chat: pollHook ? pollHook(k) : undefined, lock: lockOf(db, k, req), ask: askHook ? askHook(k) : undefined, orders: take(k) });
   }
 
   if (act === "register" || act === "login") {
@@ -269,8 +276,9 @@ async function route(req, res, url) {
 
   if (GET && act === "users") return send(res, 200, { users: Object.entries(db.users).map(([k, u]) => pub(k, u)).sort((a, b) => a.created < b.created ? -1 : 1) });
   if (GET && act === "security") return send(res, 200, { pinSet: !!pin, pinAt: pin ? pin.at : null, unlockedFor: unlockLeft(req), can, owner });
-  if (GET && (act === "bans" || act === "audit")) {
+  if (GET && (act === "bans" || act === "audit" || act === "timeouts")) {
     if (!can.ban) return send(res, 403, { error: "The owner hasn't given you moderation rights" });
+    if (act === "timeouts") return send(res, 200, { timeouts: Object.values(db.users).filter(u => liveBan(u.locked)).map(u => ({ username: u.name, until: u.locked.until, apps: u.locked.apps, reason: u.locked.reason, by: (db.users[u.locked.by] || {}).name || u.locked.by })) });
     return send(res, 200, act === "bans" ? { bans: banList(db) } : { audit: [...(db.audit || [])].reverse() });
   }
   if (GET && (act === "online" || act === "pranks")) {
@@ -304,7 +312,7 @@ async function route(req, res, url) {
     pinTries.delete(me); if (unlocked.size > 1000) unlocked.clear(); unlocked.set(sessKey(req), Date.now() + UNLOCK);
     return send(res, 200, { ok: true, unlockedFor: UNLOCK });
   }
-  if (["ban", "unban", "delete", "role", "perms"].includes(act)) { // the sensitive ones: rights first, then the PIN
+  if (["ban", "unban", "timeout", "untimeout", "delete", "role", "perms"].includes(act)) { // the sensitive ones: rights first, then the PIN
     if ((act === "role" || act === "perms") && !owner) return send(res, 403, { error: "Only the owner can change roles and rights" });
     if (!can.ban) return send(res, 403, { error: "The owner hasn't given you moderation rights" });
     if (!pin) return send(res, 423, { pin: "setup", error: owner ? "Create an admin PIN first (Admin Security)" : "The owner has to create an admin PIN first" });
@@ -346,6 +354,23 @@ async function route(req, res, url) {
       for (const p of active.values()) if (p.key === key) endPrank(p, "account banned");
       seen.delete(key);
     });
+  }
+  if (act === "timeout") {
+    const mins = Number(b.minutes), apps = Array.isArray(b.apps) && b.apps.length ? [...new Set(b.apps.map(String))].slice(0, 30) : ["*"], reason = String(b.reason || "").trim().slice(0, 200);
+    if (!Number.isFinite(mins) || mins < 1 || mins > 30 * 1440) return send(res, 400, { error: "A timeout lasts 1 minute to 30 days" });
+    if (apps.some(a => a !== "*" && !/^[\w-]{1,40}$/.test(a))) return send(res, 400, { error: "Unknown app" });
+    return guard(() => update("timeout", d => { stillOk(d); const u = pick(d, "timed out"), until = new Date(Date.now() + mins * 6e4).toISOString(); u.locked = { until, apps, by: me, reason, at: new Date().toISOString() }; log(d, me, "timed out", u.name, `until ${until}: ${apps[0] === "*" ? "all apps" : apps.join(", ")}${reason ? ", " + reason : ""}`); }));
+  }
+  if (act === "untimeout") return guard(() => update("end timeout", d => { stillOk(d); const u = pick(d, "changed"); if (!liveBan(u.locked)) throw fail("That account isn't timed out", 404); delete u.locked; log(d, me, "ended the timeout of", u.name); }));
+  if (act === "order") { // owner only: a message, open or close an app, or sign out, on somebody's RatOS
+    if (!owner) return send(res, 403, { error: "Only the owner can do that" });
+    const type = String(b.type || ""), text = String(b.text || "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").trim().slice(0, 300), app = String(b.app || "");
+    if (!ORDERS.has(type) || (type === "say" && !text) || (app && !/^[\w-]{1,40}$/.test(app)) || (type === "open" && !app)) return send(res, 400, { error: "That command isn't complete" });
+    if (key === "*" && type !== "say") return send(res, 400, { error: "Pick one person" });
+    if (key !== "*" && !Object.hasOwn(db.users, key)) return send(res, 404, { error: "No such user" });
+    const to = (key === "*" ? [...seen.keys()] : [key]).filter(k => k !== me && isLive(k)); if (!to.length) return send(res, 404, { error: key === "*" ? "Nobody else is online" : "That person isn't online right now" });
+    for (const k of to) orders.set(k, [...(orders.get(k) || []), { type, text, app, by: mu.name, at: Date.now() }].slice(-10));
+    return send(res, 200, { ok: true, sent: to.length });
   }
   if (act === "unban") return guard(() => update("unban", d => {
     stillOk(d); const u = Object.hasOwn(d.users, key) ? d.users[key] : null, dv = devBans(d), mine = Object.entries(dv).filter(([, x]) => x.user === key), g = d.gone && Object.hasOwn(d.gone, key) ? d.gone[key] : null;
@@ -439,4 +464,5 @@ async function chatUser({ token, device, cookie }) { // same checks as every oth
   const u = (await load()).users[s.key]; return { key: s.key, name: u.name, role: s.role, ban: canDo(s.key, u, "ban"), created: u.created };
 }
 const people = async () => Object.fromEntries(Object.entries((await load()).users).map(([k, u]) => [k, { name: u.name, role: roleOf(k, u), created: u.created, banned: !!liveBan(u.banned) }]));
-module.exports = { chatUser, people, pack, unpack, fileRead, fileWrite, canStore, online: isLive, idle: () => queue, onPoll: f => { pollHook = f; }, handle, session, bannedNow, nameOf, getConf, setConf, getAI, setAI, seal, unseal, persistent: !!(process.env.SESSION_SECRET && useGH) };
+const note = (by, act, target) => update("audit", d => log(d, by, act, target)).catch(e => console.error("accounts:", e.message)); // used by remote.js
+module.exports = { note, onAsk: f => { askHook = f; }, chatUser, people, pack, unpack, fileRead, fileWrite, canStore, online: isLive, idle: () => queue, onPoll: f => { pollHook = f; }, handle, session, bannedNow, nameOf, getConf, setConf, getAI, setAI, seal, unseal, persistent: !!(process.env.SESSION_SECRET && useGH) };

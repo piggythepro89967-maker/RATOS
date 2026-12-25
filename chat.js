@@ -295,4 +295,4 @@ function handle(req, res) {
 accounts.onPoll(k => { if (!ready || conns.has(k)) return null; let n = 0, ring = null; for (const c of Object.values(db.conv)) if (c.t !== "ch" && visible(c, k)) { const r = (db.read[k] || {})[c.id] || 0; n += c.msgs.filter(m => m.k && m.i > r && m.k !== k && !blocked(k, m.k)).length; } for (const [id, x] of calls) if (x.rung.has(k)) ring = { c: id, by: nm(x.by), video: x.video }; return n || ring ? { n, ring } : null; });
 start().catch(() => {});
 const closeAll = () => { for (const s of [...conns.values()]) for (const c of [...s]) c.ws.gone(); };
-module.exports = { handle, upgrade, closeAll };
+module.exports = { handle, upgrade, closeAll, Sock };
