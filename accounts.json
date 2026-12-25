@@ -584,6 +584,13 @@
       "act": "ended the timeout of",
       "target": "Test2",
       "detail": ""
+    },
+    {
+      "at": "2026-12-25T00:17:23.276Z",
+      "by": "Ratiz",
+      "act": "asked to view the desktop of",
+      "target": "Test2",
+      "detail": ""
     }
   ]
 }
