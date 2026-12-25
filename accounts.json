@@ -29,8 +29,8 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798156120635,
-        "theme": "win11",
+        "at": 1798159828475,
+        "theme": "mint",
         "look": {
           "ratos": {
             "mode": "light",
@@ -42,7 +42,31 @@
             "mode": "dark",
             "acc": 4,
             "own": "#1a7fe0",
-            "wall": "bloom"
+            "wall": "bg:23"
+          },
+          "mac": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#0a7aff",
+            "wall": "ridge"
+          },
+          "mint": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#3a8f42",
+            "wall": "leaf"
+          },
+          "chromeos": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#1a73e8",
+            "wall": "hills"
+          },
+          "ubuntu": {
+            "mode": "dark",
+            "acc": 8,
+            "own": "#e95420",
+            "wall": "dusk"
           }
         },
         "align": "center",
