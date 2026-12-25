@@ -510,6 +510,16 @@
         "fps": 60,
         "h24": false
       }
+    },
+    "fatchckn": {
+      "name": "fatchckn",
+      "salt": "c128d546b77754e9c2b2bb58173ebbcf",
+      "hash": "d97a5f940b2b653054fbec56fbde0ee9713e37517c49f0ff78e0437539cf3ee24f141e0e48c300aa90f55e7c6b5b085c3e58da4fcd6dcec1506bb00b8101149e",
+      "role": "user",
+      "created": "2026-12-25T16:47:32.908Z",
+      "devices": [
+        "e828dbdd55406b5843478b2f981e67e4"
+      ]
     }
   },
   "ai": {
