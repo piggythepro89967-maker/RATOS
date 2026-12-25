@@ -29,7 +29,7 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798206405261,
+        "at": 1798206484412,
         "theme": "chromeos",
         "look": {
           "ratos": {
@@ -76,7 +76,7 @@
         "fps": 60,
         "h24": false,
         "web": {
-          "skin": "safari",
+          "skin": "operagx",
           "over": {
             "operagx": {
               "home": {}
