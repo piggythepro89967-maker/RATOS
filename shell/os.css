@@ -1,4 +1,6 @@
-/* RatOS desktop shell. Both OS themes are the same components with different values, set on <html data-os data-mode>.
+/* RatOS desktop shell. Every OS theme is the same components with different values, set on <html data-os data-mode>.
+   Where things sit comes from three more: data-bar (dock, task or side), data-top (menu bar on or off), data-btn (window buttons left or right).
+   The Mac, Mint, ChromeOS and Ubuntu values are in themes.css.
    Apps should use these variables; the browser (.op) sets its own, so its look never depends on the OS theme. */
 :root{
   --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -28,7 +30,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc);hei
 #dim,#warm{position:fixed;inset:0;z-index:99990;pointer-events:none;background:#000}#warm{background:#ff8a1f}
 
 /* desktop */
-#desk{position:fixed;inset:var(--deskt) 0 var(--deskb) 0;z-index:1}
+#desk{position:fixed;inset:var(--deskt) 0 var(--deskb) var(--deskl,0px);z-index:1}
 #icons{position:relative;height:100%;outline:0}
 .ic{position:absolute;width:88px;min-height:92px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 4px 5px;border:1px solid transparent;border-radius:var(--rc);font-size:12px;line-height:1.25;text-align:center;color:#fff;text-shadow:0 1px 2px #000c,0 0 5px #0008;cursor:default;user-select:none;-webkit-user-select:none;touch-action:none;transition:left .16s var(--ease),top .16s var(--ease),background-color .1s;--is:48px}
 .ic span.nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:100%}
@@ -53,14 +55,14 @@ html[data-os=win11] .ic{--is:44px}
 .tb .tbx:not(:empty){display:flex}.tb .tbx button{padding:3px 10px;font-size:12px}
 .win:not([data-f="1"]) .tb b{color:var(--mute)}
 .dots{display:flex}.dots button{padding:0;display:grid;place-items:center;box-shadow:none!important}
-html[data-os=ratos] .dots{gap:8px;margin-right:4px}
-html[data-os=ratos] .dots button{width:14px;height:14px;border-radius:50%;color:#0009;--is:10px}
-html[data-os=ratos] .dots [data-a=x]{background:#ff5f57;order:1}html[data-os=ratos] .dots [data-a=m]{background:#febc2e;order:2}html[data-os=ratos] .dots [data-a=z]{background:#28c840;order:3}
-html[data-os=ratos] .dots .ico svg{opacity:0;stroke-width:3.5}html[data-os=ratos] .dots:hover .ico svg,html[data-os=ratos] .dots button:focus-visible .ico svg{opacity:1}
-html[data-os=ratos] .win:not([data-f="1"]) .dots:not(:hover) button{background:#7b8a96}
+html[data-btn=left] .dots{gap:8px;margin-right:4px}
+html[data-btn=left] .dots button{width:14px;height:14px;border-radius:50%;color:#0009;--is:10px}
+html[data-btn=left] .dots [data-a=x]{background:#ff5f57;order:1}html[data-btn=left] .dots [data-a=m]{background:#febc2e;order:2}html[data-btn=left] .dots [data-a=z]{background:#28c840;order:3}
+html[data-btn=left] .dots .ico svg{opacity:0;stroke-width:3.5}html[data-btn=left] .dots:hover .ico svg,html[data-btn=left] .dots button:focus-visible .ico svg{opacity:1}
+html[data-btn=left] .win:not([data-f="1"]) .dots:not(:hover) button{background:#7b8a96}
 html[data-os=win11] .tb{height:34px;padding:0 0 0 12px;--is:16px}html[data-os=win11] .tb b{font-weight:400;font-size:12px}
-html[data-os=win11] .dots{order:9;align-self:stretch}html[data-os=win11] .dots button{width:46px;border-radius:0;background:none;color:var(--txt)}
-html[data-os=win11] .dots button:hover{background:var(--sel)}html[data-os=win11] .dots [data-a=x]:hover{background:#c42b1c;color:#fff}
+html[data-btn=right] .dots{order:9;align-self:stretch}html[data-btn=right] .dots button{width:46px;border-radius:0;background:none;color:var(--txt)}
+html[data-btn=right] .dots button:hover{background:var(--sel)}html[data-btn=right] .dots [data-a=x]:hover{background:#c42b1c;color:#fff}
 .rz{position:absolute;z-index:30;touch-action:none}.rz.n{top:-3px;left:10px;right:10px;height:7px;cursor:ns-resize}.rz.s{bottom:-3px;left:10px;right:10px;height:8px;cursor:ns-resize}.rz.w{left:-3px;top:10px;bottom:10px;width:7px;cursor:ew-resize}.rz.e{right:-3px;top:10px;bottom:10px;width:7px;cursor:ew-resize}
 .rz.nw{left:-3px;top:-3px;width:14px;height:14px;cursor:nwse-resize}.rz.se{right:-3px;bottom:-3px;width:16px;height:16px;cursor:nwse-resize}.rz.ne{right:-3px;top:-3px;width:9px;height:9px;cursor:nesw-resize}.rz.sw{left:-3px;bottom:-3px;width:14px;height:14px;cursor:nesw-resize}
 .win.max .rz,.win.snapd .rz{display:none}
@@ -69,11 +71,11 @@ body.busy iframe{pointer-events:none}body.busy{user-select:none;-webkit-user-sel
 #snaps{position:fixed;z-index:80;display:grid;grid-template-columns:repeat(3,66px);gap:8px;padding:10px;background:var(--pop);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--sh2)}
 #snaps div{display:grid;gap:3px;height:44px}#snaps button{padding:0;background:var(--sel);border-radius:3px;min-width:0}#snaps button:hover,#snaps button:focus-visible{background:var(--acc)}
 
-/* menu bar (RatOS only) */
+/* menu bar (themes with data-top=on) */
 #menubar{position:fixed;top:0;left:0;right:0;height:30px;z-index:60;display:flex;align-items:center;gap:2px;padding:0 8px;background:var(--bar);border-bottom:1px solid var(--edge);font-size:13px;--is:16px}
 #menubar button{background:none;border-radius:5px;padding:0 9px;height:23px;display:flex;align-items:center;gap:7px}#menubar button:hover,#menubar button.open{background:var(--sel)}#menubar>b{padding:0 9px;font-weight:700;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mr{margin-left:auto;display:flex;align-items:center;gap:2px}
-html[data-os=win11] #menubar{display:none}
+html[data-top=off] #menubar{display:none}
 
 /* taskbar / dock */
 #task{position:fixed;z-index:50;display:flex;align-items:center;background:var(--bar);border:1px solid var(--edge)}
@@ -82,32 +84,32 @@ html[data-os=win11] #menubar{display:none}
 .ti{position:relative;flex:none;padding:0;touch-action:none}.ti:hover{background:var(--hov)}
 .ti.on:after{content:"";position:absolute;left:50%;transform:translateX(-50%);background:var(--mute);transition:width .16s var(--ease),background-color .16s}
 .ti.act:after{background:var(--acc)}
-html[data-os=ratos] #task{left:50%;bottom:10px;transform:translateX(-50%);height:68px;max-width:calc(100vw - 16px);padding:0 10px;gap:4px;border-radius:20px;box-shadow:var(--sh2);--is:46px}
-html[data-os=ratos] .ti{width:52px;height:54px;border-radius:14px;transform-origin:bottom;transition:transform .09s}html[data-os=ratos] .ti:hover{background:none}
-html[data-os=ratos] .ti.on:after{width:5px;height:5px;border-radius:50%;bottom:-3px}html[data-os=ratos] .ti.act:after{width:14px;border-radius:3px}
-html[data-os=ratos] #sbtn{margin-right:9px}html[data-os=ratos] #sbtn:before{content:"";position:absolute;right:-7px;top:9px;width:1px;height:36px;background:var(--edge)}
-html[data-os=win11] #task{left:0;right:0;bottom:0;height:48px;padding:0 6px;justify-content:center;border-width:1px 0 0;--is:26px}
-html[data-os=win11][data-align=left] #task{justify-content:flex-start}
-html[data-os=win11] .ti{width:44px;height:42px;border-radius:5px;margin:0 1px}html[data-os=win11] .ti.act{background:var(--sel)}
-html[data-os=win11] .ti.on:after{bottom:1px;width:6px;height:3px;border-radius:2px}html[data-os=win11] .ti.act:after{width:16px}
-html[data-os=win11] #sbtn{--is:24px}html[data-os=win11] #osearch{width:44px;height:42px;padding:0;--is:20px}
-html[data-os=win11] #task #tray{position:absolute;right:4px}
-@media(max-width:760px){html[data-os=win11] #task{justify-content:flex-start}#tbtn{overflow-x:auto;scrollbar-width:none}html[data-os=win11] #task{padding-right:0}html[data-os=win11] #tbtn{flex:1}html[data-os=win11] #task #tray{position:static;flex:none}#menubar>b{display:none}html[data-os=ratos] #task{--is:36px;height:56px}html[data-os=ratos] .ti{width:42px;height:44px}#menubar [data-m]:not([data-m=rat]){display:none}}
+html[data-bar=dock] #task{left:50%;bottom:10px;transform:translateX(-50%);height:68px;max-width:calc(100vw - 16px);padding:0 10px;gap:4px;border-radius:20px;box-shadow:var(--sh2);--is:46px}
+html[data-bar=dock] .ti{width:52px;height:54px;border-radius:14px;transform-origin:bottom;transition:transform .09s}html[data-bar=dock] .ti:hover{background:none}
+html[data-bar=dock] .ti.on:after{width:5px;height:5px;border-radius:50%;bottom:-3px}html[data-bar=dock] .ti.act:after{width:14px;border-radius:3px}
+html[data-bar=dock] #sbtn{margin-right:9px}html[data-bar=dock] #sbtn:before{content:"";position:absolute;right:-7px;top:9px;width:1px;height:36px;background:var(--edge)}
+html[data-bar=task] #task{left:0;right:0;bottom:0;height:48px;padding:0 6px;justify-content:center;border-width:1px 0 0;--is:26px}
+html[data-bar=task][data-align=left] #task{justify-content:flex-start}
+html[data-bar=task] .ti{width:44px;height:42px;border-radius:5px;margin:0 1px}html[data-bar=task] .ti.act{background:var(--sel)}
+html[data-bar=task] .ti.on:after{bottom:1px;width:6px;height:3px;border-radius:2px}html[data-bar=task] .ti.act:after{width:16px}
+html[data-bar=task] #sbtn{--is:24px}html[data-bar=task] #osearch{width:44px;height:42px;padding:0;--is:20px}
+html[data-bar=task] #task #tray{position:absolute;right:4px}
+@media(max-width:760px){html[data-bar=task] #task{justify-content:flex-start}#tbtn{overflow-x:auto;scrollbar-width:none}html[data-bar=task] #task{padding-right:0}html[data-bar=task] #tbtn{flex:1}html[data-bar=task] #task #tray{position:static;flex:none}#menubar>b{display:none}html[data-bar=dock] #task{--is:36px;height:56px}html[data-bar=dock] .ti{width:42px;height:44px}#menubar [data-m]:not([data-m=rat]){display:none}}
 /* system tray: one component, placed in the menu bar (RatOS) or the taskbar (Windows) */
 #tray{display:flex;align-items:center;gap:2px}
 #tray button{display:flex!important;align-items:center;gap:8px;background:none;color:var(--txt);--is:16px;white-space:nowrap}
 #tray button:hover,#tray button.open{background:var(--sel)}
-html[data-os=win11] #tray button{height:40px;padding:0 8px;border-radius:5px}html[data-os=win11] #tclock{flex-direction:column;gap:0;align-items:flex-end;justify-content:center;font-size:12px;line-height:1.3}
-html[data-os=ratos] #tclock{flex-direction:row-reverse}
+html[data-bar=task] #tray button{height:40px;padding:0 8px;border-radius:5px}html[data-bar=task] #tclock{flex-direction:column;gap:0;align-items:flex-end;justify-content:center;font-size:12px;line-height:1.3}
+html[data-top=on] #tclock{flex-direction:row-reverse}
 #tray [data-t=bell]{position:relative}#tbadge{position:absolute;top:2px;right:2px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:var(--acc);color:var(--acct);font:700 9.5px/14px var(--font);text-align:center}
-html[data-os=win11] #tbadge{top:5px}
-#deskpeek{width:7px;padding:0!important;border-left:1px solid var(--edge)!important;border-radius:0!important;margin-left:3px}html[data-os=ratos] #deskpeek{display:none!important}
+html[data-bar=task] #tbadge{top:5px}
+#deskpeek{width:7px;padding:0!important;border-left:1px solid var(--edge)!important;border-radius:0!important;margin-left:3px}html[data-top=on] #deskpeek{display:none!important}
 
 /* flyouts: Start, quick settings, notifications */
 .fly,#start{position:fixed;z-index:56;background:var(--pop);color:var(--txt);border:1px solid var(--edge);border-radius:calc(var(--r) + 2px);box-shadow:var(--sh);animation:flyin .16s var(--ease)}
 @keyframes flyin{from{opacity:0;transform:translate(var(--tx,0),12px)}}
-html[data-os=ratos] .fly{top:38px;right:8px;z-index:61}html[data-os=ratos] .fly{animation-name:flydn}@keyframes flydn{from{opacity:0;transform:translateY(-10px)}}
-html[data-os=win11] .fly{bottom:58px;right:10px}
+html[data-top=on] .fly{top:38px;right:8px;z-index:61}html[data-top=on] .fly{animation-name:flydn}@keyframes flydn{from{opacity:0;transform:translateY(-10px)}}
+html[data-bar=task] .fly{bottom:58px;right:10px}
 #start{--tx:-50%;left:50%;transform:translateX(-50%);bottom:calc(var(--deskb) + 8px);width:min(600px,calc(100vw - 16px));height:min(620px,calc(100vh - var(--deskb) - var(--deskt) - 24px));display:flex;flex-direction:column;overflow:hidden}
 html[data-os=win11][data-align=left] #start{left:8px;--tx:0;transform:none}
 .stsr{display:flex;align-items:center;gap:10px;margin:18px 22px 6px;padding:0 13px;background:var(--fld);border:1px solid var(--line);border-radius:99px;--is:16px}.stsr:focus-within{border-color:var(--acc)}html[data-os=win11] .stsr{border-radius:var(--rc);border-bottom:2px solid var(--acc)}
@@ -134,7 +136,7 @@ html[data-os=win11][data-align=left] #start{left:8px;--tx:0;transform:none}
 .nt1 .nx{position:absolute;top:6px;right:6px;padding:3px;background:none;box-shadow:none!important;--is:13px;color:var(--mute)}.nt1 .nx:hover{background:var(--sel)}.nt1 .na{margin-top:7px;padding:4px 11px;font-size:12px}
 .cal{border-top:1px solid var(--edge);padding:12px 16px 14px;font-size:12.500px}.cal header{display:flex;align-items:center;font-weight:600;margin-bottom:8px;--is:15px}.cal header button{padding:4px 6px;background:none;box-shadow:none!important}.cal header button:hover{background:var(--sel)}.cal header span{flex:1}
 .calg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:2px}.calg i{font-style:normal;color:var(--mute);font-size:11px;padding:3px 0}.calg span{display:grid;place-items:center;height:28px;width:28px;margin:auto;border-radius:50%}.calg .off{color:var(--mute);opacity:.55}.calg .now{background:var(--acc);color:var(--acct);font-weight:600}
-#toasts{position:fixed;z-index:7000;right:12px;display:flex;flex-direction:column;gap:9px;width:min(350px,calc(100vw - 24px));pointer-events:none}html[data-os=ratos] #toasts{top:40px}html[data-os=win11] #toasts{bottom:60px;flex-direction:column-reverse}
+#toasts{position:fixed;z-index:7000;right:12px;display:flex;flex-direction:column;gap:9px;width:min(350px,calc(100vw - 24px));pointer-events:none}html[data-top=on] #toasts{top:40px}html[data-bar=task] #toasts{bottom:60px;flex-direction:column-reverse}
 #toasts .nt1{pointer-events:auto;background:var(--pop);box-shadow:var(--sh2);animation:toast .22s var(--ease)}@keyframes toast{from{opacity:0;transform:translateX(40px)}}#toasts .nt1.bye{opacity:0;transform:translateX(40px);transition:.2s}
 
 /* menus: every context menu, menu bar menu and drop-down */
@@ -175,7 +177,7 @@ html[data-glass=on] :is(#task,#menubar){backdrop-filter:blur(14px) saturate(1.3)
 html[data-glass=off]{--bar:var(--pop)}
 @media(prefers-reduced-motion:reduce){.win,.win.min,.win.glide,.fly,#start,#toasts .nt1,.ic,.ti{animation:none!important;transition:none!important}}
 .thp .pk0 svg{width:9px;height:9px;display:block}
-#setup .themegrid{grid-template-columns:1fr 1fr;padding:0;width:min(560px,90vw)}
+#setup .themegrid{grid-template-columns:repeat(3,1fr);gap:10px;padding:0;width:min(660px,92vw)}
 body:has(.fly) #toasts{display:none} /* the panel already lists them */
 @media(max-width:520px){#tray [data-t=quick] .ico:nth-child(n+2){display:none}}
 .body.st{flex-direction:row;overflow:hidden}.stn{overflow:auto}@media(max-width:600px){.body.st{flex-direction:column}.body.st .stn{width:auto;flex-direction:row;padding:8px;border-right:0;border-bottom:1px solid var(--edge)}.stn h3{display:none}.st .stn button{white-space:nowrap}}

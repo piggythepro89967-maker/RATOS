@@ -23,11 +23,21 @@ function addSwitch(id, label, fn) { const s = wins[id].el.querySelector(".tb>spa
 /* ---- settings: one object, saved in this browser and (looks only) with the account ---- */
 const PAL = [["#4fd1a5", "#7fd6ff"], ["#b48cff", "#ff7ad9"], ["#ff6b6b", "#ffb454"], ["#ffd166", "#7dd87d"], ["#1a7fe0", "#58b4ff"], ["#e0559a", "#ff9ec7"], ["#2fa84f", "#8ed35f"], ["#7d8b99", "#b8c4cf"], ["#4fd1a5", "#7fd6ff"]]; // the last one is "your own colour"
 const MINE = PAL.length - 1;
-const OSDEF = () => ({ theme: "ratos", look: { ratos: { mode: "dark", acc: 0, own: "#4fd1a5", wall: "bg:0" }, win11: { mode: "light", acc: 4, own: "#1a7fe0", wall: "bloom" } }, align: "center", one: false, glass: false, motion: true, fps: 60, dnd: false, vol: 100, mute: false, bright: 100, warm: 0, h24: false, sec: false, at: 0, who: "" });
+/* what each OS theme starts with, and where it keeps things (see os.css) */
+const TH = {
+  ratos: { name: "RatOS", about: "Glossy tiles, a dock and a menu bar at the top.", bar: "dock", top: true, btn: "left", look: { mode: "dark", acc: 0, own: "#4fd1a5", wall: "bg:0" } },
+  win11: { name: "Windows 11", about: "Flat Windows icons, a full-width taskbar and square title bar buttons.", bar: "task", btn: "right", look: { mode: "light", acc: 4, own: "#1a7fe0", wall: "bloom" } },
+  mac: { name: "Mac", about: "Soft square icons, a glassy dock and a menu bar at the top.", bar: "dock", top: true, btn: "left", look: { mode: "light", acc: MINE, own: "#0a7aff", wall: "ridge" } },
+  mint: { name: "Linux Mint", about: "Green folders, a dark panel and a menu in the corner.", bar: "task", btn: "right", align: "left", look: { mode: "light", acc: MINE, own: "#3a8f42", wall: "leaf" } },
+  chromeos: { name: "ChromeOS", about: "Round icons, a shelf and a launcher button on the left.", bar: "task", btn: "right", look: { mode: "light", acc: MINE, own: "#1a73e8", wall: "hills" } },
+  ubuntu: { name: "Ubuntu", about: "Orange and purple, a black top bar and a dock down the left side.", bar: "side", top: true, btn: "right", look: { mode: "dark", acc: MINE, own: "#e95420", wall: "dusk" } },
+};
+const THEMES = Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, t.name])), themeOk = t => Object.hasOwn(TH, t) ? t : "ratos";
+const OSDEF = () => ({ theme: "ratos", look: Object.fromEntries(Object.entries(TH).map(([k, t]) => [k, { ...t.look }])), align: "center", one: false, glass: false, motion: true, fps: 60, dnd: false, vol: 100, mute: false, bright: 100, warm: 0, h24: false, sec: false, at: 0, who: "" });
 const OS = (() => {
   const d = OSDEF(), o = LS.get("os", null);
-  if (o && typeof o === "object") return { ...d, ...o, theme: o.theme === "win11" ? "win11" : "ratos", look: { ratos: { ...d.look.ratos, ...(o.look || {}).ratos }, win11: { ...d.look.win11, ...(o.look || {}).win11 } } };
-  d.theme = LS.get("theme", "ratos") === "win11" ? "win11" : "ratos"; d.look.ratos.acc = Math.min(3, Number(LS.get("pal", 0)) || 0); d.look.ratos.wall = "bg:" + (Number(LS.get("bgm", 0)) || 0); // first run after the update: keep what was picked before
+  if (o && typeof o === "object") return { ...d, ...o, theme: themeOk(o.theme), look: Object.fromEntries(Object.keys(TH).map(k => [k, { ...d.look[k], ...(o.look || {})[k] }])) };
+  d.theme = themeOk(LS.get("theme", "ratos")); d.look.ratos.acc = Math.min(3, Number(LS.get("pal", 0)) || 0); d.look.ratos.wall = "bg:" + (Number(LS.get("bgm", 0)) || 0); // first run after the update: keep what was picked before
   return d;
 })();
 const lookNow = () => OS.look[OS.theme];
@@ -42,39 +52,48 @@ async function prefPull(user) {
     const { prefs: p } = await authApi("prefs"); if (!ME || ME.username !== user) return;
     if (!p || (OS.who === user && OS.at > p.at)) { OS.who = user; if (!OS.at) OS.at = Date.now(); osSave(); return prefPush(); }
     if (OS.who === user && OS.at === p.at) return;
-    const own = { ratos: OS.look.ratos.wall, win11: OS.look.win11.wall }, d = OSDEF();
+    const d = OSDEF();
     for (const k of ["align", "one", "glass", "motion", "fps", "h24"]) if (typeof p[k] === typeof d[k]) OS[k] = p[k];
-    OS.theme = p.theme === "win11" ? "win11" : "ratos";
-    for (const k of ["ratos", "win11"]) { const l = (p.look || {})[k] || {}; OS.look[k] = { mode: l.mode === "light" ? "light" : "dark", acc: PAL[l.acc] ? l.acc : d.look[k].acc, own: /^#[\da-f]{6}$/i.test(l.own) ? l.own : d.look[k].own, wall: /^(bg:\d{1,3}|bloom|color:#[\da-f]{6})$/i.test(l.wall) ? l.wall : own[k].startsWith("img:") ? own[k] : d.look[k].wall }; }
+    OS.theme = themeOk(p.theme);
+    for (const k in TH) { const l = (p.look || {})[k] || {}, own = OS.look[k].wall; OS.look[k] = { mode: /^(light|dark)$/.test(l.mode) ? l.mode : d.look[k].mode, acc: PAL[l.acc] ? l.acc : d.look[k].acc, own: /^#[\da-f]{6}$/i.test(l.own) ? l.own : d.look[k].own, wall: (Object.hasOwn(WALLS, l.wall) || /^(bg:\d{1,3}|color:#[\da-f]{6})$/i.test(l.wall)) ? l.wall : own.startsWith("img:") ? own : d.look[k].wall }; }
     if (p.web && p.web.skin) { const w = LS.get("btheme", {}) || {}; const over = p.web.over || {}, mine = w.over || {}; for (const k in mine) { const h = (mine[k] || {}).home || {}; for (const f of ["title", "img"]) if (h[f] !== undefined) { over[k] = over[k] || {}; over[k].home = { ...over[k].home, [f]: h[f] }; } } LS.set("btheme", { ...w, skin: String(p.web.skin), over }); /* the heading you typed and your picture never leave this browser */ dispatchEvent(new Event("btheme")); }
     OS.at = p.at; OS.who = user; osSave(); applyLook();
   } catch (_) {} // offline: this browser's own settings are already in use
 }
 
 /* ---- OS themes ---- */
-const THEMES = { ratos: "RatOS", win11: "Windows 11" };
 const lum = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
 const tint = (c, f) => "#" + [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16); return Math.max(0, Math.min(255, Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)))).toString(16).padStart(2, "0"); }).join("");
-const wallCss = w => w === "bloom" ? "#b8d9f0 url(/shell/bloom.webp) center/cover" : w.startsWith("color:") ? w.slice(6) : "";
+/* the theme pictures: Bloom is a photo, the others are small drawings */
+const drawn = (bg, x) => `${bg} url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${x}</svg>`)}") center/cover`;
+const grad = (id, a, b, v = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${v}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`, slant = 'x1="0" y1="0" x2="1" y2="1"';
+const WALLS = {
+  bloom: ["Bloom", "#b8d9f0 url(/shell/bloom.webp) center/cover"],
+  ridge: ["Ridge", drawn("#3b4fb8", `<defs>${grad("a", "#2a3fa8", "#f3a6b4")}${grad("b", "#7d5bd6", "#e0607e", slant)}${grad("c", "#e8557a", "#f79a4b", slant)}${grad("d", "#5a35b0", "#b13a8c", slant)}${grad("e", "#1d2f8f", "#5b2f9e", slant)}${grad("f", "#0f1d63", "#26307f", slant)}</defs><path fill="url(#a)" d="M0 0h1600v1000H0z"/><path fill="url(#b)" opacity=".8" d="M0 520C220 380 430 330 700 450s560 60 900-130v680H0z"/><path fill="url(#c)" d="M0 660c260-190 520-130 800-20s560 20 800-150v510H0z"/><path fill="url(#d)" d="M0 720c300-60 480 60 760 100s560-60 840-210v390H0z"/><path fill="url(#e)" d="M0 850c240-130 560-80 820 10s520 0 780-110v250H0z"/><path fill="url(#f)" d="M0 930c320-70 620 20 900 30s480-40 700-100v140H0z"/>`)],
+  leaf: ["Mint Leaf", drawn("#2c4a34", `<defs>${grad("a", "#1d2b26", "#4f8a4a", slant)}${grad("b", "#8cc768", "#3f8a48", slant)}${grad("c", "#5fa552", "#26583a", slant)}</defs><path fill="url(#a)" d="M0 0h1600v1000H0z"/><g opacity=".9"><path fill="url(#c)" opacity=".55" d="M1620 330C1320 260 1080 420 960 760c250 60 520-40 660-250z"/><path fill="url(#b)" d="M1640 560c-330-90-600 60-760 440 290 40 580-60 760-280z"/><path d="M880 1000c190-190 420-310 760-360M1080 850l-10-130M1200 770l0-140M1320 710l20-130M1120 820l160 60M1270 736l170 60" fill="none" stroke="#d6f0c0" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/></g><path fill="url(#c)" opacity=".35" d="M-40 60c220-40 400 60 470 300-200 30-380-60-470-200z"/>`)],
+  hills: ["Paper Hills", drawn("#5f8fd3", `<defs>${grad("a", "#3f74c4", "#c79bb8")}</defs><path fill="url(#a)" d="M0 0h1600v1000H0z"/><circle cx="1180" cy="330" r="130" fill="#fbbc04" opacity=".85"/><path fill="#6f9fe6" d="M0 600c200-140 420-150 640-30s520 90 960-110v540H0z"/><path fill="#4a7fd4" d="M0 720c260-120 460-60 700 20s560 40 900-130v390H0z"/><path fill="#3f9b63" d="M0 830c220-110 520-90 800-10s520 20 800-90v270H0z"/><path fill="#c9604f" d="M0 940c260-70 520-70 760-20s560 10 840-70v150H0z"/>`)],
+  dusk: ["Aubergine", drawn("#5e2750", `<defs>${grad("a", "#2c001e", "#e95420", slant)}${grad("b", "#ff9a6b", "#e95420", slant)}</defs><path fill="url(#a)" d="M0 0h1600v1000H0z"/><g fill="#fff"><path opacity=".04" d="M0 1000L620 0h420L420 1000z"/><path opacity=".05" d="M700 1000l900-820v820z"/></g><g fill="none" stroke="#fff"><circle cx="1130" cy="540" r="190" stroke-opacity=".16" stroke-width="46"/><circle cx="1130" cy="540" r="330" stroke-opacity=".08" stroke-width="26"/><circle cx="1130" cy="540" r="470" stroke-opacity=".05" stroke-width="14"/></g>`)],
+};
+const wallCss = w => Object.hasOwn(WALLS, w) ? WALLS[w][1] : w.startsWith("color:") ? w.slice(6) : "";
 let wallUrl = "", wallAt = "";
 function applyLook() {
-  const L = lookNow(), H = document.documentElement; H.dataset.os = OS.theme; H.dataset.mode = L.mode; H.dataset.align = OS.align; H.dataset.motion = OS.motion ? "on" : "off"; H.dataset.glass = OS.glass ? "on" : "off";
+  const L = lookNow(), H = document.documentElement; H.dataset.os = OS.theme; H.dataset.mode = L.mode; const t = TH[OS.theme]; H.dataset.bar = t.bar; H.dataset.top = t.top ? "on" : "off"; H.dataset.btn = t.btn; H.dataset.align = t.align || OS.align; H.dataset.motion = OS.motion ? "on" : "off"; H.dataset.glass = OS.glass ? "on" : "off";
   PAL[MINE] = [L.own, tint(L.own, .35)]; pi = L.acc; const [a, b] = PAL[pi]; H.style.setProperty("--acc", a); H.style.setProperty("--acc2", b); H.style.setProperty("--acct", lum(a) > .26 ? "#06201a" : "#fff");
   // the tray and search button exist once and move to where the theme keeps them
-  if (OS.theme === "win11") { $("#sbtn").after($("#osearch")); $("#task").append($("#tray")); } else $(".mr").append($("#osearch"), $("#tray"));
+  if (!t.top) { $("#sbtn").after($("#osearch")); $("#task").append($("#tray")); } else $(".mr").append($("#osearch"), $("#tray"));
   if (icoTheme !== OS.theme) repaintIcons(OS.theme);
   applyWall(); clockTick(); if (typeof layoutIcons === "function") layoutIcons(); applyScreen(); dispatchEvent(new Event("oslook"));
 }
 async function applyWall() {
   const w = lookNow().wall, el = $("#wall"), isBg = w.startsWith("bg:"); $("#bg").hidden = !isBg; el.hidden = isBg; wallAt = w;
   if (isBg) { const i = +w.slice(3) || 0; if (typeof bgi !== "undefined" && bgi !== i) setBg(i, 0, true); return; }
-  if (w.startsWith("img:")) { const f = await FS.kv(w); if (wallAt !== w) return; if (!f) { lookNow().wall = OSDEF().look[OS.theme].wall; return applyWall(); } if (wallUrl) URL.revokeObjectURL(wallUrl); wallUrl = URL.createObjectURL(f); el.style.background = `#111 url(${wallUrl}) center/cover`; } else el.style.background = wallCss(w);
+  if (w.startsWith("img:")) { let f = await FS.kv(w); if (f && OS.fps < 1 && await movingPic(f)) f = await shrinkPic(f, 2560).catch(() => f); /* "Don't move" shows a GIF's first frame */ if (wallAt !== w) return; if (!f) { lookNow().wall = OSDEF().look[OS.theme].wall; return applyWall(); } if (wallUrl) URL.revokeObjectURL(wallUrl); wallUrl = URL.createObjectURL(f); el.style.background = `#111 url(${wallUrl}) center/cover`; } else el.style.background = wallCss(w);
 }
 function setWall(w) { lookNow().wall = w; osSave(true); applyWall(); }
 function setMode(m) { lookNow().mode = m; osSave(true); applyLook(); }
 function setAccent(i, own) { const L = lookNow(); L.acc = i; if (own) L.own = own; osSave(true); applyLook(); }
 function setPal() { setAccent(pi); }
-function applyDesktopTheme(name, say) { const t = THEMES[name] ? name : "ratos"; if (t !== OS.theme) { OS.theme = t; osSave(true); applyLook(); if (say) notify(THEMES[t] + " theme applied", "Icons, windows and the taskbar changed with it. Browser themes are separate.", { ico: "bgs", id: "theme" }); } }
+function applyDesktopTheme(name, say) { const t = themeOk(name); if (t !== OS.theme) { OS.theme = t; osSave(true); applyLook(); if (say) notify(THEMES[t] + " theme applied", "Icons, windows and the taskbar changed with it. Browser themes are separate.", { ico: "bgs", id: "theme" }); } }
 const osCovered = () => { const w = wins[activeId]; return !!(w && w.snap === "max" && !w.el.classList.contains("min")); }; // the wallpaper can't be seen, so it doesn't need to move
 function applyScreen() { for (const [id, v] of [["dim", (100 - OS.bright) / 100 * .75], ["warm", OS.warm / 100 * .32]]) { let e = $("#" + id); if (!v) { if (e) e.remove(); continue; } if (!e) { e = document.createElement("div"); e.id = id; document.body.append(e); } e.style.opacity = v; } }
 
@@ -184,14 +203,14 @@ function taskbarInit() {
   box.onclick = e => { const b = e.target.closest(".ti"); if (!b || performance.now() - dkMoved < 350) return; const id = b.dataset.i, w = wins[id]; if (!w) return runApp(id); id === activeId ? minWin(id) : showWin(id); };
   box.addEventListener("auxclick", e => { const b = e.target.closest(".ti"); if (e.button === 1 && b) { e.preventDefault(); if (wins[b.dataset.i]) closeW(b.dataset.i); } });
   box.addEventListener("pointerdown", e => {
-    const b = e.target.closest(".ti"); if (e.button || !b || !isPin(b.dataset.i)) return; const sx = e.clientX; let on = false;
-    pointerDrag(e, m => { const dx = m.clientX - sx; if (!on && Math.abs(dx) < 8) return; on = true; dkDrag = b; b.style.transition = "none"; b.style.zIndex = 5; b.style.transform = `translateX(${dx}px) scale(1.12)`; }, m => {
-      dkDrag = null; b.style.cssText = ""; if (!on) return; dkMoved = performance.now(); const oth = [...box.children].filter(x => x !== b && isPin(x.dataset.i)); let i = 0; oth.forEach(x => { const r = x.getBoundingClientRect(); if (m.clientX > r.left + r.width / 2) i++; });
+    const b = e.target.closest(".ti"); if (e.button || !b || !isPin(b.dataset.i)) return; const side = TH[OS.theme].bar === "side" ? 1 : 0, sx = side ? e.clientY : e.clientX; let on = false;
+    pointerDrag(e, m => { const dx = (side ? m.clientY : m.clientX) - sx; if (!on && Math.abs(dx) < 8) return; on = true; dkDrag = b; b.style.transition = "none"; b.style.zIndex = 5; b.style.transform = `translate${side ? "Y" : "X"}(${dx}px) scale(1.12)`; }, m => {
+      dkDrag = null; b.style.cssText = ""; if (!on) return; dkMoved = performance.now(); const oth = [...box.children].filter(x => x !== b && isPin(x.dataset.i)); let i = 0; oth.forEach(x => { const r = x.getBoundingClientRect(); if (side ? m.clientY > r.top + r.height / 2 : m.clientX > r.left + r.width / 2) i++; });
       const ids = oth.map(x => x.dataset.i); ids.splice(i, 0, b.dataset.i); PINS = [...ids, ...PINS.filter(x => !ids.includes(x))]; LS.set("pins", PINS); dock();
     });
   });
-  // the RatOS dock grows under the pointer
-  let mx0 = 0, raf = 0; bar.addEventListener("pointermove", e => { if (OS.theme !== "ratos" || dkDrag || !OS.motion || e.pointerType !== "mouse") return; mx0 = e.clientX; if (!raf) raf = requestAnimationFrame(() => { raf = 0; const bs = [...bar.querySelectorAll(".ti")], c = bs.map(b => b.offsetLeft + (b.offsetParent === bar ? bar.offsetLeft - bar.offsetWidth / 2 : 0) + b.offsetWidth / 2); const base = bar.getBoundingClientRect().left; bs.forEach((b, i) => { const x = b.offsetParent === bar ? base + b.offsetLeft + b.offsetWidth / 2 : c[i]; b.style.transform = `scale(${(1 + .28 * Math.max(0, 1 - Math.abs(mx0 - x) / 110)).toFixed(3)})`; }); }); });
+  // a dock (RatOS, Mac) grows under the pointer
+  let mx0 = 0, raf = 0; bar.addEventListener("pointermove", e => { if (TH[OS.theme].bar !== "dock" || dkDrag || !OS.motion || e.pointerType !== "mouse") return; mx0 = e.clientX; if (!raf) raf = requestAnimationFrame(() => { raf = 0; const bs = [...bar.querySelectorAll(".ti")], c = bs.map(b => b.offsetLeft + (b.offsetParent === bar ? bar.offsetLeft - bar.offsetWidth / 2 : 0) + b.offsetWidth / 2); const base = bar.getBoundingClientRect().left; bs.forEach((b, i) => { const x = b.offsetParent === bar ? base + b.offsetLeft + b.offsetWidth / 2 : c[i]; b.style.transform = `scale(${(1 + .28 * Math.max(0, 1 - Math.abs(mx0 - x) / 110)).toFixed(3)})`; }); }); });
   bar.addEventListener("pointerleave", () => { cancelAnimationFrame(raf); raf = 0; bar.querySelectorAll(".ti").forEach(b => b.style.transform = ""); });
   bar.addEventListener("contextmenu", e => {
     e.preventDefault(); const b = e.target.closest("#tbtn .ti"); if (e.target.closest("#tray")) return;
@@ -271,7 +290,7 @@ const openNotes0 = () => { calM = 0; if (fly("flyn", $("#tclock"), "")) noteDraw
 const volNow = () => OS.mute ? 0 : OS.vol / 100, volWins = new Set();
 function volHook(w) {
   try {
-    if (!w || w.__vol) return; const P = w.HTMLMediaElement.prototype, v = Object.getOwnPropertyDescriptor(P, "volume"), play = P.play, all = new Set(); w.__vol = true;
+    if (!w || w.__vol) return; panicHook(w); const P = w.HTMLMediaElement.prototype, v = Object.getOwnPropertyDescriptor(P, "volume"), play = P.play, all = new Set(); w.__vol = true;
     const set = m => v.set.call(m, (m.__v ?? 1) * volNow());
     Object.defineProperty(P, "volume", { configurable: true, get() { return this.__v ?? v.get.call(this); }, set(x) { v.set.call(this, x); this.__v = +x; set(this); } });
     P.play = function () { all.add(new w.WeakRef(this)); set(this); return play.apply(this, arguments); };
@@ -298,12 +317,12 @@ const clockLoop = () => { clockTick(); setTimeout(clockLoop, OS.sec ? 1000 - Dat
 
 function quickDraw() {
   const e = $("#flyq"); if (!e) return; const L = lookNow(), tile = (k, on, i, t) => `<div class="qkt"><button data-q="${k}" class="${on ? "on" : ""}" aria-pressed="${!!on}" aria-label="${plain(t) || "Network"}">${si(i)}</button>${t}</div>`;
-  e.innerHTML = `<div class="qkg">${tile("net", navigator.onLine && netMs !== null, navigator.onLine && netMs !== null ? "wifi" : "wifix", '<span id="qnet"></span>')}${tile("dark", L.mode === "dark", "moon", "Dark mode")}${tile("dnd", OS.dnd, "belloff", "Do not disturb")}${tile("warm", OS.warm > 0, "night", "Night light")}${tile("full", !!document.fullscreenElement, "full", "Full screen")}${tile("theme", OS.theme === "win11", "palette", OS.theme === "win11" ? "Windows theme" : "RatOS theme")}</div>
+  e.innerHTML = `<div class="qkg">${tile("net", navigator.onLine && netMs !== null, navigator.onLine && netMs !== null ? "wifi" : "wifix", '<span id="qnet"></span>')}${tile("dark", L.mode === "dark", "moon", "Dark mode")}${tile("dnd", OS.dnd, "belloff", "Do not disturb")}${tile("warm", OS.warm > 0, "night", "Night light")}${tile("full", !!document.fullscreenElement, "full", "Full screen")}${tile("theme", false, "palette", THEMES[OS.theme] + " theme")}</div>
   <div class="qksl"><button data-q="mute" aria-label="Mute">${si(volNow() ? "vol" : "mute")}</button><input type="range" min="0" max="100" value="${OS.mute ? 0 : OS.vol}" data-r="vol" aria-label="Volume"><output>${OS.mute ? 0 : OS.vol}</output></div><div class="qksl"><button data-q="bri" aria-label="Full brightness">${si("sun")}</button><input type="range" min="20" max="100" value="${OS.bright}" data-r="bright" aria-label="Brightness"><output>${OS.bright}</output></div>
   <div class="qkf">${batt ? si("batt") + `<span>${Math.round(batt.level * 100)}%${batt.charging ? ", charging" : ""}</span>` : "<span>Volume covers RatOS, music and most OPSEC pages. Games keep their own.</span>"}<button data-q="set" title="All settings" aria-label="All settings">${si("gear")}</button></div>`; netDraw();
   e.oninput = x => { const r = x.target.dataset.r; if (!r) return; OS[r] = +x.target.value; x.target.nextElementSibling.value = OS[r]; if (r === "vol") { OS.mute = false; applyVol(); } else applyScreen(); clearTimeout(quickDraw.t); quickDraw.t = setTimeout(osSave, 300); };
   e.onclick = x => { const b = x.target.closest("[data-q]"); if (!b) return; const q = b.dataset.q; if (q === "set") { closeFlys(); return openSettings(); } if (q === "net") return void netCheck().then(quickDraw); if (q === "dark") setMode(L.mode === "dark" ? "light" : "dark"); if (q === "dnd") { OS.dnd = !OS.dnd; badge(); } if (q === "warm") { OS.warm = OS.warm ? 0 : 55; applyScreen(); } if (q === "mute") { OS.mute = !OS.mute; applyVol(); } if (q === "bri") { OS.bright = 100; applyScreen(); }
-    if (q === "full") { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); return void p.then(quickDraw, () => notify("Full screen isn't available", "This browser didn't allow it.", { ico: "s-full" })); } if (q === "theme") { applyDesktopTheme(OS.theme === "win11" ? "ratos" : "win11"); } osSave(); quickDraw(); };
+    if (q === "full") { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); return void p.then(quickDraw, () => notify("Full screen isn't available", "This browser didn't allow it.", { ico: "s-full" })); } if (q === "theme") { const r = b.getBoundingClientRect(); return ctxMenu(r.left, r.bottom + 4, Object.keys(TH).map(k => [THEMES[k], () => { applyDesktopTheme(k); quickDraw(); }, { chk: k === OS.theme }])); } osSave(); quickDraw(); };
 }
 function trayInit() {
   $("#tray").innerHTML = `<button data-t="quick" aria-label="Quick settings">${si("wifix")}${si("vol")}</button><button data-t="bell" aria-label="Notifications" title="Notifications">${si("bell")}<span id="tbadge" hidden></span></button><button id="tclock" data-t="clock" aria-label="Clock and calendar"><span id="wclock"></span><span id="wdate"></span></button><button id="deskpeek" title="Show desktop" aria-label="Show desktop"></button>`;
@@ -326,7 +345,7 @@ function startDraw() {
   b.innerHTML = `<div class="sthd">Pinned<button data-v="all">All apps</button></div><div class="stpn">${SPINS.map(appOf).filter(Boolean).map(stTile).join("") || "Right-click an app under All apps to pin it."}</div>${rec.length + fl.length ? `<div class="sthd">Recent</div><div class="strc">${[...rec, ...fl].map(x => `<button class="strow" ${x.i ? `data-i="${esc(x.i)}"` : `data-f="${esc(x.f)}"`}>${ico(x.ico)}<span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span></button>`).join("")}</div>` : ""}`;
 }
 /* everything search can find: apps, settings pages, files, then the web */
-const SETPAGES = [["system", "Display and sound", "brightness night light volume clock"], ["personal", "Personalization", "theme wallpaper accent colour color dark light mode background windows ratos"], ["taskbar", "Desktop and taskbar", "icons pins start dock double click"], ["browser", "Browser themes", "chrome firefox opera gx zen opsec tabs"], ["apps", "Apps", "install uninstall remove"], ["account", "Account", "sign out password user"], ["notifs", "Notifications", "do not disturb"], ["speed", "Performance", "animation effects frame rate cache"], ["storage", "Storage", "files space clear"], ["about", "About RatOS", "version shortcuts keyboard help"]];
+const SETPAGES = [["system", "Display and sound", "brightness night light volume clock"], ["personal", "Personalization", "theme wallpaper accent colour color dark light mode background windows ratos"], ["taskbar", "Desktop and taskbar", "icons pins start dock double click"], ["browser", "Browser themes", "chrome firefox opera gx zen opsec tabs"], ["apps", "Apps", "install uninstall remove"], ["account", "Account", "sign out password user"], ["notifs", "Notifications", "do not disturb"], ["speed", "Performance", "animation effects frame rate cache"], ["storage", "Storage", "files space clear"], ["privacy", "Panic and tab cloak", "panic button key hide escape exit link tab cloak cloaker disguise title icon about:blank blank"], ["about", "About RatOS", "version shortcuts keyboard help"]];
 function osFind(q) {
   const l = q.toLowerCase(), score = n => { n = n.toLowerCase(); return n === l ? 4 : n.startsWith(l) ? 3 : n.split(/[\s._-]+/).some(w => w.startsWith(l)) ? 2 : n.includes(l) ? 1 : 0; }, best = (a, n) => a.filter(x => x.s).sort((x, y) => y.s - x.s).slice(0, n);
   return [...best(APPS.map(a => ({ s: Math.max(score(a[2]), score(deskName(a[0]))), ico: icoOf(a[0]), id: a[0], name: deskName(a[0]), sub: "App", run: () => runApp(a[0]) })), 7), ...best(SETPAGES.map(([k, n, w]) => ({ s: Math.max(score(n), Math.min(2, score(w))), ico: "settings", name: n, sub: "Settings", run: () => openSettings(k) })), 3), ...best(FS.all().map(f => ({ s: score(f.name), ico: FS.ico(f), name: f.name, sub: FS.where(f), run: () => openFile(f.id) })), 6), { ico: "web", name: `Search the web for "${q}"`, sub: "OPSEC", run: () => openOpsec(q) }];
@@ -356,7 +375,7 @@ function spotInit() {
   $("#spi").onkeydown = e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { spN = Math.max(0, Math.min(spl.length - 1, spN + (e.key === "ArrowDown" ? 1 : -1))); spR(); e.preventDefault(); } if (e.key === "Enter") runSp(spN); };
 }
 
-/* ---- menu bar (RatOS theme) ---- */
+/* ---- menu bar (themes with one) ---- */
 const MENU = {
   rat: () => [["About RatOS", () => openSettings("about"), { ico: "info" }], ["Settings", () => openSettings(), { ico: "gear" }], ["App Store", () => openStore("discover"), { ico: "grid" }], 0, ...powerItems(), 0, ["Run setup again", () => { LS.set("setupDone", false); location.reload(); }, { ico: "spark" }]],
   File: () => [["New folder on desktop", () => FS.mkdir("desktop").then(f => icRename("f:" + f.id)), { ico: "fold" }], ["Open Files", () => openFiles(), { ico: "doc" }], 0, ["Close window", () => activeId && closeW(activeId), { ico: "close", dis: !activeId }]],
@@ -420,7 +439,15 @@ function shrinkPic(blob, max, type = "image/webp") {
   if (!picW) { try { picW = new Worker("/shell/worker.js" + (V ? "?v=" + V : "")); picW.onmessage = e => { const q = picQ.get(e.data.n); picQ.delete(e.data.n); q && (e.data.blob ? q[0](e.data.blob) : q[1](new Error(e.data.error))); }; picW.onerror = () => { picQ.forEach(q => q[1](new Error("Picture tool failed"))); picQ.clear(); }; } catch (e) { return Promise.reject(e); } }
   return new Promise((ok, no) => { const n = ++picN; picQ.set(n, [ok, no]); picW.postMessage({ n, blob, max, type }); });
 }
-async function setWallFile(blob) { try { const b = await shrinkPic(blob, 2560), k = "img:" + Date.now().toString(36), old = lookNow().wall; await FS.kv(k, b); setWall(k); if (old.startsWith("img:") && !Object.values(OS.look).some(l => l.wall === old)) FS.kv(old, null); notify("Wallpaper changed", "This picture stays in this browser.", { ico: "bgs", id: "bg" }); } catch (e) { notify("That picture didn't work", "Try a PNG, JPG or WebP picture.", { ico: "bgs" }); } }
+/* GIFs and moving WebPs are kept as they are: shrinking would leave only the first frame */
+async function movingPic(f) { if (f.type === "image/gif") return true; return f.type === "image/webp" && new TextDecoder("latin1").decode(await f.slice(0, 256).arrayBuffer()).includes("ANIM"); }
+async function keepPic(f, max) { if (!await movingPic(f)) return shrinkPic(f, max); if (f.size > 40e6) throw new Error("That GIF is over 40 MB. Try a smaller one."); (await createImageBitmap(f)).close(); return f; }
+async function setWallLink(v) {
+  try { let u = new URL(/^https?:\/\//i.test(v = v.trim()) ? v : "https://" + v); const g = /(^|\.)giphy\.com$/.test(u.hostname) && /^\/gifs\/(?:.*-)?(\w+)\/?$/.exec(u.pathname); if (g) u = new URL(`https://media.giphy.com/media/${g[1]}/giphy.gif`);
+    const r = await fetch(u, { referrerPolicy: "no-referrer", credentials: "omit" }), b = await r.blob(); if (!r.ok || !/^image\//.test(b.type)) throw 0; await setWallFile(b);
+  } catch (_) { notify("That link didn't work", "It must lead straight to a GIF or picture, and some sites don't allow it. You can save the GIF to this computer and choose it here.", { ico: "bgs", id: "bg" }); }
+}
+async function setWallFile(blob) { try { const b = await keepPic(blob, 2560), k = "img:" + Date.now().toString(36), old = lookNow().wall; await FS.kv(k, b); setWall(k); if (old.startsWith("img:") && !Object.values(OS.look).some(l => l.wall === old)) FS.kv(old, null); notify("Wallpaper changed", "This picture stays in this browser.", { ico: "bgs", id: "bg" }); } catch (e) { notify("That picture didn't work", /MB/.test(e.message) ? e.message : "Try a GIF, PNG, JPG or WebP picture.", { ico: "bgs" }); } }
 
 /* ---- desktop shortcuts ---- */
 const CW = 92, CH = 100, HIDE = new Set(LS.get("deskhide", [])), NAMES = LS.get("deskname", {}); let icMoved = 0; const SEL = new Set();
@@ -505,5 +532,5 @@ function launchVideo() {
 function osStart() {
   if (!PINS) { PINS = APPS.slice(0, 7).map(a => a[0]); for (const p of ["files", "settings"]) if (!PINS.includes(p)) PINS.push(p); LS.set("pins", PINS); }
   if (!SPINS) { SPINS = ["proxy", "ai", "files", "settings", "store", "music", "tiktok", "yt", "canvas", "ps", "bgs", "acct"]; LS.set("spins", SPINS); }
-  document.body.append(osEl('<div id="toasts" aria-live="polite"></div>')); startInit(); trayInit(); taskbarInit(); menubarInit(); spotInit(); desktopInit(); icoTheme = "ratos"; applyLook(); renderShell(); clockLoop(); netCheck(); setInterval(() => document.hidden || netCheck(), 60e3); volHook(window); badge(); applyVol();
+  document.body.append(osEl('<div id="toasts" aria-live="polite"></div>')); startInit(); trayInit(); panicButton(); taskbarInit(); menubarInit(); spotInit(); desktopInit(); icoTheme = "ratos"; applyLook(); renderShell(); clockLoop(); netCheck(); setInterval(() => document.hidden || netCheck(), 60e3); volHook(window); badge(); applyVol();
 }

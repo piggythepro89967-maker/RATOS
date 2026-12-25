@@ -1,0 +1,68 @@
+/* The Mac, Linux Mint, ChromeOS and Ubuntu desktop themes: values for the parts in os.css, plus the few pieces only they have */
+#menubar .mk1,html[data-os=mac] #menubar .mk0{display:none}html[data-os=mac] #menubar .mk1{display:block}
+
+/* ---- Mac ---- */
+html[data-os=mac]{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Helvetica Neue",sans-serif;--r:11px;--rc:6px;
+  --ink:#dfe5ee;--glass:#f6f6f8ea;--paper:#fff;--line:#d2d2d7;--txt:#1d1d1f;--mute:#66666c;--win:#fff;--win2:#f2f2f5;--card:#f6f6f8;--card2:#ececf0;--btn:#e6e6ea;--btnh:#dadadf;--fld:#fff;--pop:#f5f5f8;--hov:#00000010;--sel:#0000001c;--edge:#00000021;--sh:0 22px 60px #00000059;--sh2:0 10px 28px #00000040;--ok:#1a7a35;--bad:#c4231a;--badb:#fbd9d6;--bar:#f3f3f7d9;color-scheme:light}
+html[data-os=mac][data-mode=dark]{--ink:#17171b;--glass:#29292dea;--paper:#1e1e20;--line:#46464b;--txt:#f5f5f7;--mute:#a4a4ab;--win:#1f1f22;--win2:#2b2b2f;--card:#29292d;--card2:#343439;--btn:#46464c;--btnh:#55555c;--fld:#151517;--pop:#2a2a2e;--hov:#ffffff14;--sel:#ffffff24;--edge:#ffffff21;--ok:#4cd471;--bad:#ff7a72;--badb:#66231f;--bar:#26262bd9;color-scheme:dark}
+html[data-os=mac][data-glass=off]{--bar:color-mix(in srgb,var(--pop) 84%,transparent)}
+html[data-os=mac] .tb b{text-align:center;font-weight:600;padding-right:44px}
+html[data-os=mac] .dots button{width:12px;height:12px;--is:9px}
+html[data-os=mac] #menubar{border-bottom:0}
+html[data-os=mac] #task{border-radius:22px;gap:3px;border-color:color-mix(in srgb,#fff 34%,transparent);--is:50px}
+html[data-os=mac] .ti.act:after{width:5px;background:var(--txt)}
+html[data-os=mac] :is(.cmn button:hover:not(:disabled),.cmn button:focus-visible,.cmn button.open){background:var(--acc);color:var(--acct)}html[data-os=mac] .cmn button:hover kbd{color:inherit}
+html[data-os=mac] #toasts .nt1,html[data-os=mac] :is(.fly,#start){border-radius:16px}
+
+/* ---- Linux Mint ---- */
+html[data-os=mint]{--font:Ubuntu,"Noto Sans","Segoe UI",system-ui,sans-serif;--r:9px;--rc:6px;--deskb:42px;--deskt:0px;
+  --ink:#e4e9e2;--glass:#f7f8f6ea;--paper:#fff;--line:#cdd3ca;--txt:#2a2e2a;--mute:#5f675e;--win:#fafbf9;--win2:#e9ebe8;--card:#fff;--card2:#edf1eb;--btn:#e8ebe6;--btnh:#dbe1d8;--fld:#fff;--pop:#fbfcfa;--hov:#1f331a14;--sel:#1f331a24;--edge:#1f331a2b;--sh:0 14px 36px #0000004d;--sh2:0 7px 20px #0000003d;--ok:#2d7a35;--bad:#b3202c;--badb:#f6d3d3;color-scheme:light}
+html[data-os=mint][data-mode=dark]{--ink:#1a1d1a;--glass:#2b2e2bea;--paper:#232623;--line:#474d46;--txt:#eceeeb;--mute:#a7afa4;--win:#262826;--win2:#303330;--card:#303330;--card2:#3b3f3a;--btn:#41463f;--btnh:#4d534b;--fld:#1b1d1b;--pop:#2d302d;--hov:#ffffff14;--sel:#ffffff24;--edge:#ffffff1f;--ok:#7dd383;--bad:#ff8b94;--badb:#6b2a32;color-scheme:dark}
+html[data-os=mint] #task{--txt:#f0f2ef;--mute:#aab0a7;--hov:#ffffff1a;--sel:#ffffff2b;--edge:#ffffff1f;color:var(--txt);background:#2b2e2bf5;height:42px;padding:0 4px;--is:26px}
+html[data-os=mint] .ti{width:42px;height:42px;border-radius:0;margin:0}html[data-os=mint] #sbtn{width:46px;--is:28px}html[data-os=mint] #osearch{height:42px;border-radius:0}
+html[data-os=mint] .ti.on:after{bottom:0;width:26px;height:3px;border-radius:0}html[data-os=mint] .ti.act:after{width:42px}
+html[data-os=mint] #tray button{height:42px;border-radius:0}html[data-os=mint] .fly{bottom:50px}html[data-os=mint] #toasts{bottom:52px}
+html[data-os=mint] #start{bottom:42px;left:0;--tx:0;transform:none;border-radius:0 var(--r) 0 0}
+html[data-os=mint] .tb{height:36px;padding:0 6px 0 12px;--is:16px}html[data-os=mint] .tb b{text-align:center;font-weight:700}
+html[data-os=mint] .dots{gap:7px;align-self:center}html[data-os=mint] .dots button{width:22px;height:22px;border-radius:50%;background:var(--sel);--is:12px}
+html[data-os=mint] .dots [data-a=x],html[data-os=mint] .dots [data-a=x]:hover{background:var(--acc);color:var(--acct)}html[data-os=mint] .dots [data-a=x]:hover{filter:brightness(1.12)}
+html[data-os=mint] .win:not([data-f="1"]) .dots [data-a=x]:not(:hover){background:var(--sel);color:var(--txt)}
+
+/* ---- ChromeOS ---- */
+html[data-os=chromeos]{--font:"Google Sans",Roboto,"Segoe UI",system-ui,sans-serif;--r:14px;--rc:10px;--deskb:56px;--deskt:0px;
+  --ink:#dfe8f6;--glass:#ffffffea;--paper:#fff;--line:#d3d7dc;--txt:#202124;--mute:#5a5f64;--win:#fff;--win2:#eef2f9;--card:#f5f8fd;--card2:#e8eef8;--btn:#e3ebf8;--btnh:#d4e0f3;--fld:#fff;--pop:#f8fafe;--hov:#1a3a6b12;--sel:#1a3a6b22;--edge:#1a3a6b1f;--sh:0 14px 40px #20304f47;--sh2:0 6px 20px #20304f38;--ok:#18733a;--bad:#c5221f;--badb:#fad2cf;--bar:#f4f7fdea;color-scheme:light}
+html[data-os=chromeos][data-mode=dark]{--ink:#17191c;--glass:#2a2d31ea;--paper:#1f2124;--line:#464a50;--txt:#e8eaed;--mute:#a3a9b0;--win:#1f2124;--win2:#2a2d31;--card:#2a2d31;--card2:#35393e;--btn:#3b4047;--btnh:#494f57;--fld:#17191b;--pop:#292c30;--hov:#ffffff14;--sel:#ffffff24;--edge:#ffffff1c;--ok:#81c995;--bad:#f28b82;--badb:#601f1b;--bar:#202226ea;color-scheme:dark}
+html[data-os=chromeos] #task{height:56px;border-top:0;--is:36px}html[data-os=chromeos] .ti{width:50px;height:50px;border-radius:50%}html[data-os=chromeos] .ti.act{background:none}
+html[data-os=chromeos] .ti.on:after{bottom:-1px;width:6px;height:6px;border-radius:50%}html[data-os=chromeos] .ti.act:after{width:6px;background:var(--acc)}
+html[data-os=chromeos] :is(#sbtn,#osearch){position:absolute;left:10px;width:40px;height:40px;border-radius:50%;background:var(--sel)!important;--is:26px}html[data-os=chromeos] #osearch{left:58px;--is:18px}
+html[data-os=chromeos][data-align=left] #task{padding-left:112px}
+html[data-os=chromeos] #tray{gap:4px}html[data-os=chromeos] #task #tray{right:10px}html[data-os=chromeos] #tray button:not(#deskpeek){height:38px;padding:0 13px;border-radius:19px;background:var(--sel)}html[data-os=chromeos] #tray button:not(#deskpeek):hover,html[data-os=chromeos] #tray button.open{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+html[data-os=chromeos] #tclock{flex-direction:row-reverse;gap:9px;align-items:center}html[data-os=chromeos] #deskpeek{display:none!important}html[data-os=chromeos] #tbadge{top:3px;right:4px}
+html[data-os=chromeos] :is(.fly,#start){border-radius:22px}html[data-os=chromeos] .fly{bottom:64px}html[data-os=chromeos] #toasts{bottom:66px}html[data-os=chromeos] #start{left:8px;--tx:0;transform:none}
+html[data-os=chromeos] .tb{height:36px;border-bottom:0;padding:0 4px 0 14px;--is:16px}html[data-os=chromeos] .tb b{font-weight:500}html[data-os=chromeos] .dots button{width:36px;height:30px;margin:auto 0;border-radius:15px}
+html[data-os=chromeos] .qkt button{border-radius:23px}
+
+/* ---- Ubuntu ---- */
+html[data-os=ubuntu]{--font:Ubuntu,Cantarell,"Segoe UI",system-ui,sans-serif;--r:12px;--rc:8px;--deskb:0px;--deskt:30px;--deskl:70px;
+  --ink:#ece7ea;--glass:#fafafaea;--paper:#fff;--line:#d3cdd0;--txt:#2b2529;--mute:#6a6167;--win:#fafafa;--win2:#ebe8ea;--card:#fff;--card2:#f1edef;--btn:#e7e2e5;--btnh:#dad3d7;--fld:#fff;--pop:#fcfbfc;--hov:#2c001e12;--sel:#2c001e21;--edge:#2c001e24;--sh:0 16px 44px #0000005c;--sh2:0 8px 24px #00000047;--ok:#1c7a3c;--bad:#b3202c;--badb:#f8d3d0;color-scheme:light}
+html[data-os=ubuntu][data-mode=dark]{--ink:#1d181b;--glass:#2e2a2dea;--paper:#242123;--line:#4b4549;--txt:#f5f2f4;--mute:#b0a7ad;--win:#272526;--win2:#323031;--card:#333132;--card2:#3f3c3e;--btn:#474345;--btnh:#565153;--fld:#1b191a;--pop:#312e30;--hov:#ffffff14;--sel:#ffffff24;--edge:#ffffff1f;--ok:#6ed08a;--bad:#ff8b94;--badb:#6b2a32;color-scheme:dark}
+html[data-os=ubuntu] :is(#task,#menubar){--txt:#fff;--mute:#d0c8cc;--hov:#ffffff1c;--sel:#ffffff30;--edge:#ffffff14;color:#fff}
+html[data-os=ubuntu] #menubar{background:#141214;border:0;font-weight:500}
+html[data-bar=side] #task{left:0;top:30px;bottom:0;width:70px;flex-direction:column;padding:8px 0;gap:4px;border-width:0 1px 0 0;background:#1a1518eb;--is:46px}
+html[data-bar=side] #tbtn{flex:0 1 auto;flex-direction:column;gap:4px;min-height:0;width:100%;overflow:hidden auto;scrollbar-width:none}
+html[data-bar=side] .ti{width:58px;height:54px;border-radius:12px}html[data-bar=side] #sbtn{order:9;margin-top:auto;--is:42px}
+html[data-bar=side] .ti.act{background:var(--sel)}html[data-bar=side] .ti.on:after{left:1px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--acc)}html[data-bar=side] .ti.act:after{height:16px;border-radius:3px}
+html[data-bar=side] #start{left:calc(var(--deskl) + 8px);--tx:0;transform:none}
+html[data-os=ubuntu] .tb{height:42px;padding:0 9px 0 14px}html[data-os=ubuntu] .tb b{text-align:center;font-weight:700}
+html[data-os=ubuntu] .dots{gap:9px;align-self:center}html[data-os=ubuntu] .dots button{width:24px;height:24px;border-radius:50%;background:var(--sel);--is:12px}html[data-os=ubuntu] .dots button:hover{background:var(--btnh)}html[data-os=ubuntu] .win[data-f="1"] .dots [data-a=x]{background:#e95420;color:#fff}
+@media(max-width:760px),(max-height:560px){html[data-bar=side]{--deskl:54px}html[data-bar=side] #task{width:54px;--is:36px}html[data-bar=side] .ti{width:46px;height:42px}}
+@media(max-width:760px){html[data-os=chromeos] #task{padding-left:102px!important;--is:32px}html[data-os=chromeos] .ti{width:42px;height:42px}html[data-os=chromeos] #tray #tclock #wdate{display:none}html[data-os=chromeos] #tray button:not(#deskpeek){padding:0 9px}}
+
+/* small previews on the theme cards */
+.thp{min-height:0}.thp.b-task:not(.w) .pb{left:0;right:0;bottom:0;height:13px;border-radius:0}.thp.b-task .pk0{bottom:2px}
+.thp.t-mac .pw{background:#fff}.thp.t-mac .pw:before{background:#ececf0}.thp.t-mac :is(.pb,.pm){background:#f3f3f7d9}
+.thp.t-mint .pw{background:#fff}.thp.t-mint .pw:before{background:#e2e5e0}.thp.t-mint .pb{background:#2b2e2b}.thp.t-mint .pk0{left:5px;transform:none}
+.thp.t-chromeos{color:#202124}.thp.t-chromeos .pw{background:#fff}.thp.t-chromeos .pw:before{background:#e3ebf8}.thp.t-chromeos .pb{background:#f4f7fd}
+.thp.t-ubuntu .pw{background:#2b2729}.thp.t-ubuntu .pw:before{background:#403b3e}.thp.t-ubuntu .pm{background:#141214}.thp.b-side .pb{left:0;right:auto;top:7px;bottom:0;width:15px;height:auto;border-radius:0;background:#1a1518eb}.thp.b-side .pk0{left:3px;top:12px;bottom:auto;transform:none;flex-direction:column}
+#setup .thp{height:78px}#setup .themecard small,#setup .theme-use{display:none}
+@media(max-width:560px){#setup .themegrid{grid-template-columns:1fr 1fr}}
