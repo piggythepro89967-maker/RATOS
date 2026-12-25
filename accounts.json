@@ -478,15 +478,6 @@
         "motion": true,
         "fps": 60,
         "h24": false
-      },
-      "locked": {
-        "until": "2026-12-25T00:45:30.071Z",
-        "apps": [
-          "*"
-        ],
-        "by": "ratiz",
-        "reason": "being rude",
-        "at": "2026-12-25T00:15:30.071Z"
       }
     }
   },
@@ -586,6 +577,13 @@
       "act": "timed out",
       "target": "Test2",
       "detail": "until 2026-12-25T00:45:30.071Z: all apps, being rude"
+    },
+    {
+      "at": "2026-12-25T00:16:59.925Z",
+      "by": "Ratiz",
+      "act": "ended the timeout of",
+      "target": "Test2",
+      "detail": ""
     }
   ]
 }
