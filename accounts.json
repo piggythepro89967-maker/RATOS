@@ -563,6 +563,13 @@
       "act": "created the PIN",
       "target": "",
       "detail": ""
+    },
+    {
+      "at": "2026-12-25T00:12:51.690Z",
+      "by": "Ratiz",
+      "act": "asked to control the desktop of",
+      "target": "Test2",
+      "detail": ""
     }
   ]
 }
