@@ -43,4 +43,3 @@
 @container (max-width:560px){.grt time,.gav,.grt [data-a=dice],.grt [data-a=snd]{display:none}.gx[data-sk=ps5] .ghd nav button{font-size:14px;padding:6px}.gib{padding:7px!important}.lead .gt0{width:120px}.lead .gt0:first-child{width:158px}.gft span:nth-child(n+3){display:none}.gsr{margin-left:0}.ggr{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
 [data-motion=off] .gx *{animation:none!important;transition:none!important}@media(prefers-reduced-motion:reduce){.gx *{animation:none!important;transition:none!important}}
 /* App Store: where games went */
-.stgo{display:flex;flex-direction:column;align-items:flex-start;gap:10px;max-width:460px}.stgo .ico svg{width:74px;height:74px}

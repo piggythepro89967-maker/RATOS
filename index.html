@@ -112,7 +112,7 @@ label.f{display:block;padding:6px 10px;color:var(--mute);font-size:12px}label.f 
 .stm{flex:1;min-width:0;overflow:auto;padding:16px 22px 28px}.stm h2{margin:0 0 12px;font-size:22px;color:#fff}.stm h4{margin:20px 0 10px;color:#aab1c2;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
 .st .stq{width:100%;box-sizing:border-box;margin-bottom:14px;background:#1a202c;border:1px solid #2a3142;border-radius:10px;padding:9px 12px;color:#e6e9f0;font-size:14px}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.stc{display:flex;gap:12px;background:#171c27;border:1px solid #ffffff10;border-radius:14px;padding:12px}
-.stc .sti{width:54px;height:54px;flex:none}.stc .sti svg,.stp svg{width:100%;height:100%;display:block}.stc b{display:block;color:#fff}.stc p{margin:3px 0 9px;color:#98a0b3;font-size:12.5px;line-height:1.4;word-break:break-all}.acts{display:flex;gap:6px;flex-wrap:wrap}
+.stc .sti{width:54px;height:54px;flex:none}.stc .sti svg,.stp svg{width:100%;height:100%;display:block}.stc b{display:block;color:#fff}.stc p{margin:3px 0 9px;color:#98a0b3;font-size:12.5px;line-height:1.4;overflow-wrap:anywhere}.acts{display:flex;gap:6px;flex-wrap:wrap}
 .st .stb{background:#2f6fd0;color:#fff;border:0;border-radius:14px;padding:6px 15px;font-size:12.5px;font-weight:600;cursor:pointer}.st .stb:hover{background:#3f80e6}.st .stb.g{background:#2a3142;color:#dbe1f0}.st .stb.g:hover{background:#364058}.st .stb.r{background:#5a2330;color:#ffb3c0}
 .sth{color:#8d95a8;font-size:12.5px;margin:14px 0 10px}
 .stf{max-width:520px}.stf label{display:block;margin:14px 0 5px;color:#aab1c2;font-size:12.5px}.stf input[type=text],.stf textarea{width:100%;box-sizing:border-box;background:#1a202c;border:1px solid #2a3142;border-radius:10px;padding:9px 12px;color:#e6e9f0;font:14px system-ui,sans-serif}.stf textarea{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;resize:vertical}
@@ -489,7 +489,7 @@ $("#lf").onsubmit=async e=>{e.preventDefault();const L=$("#lock"),er=$("#le");er
 
 const SP=()=>{let l="";for(let i=0;i<12;i++){const a=i*Math.PI/6,r=[27,19,24,16,28,18][i%6],c=Math.cos(a),n=Math.sin(a);l+=`<path d="M${(32+c*8).toFixed(1)} ${(32+n*8).toFixed(1)}L${(32+c*r).toFixed(1)} ${(32+n*r).toFixed(1)}"/>`}return l};
 const SPARK=(n,c)=>`<svg viewBox="0 0 64 64" width="${n}" height="${n}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round">${SP()}</svg>`;
-const CORE=[["chat","","RatChat",()=>openChat()],["tiktok","","TikTok",()=>openTube("tt")],["music","","RatMusic",()=>openMusic()],["ai","","Assistant",openAI],["proxy","","OPSEC",()=>openOpsec()],["yt","","YouTube",()=>openTube("yt")],["files","","Files",()=>openFiles()],["settings","","Settings",()=>openSettings()],["games","","Games",()=>openGames()],["canvas","","Canvas",openCanvas],["ps","","PowerSchool",openPS],["gta6","","Grand Theft Auto VI port",openGTA6],["uno","","UNO",()=>openUno()],["clock","","Clock",()=>openClock()],["cal","","Calendar",()=>openCal()],["cam","","Camera",()=>openCam()],["rec","","Recorder",()=>openRec()],["snip","","Screenshot",()=>openSnip()],["tasks","","Task Manager",()=>openTasks()],["ratdos","","RATDoS",openRat],["acct","","Account",openAccount],["bgs","","Backgrounds",openBgPicker],["store","","App Store",openStore],["trash","","Recycle Bin",()=>openFiles("trash")]];
+const CORE=[["chat","","RatChat",()=>openChat()],["tiktok","","TikTok",()=>openTube("tt")],["music","","RatMusic",()=>openMusic()],["ai","","Assistant",openAI],["proxy","","OPSEC",()=>openOpsec()],["yt","","YouTube",()=>openTube("yt")],["files","","Files",()=>openFiles()],["settings","","Settings",()=>openSettings()],["games","","Games",()=>openGames()],["canvas","","Canvas",openCanvas],["ps","","PowerSchool",openPS],["gta6","","Grand Theft Auto VI port",openGTA6],["tasks","","Task Manager",()=>openTasks()],["ratdos","","RATDoS",openRat],["acct","","Account",openAccount],["bgs","","Backgrounds",openBgPicker],["store","","App Store",openStore],["trash","","Recycle Bin",()=>openFiles("trash")]];
 const APPS=[];
 /* ---- installed apps, custom apps, app store, movable icons ---- */
 const PICK=["#3b82f6","#8b5cf6","#ec4899","#ef4444","#f59e0b","#10b981","#14b8a6","#6366f1"];
@@ -799,6 +799,8 @@ function prankBody(box,b){
 const OPT=[{id:"notes",name:"Notes",desc:"A simple notepad that saves as you type.",open:openNotes},{id:"calc",name:"Calculator",desc:"Quick maths with keyboard support.",open:openCalc},
   {id:"paint",name:"Paint",desc:"Draw with colors and brush sizes, then save a PNG.",open:openPaint},{id:"snake",name:"Snake",desc:"The classic. Beat your best score.",open:openSnake},
   {id:"runner",name:"HTML Runner",desc:"Write or load HTML, run it live, save it or turn it into an app.",open:openRunner}];
+OPT.push({id:"cal",name:"Calendar",desc:"Plan your days and get reminders for events.",open:()=>openCal()},{id:"clock",name:"Clock",desc:"World clock, alarms, timer and stopwatch.",open:()=>openClock()},{id:"snip",name:"Screenshot",desc:"Capture your screen, cut out a part and draw on it.",open:()=>openSnip()},
+  {id:"cam",name:"Camera",desc:"Take photos and record videos with filters.",open:()=>openCam()},{id:"rec",name:"Recorder",desc:"Record your voice and play it back.",open:()=>openRec()},{id:"uno",name:"UNO",desc:"Play against bots, or online with friends.",open:()=>openUno()});
 const INST=new Set(LS.get("installed",[])),UAPPS=LS.get("uapps",[]);let ORDER=LS.get("appord",[]);const ICP=LS.get("icpos",{});
 UAPPS.forEach(a=>IC[a.id]=uIcon(a));
 function openUserApp(a){const url=a.kind==="url";openWin(a.id,a.name,url?980:760,url?640:520,b=>{
@@ -905,10 +907,9 @@ const renderStoreSoon=()=>{if(STORE.render&&wins.store)STORE.render()};
 function openStore(tab,edit){if(tab)STORE.tab=tab;STORE.edit=edit||null;if(STORE.tab==="create")STORE.draft=edit?{name:edit.name,kind:edit.kind,url:edit.kind==="url"?edit.src:"",html:edit.kind==="html"?edit.src:"",emoji:edit.emoji||"",img:edit.img||"",color:edit.color||PICK[0]}:{name:"",kind:"url",url:"",html:"",emoji:"",img:"",color:PICK[rr(PICK.length)]};
   openWin("store","App Store",880,600,b=>{b.classList.add("st");b.innerHTML=`<div class="stn" id="stn"></div><div class="stm" id="stm"></div>`;STORE.render=()=>renderStore(b)});if(STORE.render)STORE.render()}
 function renderStore(b){const t=STORE.tab,q=(STORE.q||"").toLowerCase();
-  $("#stn",b).innerHTML=`<h3>App Store</h3>`+[["discover","Discover"],["games","Games"],["installed","Installed"],["create",STORE.edit?"Edit app":"Create an app"]].map(([k,n])=>`<button data-t="${k}" class="${t===k?"on":""}">${n}</button>`).join("");
+  $("#stn",b).innerHTML=`<h3>App Store</h3>`+[["discover","Discover"],["installed","Installed"],["create",STORE.edit?"Edit app":"Create an app"]].map(([k,n])=>`<button data-t="${k}" class="${t===k?"on":""}">${n}</button>`).join("");
   $("#stn",b).onclick=e=>{const k=e.target.dataset&&e.target.dataset.t;if(k){if(k==="create"&&!(STORE.tab==="create"))STORE.edit=null;openStore(k,k==="create"?STORE.edit:null)}};
   const m=$("#stm",b);if(t==="create")return renderCreate(b,m);
-  if(t==="games")return renderStoreGames(b,m);
   const card=(id,name,desc,act)=>`<div class="stc"><div class="sti">${IC[id]}</div><div><b>${esc(name)}</b><p>${esc(desc)}</p><div class="acts">${act}</div></div></div>`,btn=(a,i,n,c)=>`<button class="stb ${c||""}" data-a="${a}" data-i="${esc(i)}">${n}</button>`;
   let html=`<h2>${t==="discover"?"Discover":"Installed"}</h2><input class="stq" id="stq" placeholder="Search apps" value="${esc(STORE.q||"")}">`;
   const hit=(n,d)=>!q||(n+" "+d).toLowerCase().includes(q);
@@ -920,10 +921,6 @@ function renderStore(b){const t=STORE.tab,q=(STORE.q||"").toLowerCase();
     if(a==="get")installApp(i);else if(a==="rm"){removeApp(i)}else if(a==="open"){APPS.find(z=>z[0]===i)[3]();return}else if(a==="mk"){openStore("create");return}
     else if(a==="ed"){openStore("create",UAPPS.find(z=>z.id===i));return}else if(a==="del"){const u=UAPPS.find(z=>z.id===i);if(u)askDeleteApp(u).then(()=>renderStoreSoon());return}
     renderStore(b)}}
-function renderStoreGames(b,m){
-  /* games aren't installed anymore: they all play in the Games app. The ones installed before stay where they are */
-  m.innerHTML=`<h2>Games</h2><div class="stgo">${IC.games}<p class="sth">Every game is in the Games app now. Pick one and press Play, there is nothing to install. Games you installed before still work and keep their saves.</p><button class="stb" data-go>Open Games</button></div>`;
-  m.onclick=e=>{if(e.target.closest("[data-go]"))openGames()}}
 function renderCreate(b,m){const d=STORE.draft;
   m.innerHTML=`<h2>${STORE.edit?"Edit app":"Create an app"}</h2><div class="stf"><div class="stp" id="cap">${icFill(uIcon({id:"preview",name:d.name,emoji:d.emoji,img:d.img,color:d.color}))}</div>
     <label>Name</label><input type="text" id="can" placeholder="My app" value="${esc(d.name)}" maxlength="30">
