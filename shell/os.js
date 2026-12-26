@@ -19,7 +19,7 @@ const openOpsec = lazily(WEBJS, () => v => { if (wins.proxy) { showWin("proxy");
 const openGames = lazily(["/shell/games.js"], () => gamesApp);
 const EXJS = ["/shell/extras.js"], openClock = lazily(EXJS, () => clockApp), openCal = lazily(EXJS, () => calApp), openCam = lazily(EXJS, () => camApp), openRec = lazily(EXJS, () => recApp), openTasks = lazily(EXJS, () => tasksApp), openSnip = lazily(EXJS, () => snipApp);
 const openUno = lazily(["/shell/unocore.js", "/shell/uno.js"], () => unoApp);
-const openMusic = lazily(["/music.js"], () => openRatMusic);
+const openMusic = lazily(["/shell/music.js"], () => musicApp);
 /* a small button at the right of a title bar */
 function addSwitch(id, label, fn) { const s = wins[id].el.querySelector(".tb>span:last-child"); if (s.firstChild) return; s.innerHTML = `<button title="Switch browser">${label}</button>`; s.firstChild.onpointerdown = e => e.stopPropagation(); s.firstChild.onclick = fn; }
 
@@ -353,7 +353,7 @@ function volHook(w) {
   } catch (_) {} // a page RatOS isn't allowed to look into keeps its own volume
 }
 function frameVol(f) { if (!f || f.tagName !== "IFRAME") return; if (/^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//.test(f.src)) return ytVol(f), void setTimeout(() => ytVol(f), 1500); try { if (f.contentDocument) volHook(f.contentWindow); } catch (_) {} }
-const ytVol = f => { try { const t = new URL(f.src).origin, c = (func, args) => f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), t); if (OS.vol < 100 || f.__q) { f.__q = 1; c("setVolume", [OS.vol]); } if (OS.mute) { f.__m = 1; c("mute", []); } else if (f.__m) { f.__m = 0; c("unMute", []); } } catch (_) {} };
+const ytVol = f => { try { const t = new URL(f.src).origin, c = (func, args) => f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), t); const own = f.__own ?? 1; /* RatMusic has its own slider too */ if (OS.vol < 100 || own < 1 || f.__q) { f.__q = 1; c("setVolume", [Math.round(OS.vol * own)]); } if (OS.mute) { f.__m = 1; c("mute", []); } else if (f.__m) { f.__m = 0; c("unMute", []); } } catch (_) {} };
 function applyVol() { const each = d => d.querySelectorAll("iframe").forEach(f => { if (/youtube/.test(f.src)) ytVol(f); else try { if (f.contentDocument) each(f.contentDocument); } catch (_) {} }); volWins.forEach(x => { try { if (x.w.closed || !x.w.document) return volWins.delete(x); x.go(); } catch (_) { volWins.delete(x); } }); each(document); $('#tray [data-t="quick"] [data-ico^="s-vol"],#tray [data-t="quick"] [data-ico="s-mute"]')?.replaceWith(osEl(si(volNow() ? "vol" : "mute"))); }
 
 /* network, battery, clock */

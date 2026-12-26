@@ -5,7 +5,7 @@ const proxy = require("./proxy");
 const accounts = require("./accounts");
 const ai = require("./ai");
 const games = require("./games");
-const chess = require("./chess"), uno = require("./uno");
+const chess = require("./chess"), uno = require("./uno"), music = require("./music");
 const engine = require("./engine");
 const statics = require("./statics");
 const chat = require("./chat"), remote = require("./remote");
@@ -47,6 +47,7 @@ async function handle(req, res) {
   if (games.handle(req, res)) return; // /api/games/* and /games/* (the game library)
   if (chess.handle(req, res)) return; // /api/chess/*, /chess.html and /chesscore.js (RatChess)
   if (uno.handle(req, res)) return; // /api/uno/* (online UNO tables)
+  if (music.handle(req, res)) return; // /api/music/* (RatMusic: search and charts)
   if (chat.handle(req, res)) return; // /chatpic/*, /chatgif/* and /chatfile (RatChat pictures and files)
   if (proxy.handle(req, res)) return;
   if (engine.handle(req, res)) return; // /sw.js, /sj/* and /scramjet/* (the fast page engine)
@@ -66,7 +67,7 @@ async function handle(req, res) {
     res.writeHead(200, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": st.size, "cache-control": "public, max-age=86400" });
     return pipeFile(res, f);
   }
-  if (statics.handle(req, res, url)) return; // the page itself, /shell/*, browser.js, music.js, music.json and tube.html
+  if (statics.handle(req, res, url)) return; // the page itself, /shell/*, browser.js and tube.html
   // images and sounds for the Doors prank (fixed list, so nothing else on disk is reachable)
   const asset = /^\/ransom\/([\w-]+\.(png|jpg|mp3|cur))$/.exec(url.pathname);
   if (asset) {

@@ -1,43 +1,102 @@
-// RatMusic: the shittify song list, played through YouTube's official embedded player.
-function openRatMusic(){openWin("music","RatMusic",920,620,(b,el)=>{
-  if(!$("#rmcss")){const s=document.createElement("style");s.id="rmcss";s.textContent=`
-  .rm{flex:1;min-height:0;display:grid;grid-template-columns:170px 1fr;grid-template-rows:1fr auto}
-  .rm nav{overflow:auto;padding:8px;background:#0a141c;display:flex;flex-direction:column;gap:4px}.rm nav button{text-align:left}
-  .rm main{display:flex;flex-direction:column;min-height:0}.rm-list{overflow:auto;flex:1;padding:0 8px}
-  .rm-row{display:grid;grid-template-columns:40px 1fr auto auto;gap:10px;align-items:center;padding:5px;border-radius:8px;cursor:pointer}
-  .rm-row:hover,.rm-row.on{background:#152836}.rm-row img{width:40px;height:40px;object-fit:cover;border-radius:5px}.rm-row small{display:block;color:var(--mute)}.rm-row.on b{color:var(--acc)}
-  .rm footer{grid-column:1/3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;background:#0a141c;border-top:1px solid var(--line)}
-  .rm footer iframe{width:356px;height:200px;border:0;flex:none;background:#000}.rm footer span{flex:1;min-width:120px}
-  @media(max-width:700px){.rm{grid-template-columns:1fr}.rm nav{flex-direction:row;grid-column:1}.rm footer{grid-column:1}}`;document.head.appendChild(s)}
-  b.innerHTML=`<div class="rm"><nav></nav><main><div class="bar"><input placeholder="Search songs, artists or albums" aria-label="Search music"></div><div class="rm-list"><p class="note">Loading library...</p></div></main>
-  <footer><iframe title="YouTube player" allow="autoplay;encrypted-media;fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe><span>Pick a song</span><button data-a="prev">Previous</button><button data-a="next">Next</button><button data-a="shuf">Shuffle: off</button><button data-a="rep">Repeat: off</button></footer></div>`;
-  const q=s=>b.querySelector(s),frame=q("iframe"),list=q(".rm-list"),search=q("input");
-  let songs=[],by={},shown=[],queue=[],at=-1,view="all",limit=200,shuf=false,rep=false,done=false;
-  let pl=LS.get("ratmusic",{Liked:[]});const save=()=>LS.set("ratmusic",pl);
-  const thumb=id=>`https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
-  const nav=()=>{q("nav").innerHTML=`<button data-v="all">All songs</button><button data-v="artists">Artists</button><button data-v="albums">Albums</button>`+Object.keys(pl).map(n=>`<button data-v="p:${esc(n)}">${esc(n)} (${pl[n].length})</button>`).join("")+`<button data-a="newpl">New playlist</button>`};
-  const draw=()=>{const s=search.value.trim().toLowerCase(),[k,...r]=view.split(":"),name=r.join(":");
-    if(!s&&(view==="artists"||view==="albums")){const i=view==="artists"?2:3;list.innerHTML=[...new Set(songs.map(x=>x[i]))].filter(x=>x!=="single").sort((a,b)=>a.localeCompare(b)).map(x=>`<div class="rm-row" data-g="${i}:${esc(x)}"><span></span><b>${esc(x)}</b></div>`).join("");return}
-    shown=k==="p"?(pl[name]||[]).map(id=>by[id]).filter(Boolean):k==="2"||k==="3"?songs.filter(x=>x[k]===name):songs;
-    if(s)shown=songs.filter(x=>(x[1]+" "+x[2]+" "+x[3]).toLowerCase().includes(s));
-    list.innerHTML=shown.slice(0,limit).map((x,n)=>`<div class="rm-row${queue[at]?.[0]===x[0]?" on":""}" data-n="${n}" tabindex="0"><img loading="lazy" alt="" src="${thumb(x[0])}"><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span><button data-like="${x[0]}" title="Like">${pl.Liked.includes(x[0])?"&#9829;":"&#9825;"}</button><button data-add="${x[0]}" title="${k==="p"?"Remove from playlist":"Add to playlist"}">${k==="p"?"&times;":"+"}</button></div>`).join("")+(shown.length>limit?`<button data-a="more">Show more</button>`:"")||"<p class='note'>Nothing here yet. Add songs with + or the heart.</p>"};
-  const play=n=>{if(!queue.length)return;at=(n+queue.length)%queue.length;const x=queue[at];done=false;
-    frame.src=`https://www.youtube.com/embed/${x[0]}?autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;q("footer span").textContent=x[1]+" by "+x[2];draw()};
-  const next=()=>play(shuf?Math.floor(Math.random()*queue.length):at+1);
-  // ask the player to report its state so the next song can start by itself
-  frame.onload=()=>frame.contentWindow.postMessage(JSON.stringify({event:"listening",id:1}),"https://www.youtube.com");
-  const onMsg=e=>{if(!el.isConnected)return removeEventListener("message",onMsg);if(e.source!==frame.contentWindow||e.origin!=="https://www.youtube.com")return;
-    let d;try{d=JSON.parse(e.data)}catch(_){return}const st=d.info?.playerState??(d.event==="onStateChange"?d.info:undefined);
-    if(st===0&&!done){done=true;rep?play(at):next()}};
-  addEventListener("message",onMsg);
-  b.onclick=async e=>{const t=e.target.closest("button,[data-n],[data-g]");if(!t)return;const d=t.dataset;
-    if(d.v){view=d.v;search.value="";limit=200;draw()}else if(d.g){view=d.g;draw()}
-    else if(d.like){const i=pl.Liked.indexOf(d.like);i<0?pl.Liked.push(d.like):pl.Liked.splice(i,1);save();nav();draw()}
-    else if(d.add){if(view.startsWith("p:")){const a=pl[view.slice(2)];a.splice(a.indexOf(d.add),1)}else{const n=await osPrompt("Add to which playlist?",Object.keys(pl)[1]||"My playlist","Type a new name to make a new playlist.","Add");if(!n||n==="__proto__")return;pl[n]=pl[n]||[];if(!pl[n].includes(d.add))pl[n].push(d.add)}save();nav();draw()}
-    else if(d.n!==undefined){queue=shown.slice();play(+d.n)}
-    else if(d.a==="newpl"){const n=await osPrompt("Name the playlist","","","Create");if(n&&n!=="__proto__"){pl[n]=pl[n]||[];save();nav()}}
-    else if(d.a==="more"){limit+=200;draw()}else if(d.a==="next")next();else if(d.a==="prev")play(at-1);
-    else if(d.a==="shuf"){shuf=!shuf;t.textContent="Shuffle: "+(shuf?"on":"off")}else if(d.a==="rep"){rep=!rep;t.textContent="Repeat: "+(rep?"on":"off")}};
-  search.oninput=()=>{limit=200;draw()};nav();
-  fetch("/music.json").then(r=>r.json()).then(d=>{songs=d;d.forEach(x=>by[x[0]]=x);draw()}).catch(()=>list.innerHTML="<p class='note'>Couldn't load the library. Close RatMusic and open it again.</p>");
-})}
+// RatMusic's server half: search, charts, playlists and artists from the YouTube Data API v3. Plain module; server.js calls handle() before the proxy.
+// The owner's Google key is sealed like the AI keys and never goes to a browser. Songs play in YouTube's own player, in shell/music.js.
+// Google gives a key about 100 searches a day (everything else is cheap), so answers are kept for a while and shared by everyone.
+const accounts = require("./accounts");
+const API = process.env.YOUTUBE_API || "https://www.googleapis.com/youtube/v3", OEMBED = process.env.YOUTUBE_OEMBED || "https://www.youtube.com/oembed", ENV = (process.env.YOUTUBE_API_KEY || "").trim();
+const MINE = Math.max(1, +process.env.MUSIC_SEARCHES_PER_DAY || 25), H = 36e5, DAY = 24 * H;
+const send = (res, code, o) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(o)); };
+const fail = (m, code = 400) => Object.assign(new Error(m), { code });
+const body = req => new Promise((ok, no) => { let b = ""; req.on("data", d => { b += d; if (b.length > 2048) { no(fail("too big", 413)); req.destroy(); } }); req.on("end", () => { try { const j = JSON.parse(b || "{}"); ok(j && typeof j === "object" ? j : {}); } catch (_) { no(fail("bad json")); } }); req.on("error", no); });
+
+let key = "", keyAt = 0;
+async function getKey() { if (ENV) return ENV; if (Date.now() - keyAt > 6e4) { const c = await accounts.getConf("youtube"); key = (c && accounts.unseal(c.key)) || ""; keyAt = Date.now(); } return key; }
+
+// what Google says, in words the owner can act on
+const WHY = [
+  [/API_KEY_INVALID|keyInvalid|badRequest.*key/i, "Google says this API key isn't valid. Copy it again from Google Cloud.", 502],
+  [/HTTP_REFERRER_BLOCKED/i, "This key only works for websites. In Google Cloud, set its application restrictions to None (the RatOS server uses it, not the browser).", 502],
+  [/IP_ADDRESS_BLOCKED|ipRefererBlocked/i, "This key doesn't allow the RatOS server's address. In Google Cloud, set its application restrictions to None.", 502],
+  [/API_KEY_SERVICE_BLOCKED/i, "This key isn't allowed to use YouTube. In Google Cloud, add YouTube Data API v3 to its API restrictions.", 502],
+  [/accessNotConfigured|SERVICE_DISABLED/i, "YouTube Data API v3 isn't switched on for this key's project. Enable it in Google Cloud, wait a few minutes and try again.", 502],
+  [/quotaExceeded|dailyLimit|RATE_LIMIT_EXCEEDED|rateLimitExceeded/i, "Today's YouTube limit is used up. It resets at midnight Pacific time. Your library and pasted links still work.", 429],
+];
+async function yt(path, q, k) {
+  let r, j; try { r = await fetch(`${API}/${path}?${new URLSearchParams(q)}`, { headers: { "x-goog-api-key": k || await getKey() }, signal: AbortSignal.timeout(12e3) }); j = await r.json(); } catch (_) { throw fail("Can't reach YouTube right now", 502); }
+  if (r.ok) return j;
+  const e = JSON.stringify(j.error || {}), w = WHY.find(x => x[0].test(e)); if (w) throw Object.assign(fail(w[1], w[2]), { setup: w[2] === 502 });
+  throw r.status === 404 ? fail("YouTube can't find that. It may be private or deleted.", 404) : fail("YouTube didn't answer that request (" + r.status + ")", 502);
+}
+
+const cache = new Map(); // question -> { at, p }; a failed answer isn't kept
+function keep(id, ms, make) {
+  const old = cache.get(id); if (old && Date.now() - old.at < ms) return old.p;
+  const x = { at: Date.now(), p: make() }; cache.delete(id); cache.set(id, x); if (cache.size > 600) cache.delete(cache.keys().next().value); x.p.catch(() => { if (cache.get(id) === x) cache.delete(id); }); return x.p;
+}
+const fresh = (id, ms) => { const o = cache.get(id); return !!o && Date.now() - o.at < ms; };
+const plain = s => String(s || "").replace(/&(amp|lt|gt|quot|#39);/g, (_, x) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[x]); // search answers come HTML-escaped
+const secs = d => { const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d || ""); return m ? (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : 0; };
+const pic = t => { const u = ((t || {}).medium || (t || {}).high || (t || {}).default || {}).url || ""; return /^https:\/\/[\w.-]+\.(ytimg|ggpht|googleusercontent)\.com\//.test(u) ? u : ""; };
+const song = v => ({ i: v.id, t: v.snippet.title, a: v.snippet.channelTitle, c: v.snippet.channelId, d: secs((v.contentDetails || {}).duration), m: v.snippet.categoryId === "10" });
+const good = v => v && v.snippet && secs((v.contentDetails || {}).duration) > 0 && (!v.status || v.status.embeddable !== false);
+async function songs(ids) { if (!ids.length) return []; const by = new Map(((await yt("videos", { part: "snippet,contentDetails,status", id: ids.join(","), maxResults: 50 })).items || []).filter(good).map(v => [v.id, song(v)])); return ids.map(i => by.get(i)).filter(Boolean); }
+async function items(list, page) { const r = await yt("playlistItems", { part: "contentDetails", playlistId: list, maxResults: 50, ...(page ? { pageToken: page } : {}) }); return { songs: await songs([...new Set((r.items || []).map(x => x.contentDetails.videoId))]), next: r.nextPageToken || "" }; }
+
+const uses = new Map(); // account -> { min: [times], day: [times of real searches] }
+function meter(me, real) {
+  const now = Date.now(), u = uses.get(me.key) || { min: [], day: [] }; uses.set(me.key, u); u.min = u.min.filter(t => now - t < 6e4); u.day = u.day.filter(t => now - t < DAY);
+  if (u.min.length >= 90) throw fail("Slow down a little and try again in a minute", 429); u.min.push(now);
+  if (real) { if (me.role !== "owner" && u.day.length >= MINE) throw fail(`You've used your ${MINE} new searches for today. Charts, artists and your library still work.`, 429); u.day.push(now); }
+}
+const VID = /^[\w-]{11}$/, LIST = /^[\w-]{2,64}$/, CHAN = /^UC[\w-]{22}$/, PAGE = /^[\w=-]{0,200}$/;
+
+async function route(req, res, act, url) {
+  const me = await accounts.session(req); if (!me) return send(res, 401, { error: "Sign in to RatOS to use RatMusic" });
+  const owner = me.role === "owner", k = await getKey(), g = n => String(url.searchParams.get(n) || "").trim();
+  if (req.method === "POST" && act === "key") {
+    if (!owner) throw fail("Only the owner can do that", 403); if (ENV) throw fail("The key is set on the server as YOUTUBE_API_KEY. Change it there.", 409);
+    const b = await body(req); if (b.clear) { await accounts.setConf("youtube", null); key = ""; keyAt = Date.now(); cache.clear(); return send(res, 200, { ok: true }); }
+    const n = String(b.key || "").trim(); if (!/^[\w.-]{20,200}$/.test(n)) throw fail("That doesn't look like a Google API key");
+    await yt("videos", { part: "id", chart: "mostPopular", maxResults: 1 }, n); // tried before it's saved
+    await accounts.setConf("youtube", { key: accounts.seal(n) }); key = n; keyAt = Date.now(); cache.clear(); return send(res, 200, { ok: true });
+  }
+  if (req.method !== "GET") return send(res, 405, { error: "Use GET" });
+  if (act === "status") return send(res, 200, { ready: !!k, owner, ...(owner ? { env: !!ENV, persistent: accounts.persistent } : {}) });
+  if (act === "link") { // one pasted video: works without a key
+    const id = g("id"); if (!VID.test(id)) throw fail("That isn't a YouTube link"); meter(me);
+    return send(res, 200, await keep("link " + id, DAY, async () => {
+      if (k) { const [s] = await songs([id]); if (s) return { song: s }; }
+      let r; try { r = await fetch(`${OEMBED}?${new URLSearchParams({ format: "json", url: "https://www.youtube.com/watch?v=" + id })}`, { signal: AbortSignal.timeout(9e3) }); } catch (_) { throw fail("Can't reach YouTube right now", 502); }
+      if (!r.ok) throw fail("That video can't be played here", 404); const j = await r.json(); return { song: { i: id, t: String(j.title || "YouTube video").slice(0, 200), a: String(j.author_name || "").slice(0, 100), c: "", d: 0, m: true } };
+    }));
+  }
+  if (!k) throw Object.assign(fail(owner ? "Add your YouTube key first" : "The owner hasn't connected YouTube yet", 503), { setup: true });
+  if (act === "search") {
+    const q = g("q").replace(/\s+/g, " ").toLowerCase().slice(0, 100), type = g("type") || "song", page = g("page"); if (!q) throw fail("Type something to search for"); if (!["song", "artist", "list"].includes(type) || !PAGE.test(page)) throw fail("Unknown search");
+    const id = `s ${type} ${page} ${q}`; meter(me, !fresh(id, DAY));
+    return send(res, 200, await keep(id, DAY, async () => {
+      const r = await yt("search", { part: "snippet", q, maxResults: type === "song" ? 50 : 24, type: { song: "video", artist: "channel", list: "playlist" }[type], ...(type === "song" ? { videoCategoryId: "10", videoEmbeddable: "true" } : {}), ...(page ? { pageToken: page } : {}) }), l = (r.items || []).filter(x => x.id && x.snippet), next = r.nextPageToken || "";
+      if (type === "song") return { songs: await songs(l.map(x => x.id.videoId).filter(Boolean)), next };
+      return { cards: l.map(x => ({ id: x.id.channelId || x.id.playlistId, n: plain(x.snippet.title), by: type === "list" ? plain(x.snippet.channelTitle) : "", p: pic(x.snippet.thumbnails) })).filter(x => x.id), next };
+    }));
+  }
+  meter(me);
+  if (act === "chart") { const rc = /^[A-Z]{2}$/.test(g("region")) ? g("region") : "US"; const get = c => keep("c " + c, 3 * H, async () => ({ region: c, songs: ((await yt("videos", { part: "snippet,contentDetails,status", chart: "mostPopular", videoCategoryId: "10", regionCode: c, maxResults: 50 })).items || []).filter(good).map(song) })); let r; try { r = await get(rc); } catch (e) { if (e.setup || e.code === 429 || rc === "US") throw e; } return send(res, 200, r && r.songs.length ? r : await get("US")); }
+  if (act === "list") {
+    const id = g("id"), page = g("page"); if (!LIST.test(id) || !PAGE.test(page)) throw fail("That isn't a playlist");
+    return send(res, 200, await keep(`l ${id} ${page}`, H, async () => { const [x, p] = await Promise.all([items(id, page), page ? null : yt("playlists", { part: "snippet", id })]), s = p && (p.items || [])[0]; return { ...x, ...(s ? { n: s.snippet.title, by: s.snippet.channelTitle, p: pic(s.snippet.thumbnails) } : {}) }; }));
+  }
+  if (act === "artist") {
+    const id = g("id"), page = g("page"); if (!CHAN.test(id) || !PAGE.test(page)) throw fail("That isn't an artist");
+    return send(res, 200, await keep(`a ${id} ${page}`, 6 * H, async () => {
+      const c = ((await yt("channels", { part: "snippet,contentDetails", id })).items || [])[0]; if (!c) throw fail("YouTube can't find that artist", 404);
+      const x = await items(c.contentDetails.relatedPlaylists.uploads, page), m = x.songs.filter(s => s.m); return { n: c.snippet.title, p: pic(c.snippet.thumbnails), songs: m.length ? m : x.songs, next: x.next };
+    }));
+  }
+  if (act === "songs") { const ids = [...new Set(g("ids").split(","))]; if (!ids.length || ids.length > 50 || !ids.every(x => VID.test(x))) throw fail("Unknown songs"); return send(res, 200, { songs: await songs(ids) }); }
+  send(res, 404, { error: "Not found" });
+}
+function handle(req, res) {
+  const url = new URL(req.url, "http://x"), m = /^\/api\/music\/(\w+)$/.exec(url.pathname); if (!m) return false;
+  route(req, res, m[1], url).catch(e => { if (!e.code || typeof e.code !== "number") console.error("music:", e.message); if (!res.headersSent) send(res, typeof e.code === "number" ? e.code : 500, { error: typeof e.code === "number" ? e.message : "Something went wrong", ...(e.setup ? { setup: true } : {}) }); }); return true;
+}
+module.exports = { handle };

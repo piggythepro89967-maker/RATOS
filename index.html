@@ -323,6 +323,11 @@ const wpSpark=(g,x,y,R0,rot,lens,al)=>{g.save();g.translate(x,y);g.rotate(rot);c
     g.globalAlpha=al;g.fillStyle="#d97757";g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(L*.45,-w,L,0);g.quadraticCurveTo(L*.45,w,0,0);g.fill();
     g.globalAlpha=al*.3;g.fillStyle="#f0eee6";g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(L*.4,-w*.35,L*.9,0);g.quadraticCurveTo(L*.4,w*.35,0,0);g.fill();g.restore()}
   g.globalAlpha=al;g.fillStyle="#d97757";g.beginPath();g.arc(0,0,R0*.09,0,TAU);g.fill();g.restore()};
+/* a wallpaper in its own file: a plain gradient shows until it's there. hd = drawn at the screen's real pixel size */
+const wpLazy=(n,src,make,grad,sw)=>({n,hd:true,sc:null,sw:sw+`linear-gradient(180deg,${grad.map(([p,c])=>c+" "+p*100+"%").join()})`,
+  init(){if(this.sc)return this.sc.init();if(!this.wait)this.wait=need(src).then(make).then(s=>{this.sc=s;if(BGS[bgi]===this){s.init();this.ok2=null}}).catch(()=>{this.wait=null})},
+  click(x,y){if(this.sc)this.sc.click(x,y)},
+  draw(t){if(this.sc)return this.sc.draw(t);const g=cx.createLinearGradient(0,0,0,H);grad.forEach(([p,c])=>g.addColorStop(p,c));cx.fillStyle=g;cx.fillRect(0,0,W,H)}});
 const wpGlow=(g,x,y,r,c,a1)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c+a1);q.addColorStop(.55,c+"12");q.addColorStop(1,c+"00");g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
 BGS.push(
  wpStill("Claude (Still)","radial-gradient(circle at 72% 48%,#d97757 0,#6b3a2c 22%,#1f1e1d 62%)",(g,W,H,R)=>{
@@ -461,11 +466,16 @@ BGS.push(
        cx.strokeStyle=mixc(CA,CB,l.o/6);cx.beginPath();cx.moveTo(...l.p[0]);for(let i=1;i<N-1;i++)cx.quadraticCurveTo(l.p[i][0],l.p[i][1],(l.p[i][0]+l.p[i+1][0])/2,(l.p[i][1]+l.p[i+1][1])/2);cx.globalAlpha=.05;cx.lineWidth=20;cx.stroke();cx.globalAlpha=.42;cx.lineWidth=2;cx.stroke()}cx.globalAlpha=1;cx.globalCompositeOperation="source-over"}}})(),
  (()=>{let o=0,vx=0;const h=(x,z,t)=>Math.sin(x*.55+z*.35)*.5+Math.sin(x*.23-z*.6)*.6+Math.sin(t*.001+x*.8)*.12;return{n:"Neon Terrain",sw:"linear-gradient(180deg,#0a0620 45%,#ff4f8b 50%,#1a0833 52%),#1a0833",init(){o=0;vx=0},
    draw(t,a,b){const hy=H*(.46-(my/H-.5)*.08),g=cx.createLinearGradient(0,0,0,hy);g.addColorStop(0,"#060414");g.addColorStop(1,a+"66");cx.fillStyle="#060414";cx.fillRect(0,0,W,H);cx.fillStyle=g;cx.fillRect(0,0,W,hy);vx+=((mx/W-.5)*7-vx)*.04;o+=down?.14:.035;const f=o%1,z0=Math.floor(o),P=(i,j)=>{const z=j-f+1.1,wx=i-13,mid=Math.min(1,Math.abs(wx)/4),r=rip.reduce((s,q)=>s+Math.max(0,1-Math.abs(j*24-q.r)/50)*.35,0);return[W/2+(wx-vx*.45)*W*.16/z*1.6,hy+H*.62/z-(h(wx,j+z0,t)*.5+.55)*mid*H*.36/z-r*H*.12/z]};
-     for(let j=17;j>=0;j--){cx.globalAlpha=1;for(let i=0;i<26;i++){const p=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)];cx.fillStyle="#0c0620";cx.strokeStyle=mixc(CA,CB,Math.min(1,j/12));cx.lineWidth=Math.max(.6,2.2-j*.12);cx.beginPath();cx.moveTo(...p[0]);for(const q of p.slice(1))cx.lineTo(...q);cx.closePath();cx.fill();cx.globalAlpha=Math.max(.12,1-j/18);cx.stroke();cx.globalAlpha=1}}}}})()
+     for(let j=17;j>=0;j--){cx.globalAlpha=1;for(let i=0;i<26;i++){const p=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)];cx.fillStyle="#0c0620";cx.strokeStyle=mixc(CA,CB,Math.min(1,j/12));cx.lineWidth=Math.max(.6,2.2-j*.12);cx.beginPath();cx.moveTo(...p[0]);for(const q of p.slice(1))cx.lineTo(...q);cx.closePath();cx.fill();cx.globalAlpha=Math.max(.12,1-j/18);cx.stroke();cx.globalAlpha=1}}}}})(),
+ /* these two load the first time they're chosen */
+ wpLazy("Honey Meadow","/shell/meadow.js",()=>meadowScene(),[[0,"#2f6f94"],[.38,"#b9d3c4"],[.52,"#ffc2a0"],[.6,"#7d9c4c"],[1,"#16331c"]],"radial-gradient(circle at 24% 80%,#ff7f73 0 5%,transparent 6%),radial-gradient(circle at 48% 88%,#fff 0 5%,transparent 6%),radial-gradient(circle at 78% 82%,#9a86ea 0 6%,transparent 7%),radial-gradient(circle at 68% 42%,#fffbe6 0 6%,#ffe7a800 24%),"),
+ wpLazy("Sunflower Dusk","/shell/sunfield.js",()=>sunfieldScene(),[[0,"#1a1740"],[.2,"#573b7c"],[.32,"#c76b8c"],[.4,"#ffd896"],[.42,"#a8842a"],[1,"#1c2a14"]],"radial-gradient(circle at 26% 74%,#5a3312 0 5%,#ffc91f 6% 13%,transparent 14%),radial-gradient(circle at 74% 80%,#5a3312 0 6%,#ffc91f 7% 16%,transparent 17%),radial-gradient(circle at 50% 60%,#5a3312 0 3%,#ffc91f 4% 8%,transparent 9%),radial-gradient(circle at 30% 38%,#fff3cf 0 5%,transparent 6%),")
 );
 /*wp-end*/
-function setBg(i,toast,keep){bgi=(i+BGS.length)%BGS.length;LS.set("bgm",bgi);if(!keep)setWall("bg:"+bgi);rip=[];cx.globalAlpha=1;cx.globalCompositeOperation="source-over";cx.fillStyle="#0a141c";cx.fillRect(0,0,W,H);BGS[bgi].init();if(toast)bgToast(BGS[bgi].n)}
-function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;if(bgi>=BGS.length)bgi=0;BGS[bgi].init();BGS[bgi].ok2=BGS[bgi].pc=null}
+/* the canvas uses one pixel per CSS pixel, except for hd wallpapers */
+function bgSize(){const k=BGS[bgi].hd?Math.min(2,Math.max(1,devicePixelRatio||1)):1,w=Math.round(W*k),h=Math.round(H*k);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}cx.setTransform(k,0,0,k,0,0)}
+function setBg(i,toast,keep){bgi=(i+BGS.length)%BGS.length;LS.set("bgm",bgi);if(!keep)setWall("bg:"+bgi);rip=[];bgSize();cx.globalAlpha=1;cx.globalCompositeOperation="source-over";cx.fillStyle="#0a141c";cx.fillRect(0,0,W,H);BGS[bgi].init();if(toast)bgToast(BGS[bgi].n)}
+function rs(){W=innerWidth;H=innerHeight;if(bgi>=BGS.length)bgi=0;bgSize();BGS[bgi].init();BGS[bgi].ok2=BGS[bgi].pc=null}
 addEventListener("resize",rs);rs();
 addEventListener("pointermove",e=>{mvx=e.clientX-mx;mvy=e.clientY-my;mx=e.clientX;my=e.clientY});
 addEventListener("pointerdown",e=>{down=true;rip.push({x:e.clientX,y:e.clientY,r:0});const m=BGS[bgi];if(m.click)m.click(e.clientX,e.clientY)});
