@@ -29,7 +29,7 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798206484412,
+        "at": 1798305963023,
         "theme": "chromeos",
         "look": {
           "ratos": {
@@ -60,7 +60,7 @@
             "mode": "dark",
             "acc": 7,
             "own": "#1a73e8",
-            "wall": "bg:15"
+            "wall": "bg:33"
           },
           "ubuntu": {
             "mode": "dark",
