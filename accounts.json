@@ -29,8 +29,8 @@
         "80a98f4c898fc35ede84594c30092023"
       ],
       "prefs": {
-        "at": 1798306558039,
-        "theme": "mac",
+        "at": 1798307218890,
+        "theme": "sketch",
         "look": {
           "ratos": {
             "mode": "light",
@@ -67,6 +67,30 @@
             "acc": 8,
             "own": "#e95420",
             "wall": "dusk"
+          },
+          "boxy": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#2c5f94",
+            "wall": "tiles"
+          },
+          "neon": {
+            "mode": "dark",
+            "acc": 8,
+            "own": "#ff6bd6",
+            "wall": "grid"
+          },
+          "sketch": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#b5522f",
+            "wall": "ink"
+          },
+          "bubble": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#c93f88",
+            "wall": "cotton"
           }
         },
         "align": "center",
