@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T18:27:27.398Z",
+ "updated": "2026-12-28T21:40:29.421Z",
  "games": [
   {
    "id": "just-shapes-beats",
@@ -7,6 +7,13 @@
    "icon": false,
    "size": 17127,
    "added": 1797359247398
+  },
+  {
+   "id": "streamer-brawl",
+   "name": "Streamer Brawl",
+   "icon": true,
+   "size": 209230,
+   "added": 1798494029421
   }
  ]
 }
