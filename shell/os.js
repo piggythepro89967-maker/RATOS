@@ -19,6 +19,7 @@ const openOpsec = lazily(WEBJS, () => v => { if (wins.proxy) { showWin("proxy");
 const openGames = lazily(["/shell/games.js"], () => gamesApp);
 const EXJS = ["/shell/extras.js"], openClock = lazily(EXJS, () => clockApp), openCal = lazily(EXJS, () => calApp), openCam = lazily(EXJS, () => camApp), openRec = lazily(EXJS, () => recApp), openTasks = lazily(EXJS, () => tasksApp), openSnip = lazily(EXJS, () => snipApp);
 const openUno = lazily(["/shell/unocore.js", "/shell/uno.js"], () => unoApp);
+const openMovies = lazily(["/shell/movies.js"], () => moviesApp);
 const openMusic = lazily(["/shell/music.js"], () => musicApp);
 /* a small button at the right of a title bar */
 function addSwitch(id, label, fn) { const s = wins[id].el.querySelector(".tb>span:last-child"); if (s.firstChild) return; s.innerHTML = `<button title="Switch browser">${label}</button>`; s.firstChild.onpointerdown = e => e.stopPropagation(); s.firstChild.onclick = fn; }

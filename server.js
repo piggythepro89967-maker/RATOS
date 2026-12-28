@@ -5,7 +5,7 @@ const proxy = require("./proxy");
 const accounts = require("./accounts");
 const ai = require("./ai");
 const games = require("./games");
-const chess = require("./chess"), uno = require("./uno"), music = require("./music");
+const chess = require("./chess"), uno = require("./uno"), music = require("./music"), movies = require("./movies");
 const engine = require("./engine");
 const statics = require("./statics");
 const chat = require("./chat"), remote = require("./remote");
@@ -47,6 +47,7 @@ async function handle(req, res) {
   if (games.handle(req, res)) return; // /api/games/* and /games/* (the game library)
   if (chess.handle(req, res)) return; // /api/chess/*, /chess.html and /chesscore.js (RatChess)
   if (uno.handle(req, res)) return; // /api/uno/* (online UNO tables)
+  if (movies.handle(req, res)) return; // /api/movies/* (Rat Movies: the owner's list)
   if (music.handle(req, res)) return; // /api/music/* (RatMusic: search and charts)
   if (chat.handle(req, res)) return; // /chatpic/*, /chatgif/* and /chatfile (RatChat pictures and files)
   if (proxy.handle(req, res)) return;

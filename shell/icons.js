@@ -30,6 +30,7 @@ let icoTheme = "ratos", icoN = 0;
   const APP = {
     tiktok: ["ink", `<rect x="14.500" y="8" width="19" height="32" rx="5" ${L}/><path d="M21 18l9 6-9 6z" fill="#5cf0e4"/>`],
     music: ["coral", `<path d="M19 34V14l17-4v20" ${L}/><circle cx="14.500" cy="34" r="4.800" fill="#fff"/><circle cx="31.500" cy="30" r="4.800" fill="#fff"/>`],
+    movies: ["gold", `<path d="M10 20.500h28v13a4 4 0 01-4 4H14a4 4 0 01-4-4z" ${L}/><path d="M10 20.500l1.500-7.500 26-3.500 1 6-28.500 5M19.500 12l3.500 6.200M28.500 10.800l3.500 6" ${L}/><path d="M21 25.500v7.500l6.500-3.700z" fill="#fff"/>`],
     ai: ["coral", spark(6.500)],
     yt: ["red", `<rect x="9" y="14" width="30" height="21" rx="6.500" fill="#fff"/><path fill="#d3183a" d="M21 19.500l9 5-9 5z"/>`],
     canvas: ["red", `<g fill="#fff"><circle cx="24" cy="11" r="3.200"/><circle cx="24" cy="37" r="3.200"/><circle cx="11" cy="24" r="3.200"/><circle cx="37" cy="24" r="3.200"/><circle cx="14.800" cy="14.800" r="2.600"/><circle cx="33.200" cy="14.800" r="2.600"/><circle cx="14.800" cy="33.200" r="2.600"/><circle cx="33.200" cy="33.200" r="2.600"/><circle cx="24" cy="24" r="4.500"/></g>`],
