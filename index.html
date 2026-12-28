@@ -659,7 +659,7 @@ function askShare(q){need("/shell/remote.js").then(()=>remoteAsk(q)).catch(()=>{
 /* asks the server every 5 s for pranks and changed rights; every second while a prank runs, so Stop Prank works right away */
 async function pollOnce(){clearTimeout(pollT);pollT=-1;const who0=ME&&ME.username;let gone=false;
   try{const r=await authApi("poll");if(ME&&ME.username===who0){if(r.can&&rightsOf({...ME,role:r.role,can:r.can})!==rightsOf(ME))setMe({...ME,role:r.role,can:r.can});syncPranks(r.pranks||[]);chatNews(r.chat);setLock(r.lock);(r.orders||[]).forEach(runOrder);if(r.ask)askShare(r.ask)}}catch(e){if(e.status===401&&ME&&ME.username===who0){gone=true;AUTH.tok="";setMe(null)}}
-  if(!gone&&ME&&ME.username===who0){clearTimeout(pollT);pollT=setTimeout(pollOnce,CURP&&CURP.id?1000:5000)}}
+  if(!gone&&ME&&ME.username===who0){clearTimeout(pollT);pollT=setTimeout(pollOnce,CURP&&CURP.id||chatR?1000:5000)}}
 addEventListener("load",async()=>{if(wasBanned()){const x=LS.get("banned",{})||{};showBan(x.reason,x.until)}
   try{await authApi("check");if(wasBanned())clearBan()}catch(_){}
   if(AUTH.tok){try{setMe(await authApi("me"))}catch(e){if(e.status===401)AUTH.tok=""}}});
@@ -838,7 +838,7 @@ function openBgPicker(){openWin("bgs","Backgrounds",680,560,b=>{b.classList.add(
 /* ---- RatChat: runs in its own frame. While it's closed, the normal check (every 5 s) says if there are new messages or a call ---- */
 function openChat(to,answer){const run=f=>{let n=0;const t=setInterval(()=>{let w;try{w=f.contentWindow}catch(_){}let ok=false;try{ok=w&&w.RATCHAT&&w.document.querySelector("#load").hidden}catch(_){}if(ok||++n>60){clearInterval(t);if(ok&&to)answer?w.RATCHAT.answer(to):w.RATCHAT.open(to)}},150)};
   if(wins.chat){showWin("chat");return run(wins.chat.el.querySelector("iframe"))}openWin("chat","RatChat",1100,700,b=>{b.innerHTML='<iframe title="RatChat" src="/chat.html" allow="autoplay; microphone; camera; display-capture; clipboard-write; fullscreen"></iframe>'});if(to)run(wins.chat.el.querySelector("iframe"))}
-let chatN=0,chatR="";function chatNews(c){const n=c?c.n:0,r=c&&c.ring?c.ring.c:"";if(n>chatN)notify("RatChat",n===1?"You have a new message":`You have ${n} new messages`,{id:"chat",ico:"chat",act:()=>openChat(),actName:"Open"});if(r&&r!==chatR)notify(c.ring.by+" is calling",c.ring.video?"Video call on RatChat":"Voice call on RatChat",{id:"chatcall",ico:"chat",act:()=>openChat(r,true),actName:"Answer"});chatN=n;chatR=r}
+let chatN=0,chatR="";function chatNews(c){const n=c?c.n:0,r=c&&c.ring?c.ring.c+" "+c.ring.at:"";if(n>chatN)notify("RatChat",n===1?"You have a new message":`You have ${n} new messages`,{id:"chat",ico:"chat",act:()=>openChat(),actName:"Open"});if(r&&r!==chatR&&!isLocked("chat")){if(OS.dnd)notify(c.ring.by+" is calling",c.ring.video?"Video call on RatChat":"Voice call on RatChat",{id:"chatcall",ico:"chat",act:()=>openChat(c.ring.c,true),actName:"Answer"});else callApp(c.ring)}if(!r&&chatR)callApp(null);chatN=n;chatR=r}
 function openChess(){openWin("chess","RatChess",1080,700,b=>{b.innerHTML='<iframe title="RatChess" src="/chess.html" allow="autoplay"></iframe>'})}
 if(!OPT.some(o=>o.id==="chess"))OPT.push({id:"chess",name:"RatChess",desc:"Chess with Coach Mittens. Play her bots or other people online.",open:openChess});
 

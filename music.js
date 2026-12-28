@@ -1,13 +1,15 @@
 // RatMusic's server half: search, charts, playlists and artists from the YouTube Data API v3. Plain module; server.js calls handle() before the proxy.
 // The owner's Google key is sealed like the AI keys and never goes to a browser. Songs play in YouTube's own player, in shell/music.js.
 // Google gives a key about 100 searches a day (everything else is cheap), so answers are kept for a while and shared by everyone.
-const accounts = require("./accounts");
+const accounts = require("./accounts"), words = require("./words");
 const API = process.env.YOUTUBE_API || "https://www.googleapis.com/youtube/v3", OEMBED = process.env.YOUTUBE_OEMBED || "https://www.youtube.com/oembed", ENV = (process.env.YOUTUBE_API_KEY || "").trim();
 const MINE = Math.max(1, +process.env.MUSIC_SEARCHES_PER_DAY || 25), H = 36e5, DAY = 24 * H;
 const send = (res, code, o) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(o)); };
 const fail = (m, code = 400) => Object.assign(new Error(m), { code });
 const body = req => new Promise((ok, no) => { let b = ""; req.on("data", d => { b += d; if (b.length > 2048) { no(fail("too big", 413)); req.destroy(); } }); req.on("end", () => { try { const j = JSON.parse(b || "{}"); ok(j && typeof j === "object" ? j : {}); } catch (_) { no(fail("bad json")); } }); req.on("error", no); });
 
+const GENV = (process.env.GENIUS_ACCESS_TOKEN || "").trim(); let gkey = "", gkeyAt = 0;
+async function getGenius() { if (GENV) return GENV; if (Date.now() - gkeyAt > 6e4) { const c = await accounts.getConf("genius"); gkey = (c && accounts.unseal(c.key)) || ""; gkeyAt = Date.now(); } return gkey; }
 let key = "", keyAt = 0;
 async function getKey() { if (ENV) return ENV; if (Date.now() - keyAt > 6e4) { const c = await accounts.getConf("youtube"); key = (c && accounts.unseal(c.key)) || ""; keyAt = Date.now(); } return key; }
 
@@ -59,8 +61,17 @@ async function route(req, res, act, url) {
     await yt("videos", { part: "id", chart: "mostPopular", maxResults: 1 }, n); // tried before it's saved
     await accounts.setConf("youtube", { key: accounts.seal(n) }); key = n; keyAt = Date.now(); cache.clear(); return send(res, 200, { ok: true });
   }
+  if (req.method === "POST" && act === "genius") {
+    if (!owner) throw fail("Only the owner can do that", 403); if (GENV) throw fail("The token is set on the server as GENIUS_ACCESS_TOKEN. Change it there.", 409);
+    const b = await body(req), drop = () => { for (const x of cache.keys()) if (/^facts /.test(x)) cache.delete(x); gkeyAt = Date.now(); }; if (b.clear) { await accounts.setConf("genius", null); gkey = ""; drop(); return send(res, 200, { ok: true }); }
+    const n = String(b.key || "").trim(); if (!/^[\w-]{30,200}$/.test(n)) throw fail("That doesn't look like a Genius access token"); await words.test(n); await accounts.setConf("genius", { key: accounts.seal(n) }); gkey = n; drop(); return send(res, 200, { ok: true });
+  }
   if (req.method !== "GET") return send(res, 405, { error: "Use GET" });
-  if (act === "status") return send(res, 200, { ready: !!k, owner, ...(owner ? { env: !!ENV, persistent: accounts.persistent } : {}) });
+  if (act === "status") return send(res, 200, { ready: !!k, owner, genius: !!(await getGenius()), ...(owner ? { env: !!ENV, genv: !!GENV, persistent: accounts.persistent } : {}) });
+  if (act === "words" || act === "facts") { // lyrics and song facts: neither needs the YouTube key
+    const t = g("t").slice(0, 200), a = g("a").slice(0, 100), d = Math.max(0, Math.min(36000, Math.round(+g("d")) || 0)); if (!t) throw fail("Which song?"); meter(me);
+    if (act === "words") return send(res, 200, await keep(`words ${d} ${a} ${t}`.toLowerCase(), DAY, () => words.lyrics(t, a, d))); const gk = await getGenius(); return send(res, 200, gk ? await keep(`facts ${a} ${t}`.toLowerCase(), DAY, () => words.facts(t, a, gk)) : { none: true });
+  }
   if (act === "link") { // one pasted video: works without a key
     const id = g("id"); if (!VID.test(id)) throw fail("That isn't a YouTube link"); meter(me);
     return send(res, 200, await keep("link " + id, DAY, async () => {

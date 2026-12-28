@@ -74,7 +74,24 @@ const each = (keys, o, not) => { const t = JSON.stringify(o); for (const k of ke
 const everyone = (o, not) => each(conns.keys(), o, not);
 const isOn = k => conns.has(k) && (db.prof[k] || {}).st !== "off";
 let dir = {}; const refresh = async () => { dir = await accounts.people(); };
-const card = k => { const u = own(dir, k) ? dir[k] : null, p = db.prof[k] || {}; return u ? { k, n: u.name, role: u.role, made: u.created, on: isOn(k), st: isOn(k) ? p.st || "on" : "off", dn: p.dn, pro: p.pro, bio: p.bio, say: p.say, c1: p.c1, c2: p.c2, fr: p.fr, av: p.av, bn: p.bn } : { k, n: "Deleted user", gone: true, on: false, st: "off" }; };
+/* what somebody is playing in RatMusic. Only kept in memory, gone when the music stops, and never shown for people set to Invisible */
+const playing = new Map(), LS_MS = +process.env.CHAT_LISTEN_MS || 1e5; // key -> { t, a, al, i, art, d, at, till }
+const isLs = k => { const x = playing.get(k); return x && (db.prof[k] || {}).st !== "off" && Date.now() < x.till ? { t: x.t, a: x.a, al: x.al, i: x.i, art: x.art, d: x.d, p: Math.round((Date.now() - x.at) / 1000) } : undefined; };
+function setPlaying(k, b) {
+  const old = playing.get(k), t = line(b.t, 150), i = String(b.i || ""); if (!t || !/^[\w-]{11}$/.test(i)) { if (playing.delete(k)) showCard(k); return; }
+  const num = v => Math.max(0, Math.min(36000, Math.round(+v) || 0)), d = num(b.d), x = { t, a: line(b.a, 100), al: line(b.al, 120) || undefined, i, art: /^https:\/\/(images|assets)\.(rapgenius|genius)\.com\/[\w./%?=&:-]{1,300}$/.test(b.art || "") ? b.art : undefined, d, at: Date.now() - (d ? Math.min(num(b.p), d) : num(b.p)) * 1000, till: Date.now() + LS_MS };
+  playing.set(k, x); if (!old || Date.now() > old.till || old.i !== i || old.al !== x.al || old.art !== x.art || old.d !== d || Math.abs(old.at - x.at) > 2500) showCard(k); // the regular "still playing" isn't news
+}
+setInterval(() => { for (const [k, x] of playing) if (Date.now() > x.till) { playing.delete(k); showCard(k); } }, Math.min(1e4, LS_MS / 2)).unref();
+async function api(req, res, act) {
+  const out = (code, o) => { if (res.headersSent) return; res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(o)); };
+  try {
+    if (req.method !== "POST") throw fail("Use POST", 405); const me = await accounts.chatUser({ token: (req.headers.authorization || "").replace(/^Bearer /, ""), device: req.headers["x-device"], cookie: req.headers.cookie }); if (!me) throw fail("Sign in first", 401);
+    let s = ""; for await (const d of req) { s += d; if (s.length > 4096) throw fail("too big", 413); } let b; try { b = JSON.parse(s || "{}"); } catch (_) { throw fail("bad json"); } if (!b || typeof b !== "object") throw fail("bad json"); await start();
+    if (act === "decline") ops.decline({ key: me.key }, b); else { limit(me.key, "playing", 40, 6e4); if (!own(dir, me.key)) await refresh(); setPlaying(me.key, b); } out(200, { ok: true });
+  } catch (e) { if (!e.shown) console.error("chat:", e.message); out(e.shown ? e.code : 500, { error: e.shown ? e.message : "Something went wrong" }); }
+}
+const card = k => { const u = own(dir, k) ? dir[k] : null, p = db.prof[k] || {}; return u ? { k, n: u.name, role: u.role, made: u.created, on: isOn(k), st: isOn(k) ? p.st || "on" : "off", dn: p.dn, pro: p.pro, bio: p.bio, say: p.say, c1: p.c1, c2: p.c2, fr: p.fr, av: p.av, bn: p.bn, ls: isLs(k) } : { k, n: "Deleted user", gone: true, on: false, st: "off" }; };
 const showCard = k => everyone({ e: "card", u: card(k) });
 
 // ---- chats ----
@@ -187,6 +204,7 @@ async function reactGif(cat, id) {
 // ---- calls ----
 const calls = new Map(); // chat id -> { at, by, video, peers: Map(number -> connection), rung: Set(keys still ringing), n }
 const callView = id => { const c = calls.get(id); return c ? { age: Date.now() - c.at, peers: [...c.peers].map(([n, x]) => ({ n, k: x.key, mic: !!x.cs.mic, cam: !!x.cs.cam, scr: !!x.cs.scr })) } : undefined; };
+const RING = +process.env.CHAT_RING_MS || 35e3, ringView = (id, x) => { const c = db.conv[id] || {}, u = card(x.by); return { c: id, at: x.at, by: x.by, video: x.video, u: { n: u.dn || u.n, av: u.av, c1: u.c1, c2: u.c2 }, g: c.t === "gr" ? c.name : undefined, left: Math.max(0, RING - (Date.now() - x.at)) }; };
 const tellCall = id => { const c = db.conv[id]; if (c) each(c.m, { e: "call", c: id, call: callView(id) || null }); };
 function leaveCall(c, why) {
   const id = c.call; if (!id) return; c.call = null; const x = calls.get(id); if (!x) return; x.peers.delete(c.peer); c.ws.json({ e: "callend", c: id, why }); for (const o of x.peers.values()) o.need.delete(c.peer);
@@ -204,8 +222,8 @@ function joinCall(c, id, video) {
   if (x && x.peers.size >= MAX_CALL) throw fail(`This call is full (${MAX_CALL} people)`);
   if (!x) {
     x = { at: Date.now(), by: c.key, video: !!video, peers: new Map(), rung: new Set(conv.m.filter(k => k !== c.key && !blocked(k, c.key))), n: 1 }; calls.set(id, x);
-    each(x.rung, { e: "ring", c: id, by: c.key, video: !!video });
-    x.t = setTimeout(() => { if (x.rung.size) { each(x.rung, { e: "unring", c: id }); x.rung.clear(); } if (conv.t === "dm" && x.peers.size < 2) endCall(id); }, +process.env.CHAT_RING_MS || 35e3);
+    each(x.rung, { e: "ring", ...ringView(id, x) });
+    x.t = setTimeout(() => { if (x.rung.size) { each(x.rung, { e: "unring", c: id }); x.rung.clear(); } if (conv.t === "dm" && x.peers.size < 2) endCall(id); }, RING);
   } else { x.met = true; if (x.rung.delete(c.key)) each([c.key], { e: "unring", c: id }); }
   while (x.peers.has(x.n)) x.n = x.n % 250 + 1; c.peer = x.n; x.n = x.n % 250 + 1; c.call = id; c.cs = { mic: true, cam: false, scr: false }; c.need = new Map(); x.peers.set(c.peer, c);
   for (const [n, o] of x.peers) if (o !== c) { c.need.set(n, 1); o.need.set(c.peer, 1); if (o.cs.cam || o.cs.scr) o.ws.json({ e: "key" }); }
@@ -304,7 +322,7 @@ async function hello(c, b, req) {
   const was = conns.has(c.key); if (!was) conns.set(c.key, new Set()); conns.get(c.key).add(c); if (!was) showCard(c.key);
   const list = Object.values(db.conv).filter(v => visible(v, c.key));
   c.ws.json({ e: "ready", me: card(c.key), ban: c.ban, nodm: !!(db.prof[c.key] || {}).nodm, st: (db.prof[c.key] || {}).st || "on", convs: list.map(v => view(v, c.key)), users: [...new Set([...[...conns.keys()].filter(isOn), ...list.flatMap(v => v.t === "ch" ? [] : [...v.m, ...v.p])])].slice(0, 400).map(card), blocks: db.block[c.key] || [], giphy: !!(await giphyKey()), react: REACT, saved: accounts.canStore, reports: c.ban ? db.reports.length : 0 });
-  for (const [id, x] of calls) if (x.rung.has(c.key)) c.ws.json({ e: "ring", c: id, by: x.by, video: x.video });
+  for (const [id, x] of calls) if (x.rung.has(c.key)) c.ws.json({ e: "ring", ...ringView(id, x) });
 }
 function bye(c) { if (!c.key) return; leaveCall(c); const s = conns.get(c.key); if (!s) return; s.delete(c); if (!s.size) { conns.delete(c.key); showCard(c.key); } }
 
@@ -335,13 +353,14 @@ function upgrade(req, socket) {
 function handle(req, res) {
   const g = MINE.exec((req.url || "").split("?")[0]);
   if (g) { reactGif(g[1], g[2]).catch(() => null).then(b => { if (!b) { res.writeHead(404); return res.end(); } res.writeHead(200, { "content-type": "image/gif", "content-length": b.length, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" }); res.end(b); }); return true; }
+  const q = /^\/api\/chat\/(playing|decline)$/.exec((req.url || "").split("?")[0]); if (q) { api(req, res, q[1]); return true; }
   const f = /^\/chatfile(?:\/([0-9a-f]{24}))?$/.exec((req.url || "").split("?")[0]); if (f) { fileRoute(req, res, f[1]); return true; }
   const m = /^\/chatpic\/([0-9a-f]{20})$/.exec((req.url || "").split("?")[0]); if (!m) return false;
   start().then(() => loadPic(m[1])).then(p => { if (!p) { res.writeHead(404); return res.end(); } res.writeHead(200, { "content-type": p.type, "content-length": p.buf.length, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'" }); res.end(p.buf); }).catch(() => { if (!res.headersSent) res.writeHead(503); res.end(); });
   return true;
 }
 // the desktop asks this with its normal check, so messages and calls are noticed while RatChat is closed
-accounts.onPoll(k => { if (!ready || conns.has(k)) return null; let n = 0, ring = null; for (const c of Object.values(db.conv)) if (c.t !== "ch" && visible(c, k)) { const r = (db.read[k] || {})[c.id] || 0; n += c.msgs.filter(m => m.k && m.i > r && m.k !== k && !blocked(k, m.k)).length; } for (const [id, x] of calls) if (x.rung.has(k)) ring = { c: id, by: nm(x.by), video: x.video }; return n || ring ? { n, ring } : null; });
+accounts.onPoll(k => { if (!ready || conns.has(k)) return null; let n = 0, ring = null; for (const c of Object.values(db.conv)) if (c.t !== "ch" && visible(c, k)) { const r = (db.read[k] || {})[c.id] || 0; n += c.msgs.filter(m => m.k && m.i > r && m.k !== k && !blocked(k, m.k)).length; } for (const [id, x] of calls) if (x.rung.has(k) && (db.prof[k] || {}).st !== "dnd") ring = { ...ringView(id, x), by: nm(x.by) }; return n || ring ? { n, ring } : null; });
 start().catch(() => {});
 const closeAll = () => { for (const s of [...conns.values()]) for (const c of [...s]) c.ws.gone(); };
 module.exports = { handle, upgrade, closeAll, Sock };
