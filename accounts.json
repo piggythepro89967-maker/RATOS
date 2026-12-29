@@ -511,7 +511,7 @@
         "be6c60872d1ccdcd913e5c0aeb1e1d07"
       ],
       "prefs": {
-        "at": 1798156285178,
+        "at": 1798514539337,
         "theme": "win11",
         "look": {
           "ratos": {
@@ -524,7 +524,55 @@
             "mode": "light",
             "acc": 4,
             "own": "#1a7fe0",
-            "wall": "bloom"
+            "wall": "bg:20"
+          },
+          "mac": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#0a7aff",
+            "wall": "ridge"
+          },
+          "mint": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#3a8f42",
+            "wall": "leaf"
+          },
+          "chromeos": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#1a73e8",
+            "wall": "hills"
+          },
+          "ubuntu": {
+            "mode": "dark",
+            "acc": 8,
+            "own": "#e95420",
+            "wall": "dusk"
+          },
+          "boxy": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#2c5f94",
+            "wall": "tiles"
+          },
+          "neon": {
+            "mode": "dark",
+            "acc": 8,
+            "own": "#ff6bd6",
+            "wall": "grid"
+          },
+          "sketch": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#b5522f",
+            "wall": "ink"
+          },
+          "bubble": {
+            "mode": "light",
+            "acc": 8,
+            "own": "#c93f88",
+            "wall": "cotton"
           }
         },
         "align": "center",
@@ -532,7 +580,14 @@
         "glass": false,
         "motion": true,
         "fps": 60,
-        "h24": false
+        "h24": false,
+        "prof": {
+          "n": "",
+          "say": "",
+          "c1": "",
+          "c2": "",
+          "av": ""
+        }
       }
     },
     "fatchckn": {
