@@ -57,7 +57,7 @@ class Sock {
       if (n > MAXFRAME || (op > 7 && (n > 125 || !fin))) return this.gone(); if (b.length < p + 4 + n) return;
       const m = b.subarray(p, p + 4), out = Buffer.allocUnsafe(n); for (let i = 0; i < n; i++) out[i] = b[p + 4 + i] ^ m[i & 3];
       this.buf = b.subarray(p + 4 + n);
-      if (op === 8) { this.raw(8, out.subarray(0, 2)); return this.gone(); } if (op === 9) { this.raw(10, out); continue; } if (op === 10) continue;
+      if (op === 8) { this.raw(8, out.subarray(0, 2)); return this.gone(); } if (op === 9) { this.raw(10, out); continue; } if (op === 10) { this.onpong && this.onpong(); continue; }
       if (op === 0) { if (!this.part) return this.gone(); this.part.d.push(out); this.part.n += n; } else if (op === 1 || op === 2) { if (this.part) return this.gone(); this.part = { op, d: [out], n }; } else return this.gone();
       if (this.part.n > MAXFRAME) return this.gone();
       if (fin) { const x = this.part; this.part = null; const all = x.d.length > 1 ? Buffer.concat(x.d) : x.d[0]; try { x.op === 1 ? this.ontext(all.toString("utf8")) : this.onbin(all); } catch (e) { console.error("chat:", e.message); } }
@@ -363,4 +363,4 @@ function handle(req, res) {
 accounts.onPoll(k => { if (!ready || conns.has(k)) return null; let n = 0, ring = null; for (const c of Object.values(db.conv)) if (c.t !== "ch" && visible(c, k)) { const r = (db.read[k] || {})[c.id] || 0; n += c.msgs.filter(m => m.k && m.i > r && m.k !== k && !blocked(k, m.k)).length; } for (const [id, x] of calls) if (x.rung.has(k) && (db.prof[k] || {}).st !== "dnd") ring = { ...ringView(id, x), by: nm(x.by) }; return n || ring ? { n, ring } : null; });
 start().catch(() => {});
 const closeAll = () => { for (const s of [...conns.values()]) for (const c of [...s]) c.ws.gone(); };
-module.exports = { handle, upgrade, closeAll, Sock };
+module.exports = { handle, upgrade, closeAll, Sock, hidden: k => !!db && !!db.prof && (db.prof[k] || {}).st === "off" };

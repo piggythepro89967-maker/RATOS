@@ -96,10 +96,10 @@ async function commit() {
 const slug = s => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 async function serve(res, id, ext) {
   const ix = await loadIndex(), g = ix.games.find(x => x.id === id);
-  if (!g || (ext === "png" && !g.icon)) { res.writeHead(404); return res.end("not found"); }
+  if (!g || (ext === "png" && !g.icon) || (ext === "voice.json" && !g.voice)) { res.writeHead(404); return res.end("not found"); }
   const buf = await readFile(id + "." + ext); if (!buf) { res.writeHead(404); return res.end("missing"); }
   const h = { "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff", "content-length": buf.length };
-  if (ext === "png") h["content-type"] = "image/png";
+  if (ext === "png") h["content-type"] = "image/png"; else if (ext === "voice.json") h["content-type"] = "application/json";
   else { h["content-type"] = "text/html; charset=utf-8"; h["content-security-policy"] = "sandbox allow-scripts allow-forms allow-popups allow-pointer-lock allow-modals allow-downloads"; }
   res.writeHead(200, h); res.end(buf);
 }
@@ -120,21 +120,29 @@ async function route(req, res, act) {
     fs.mkdirSync(LOCAL, { recursive: true });
     fs.writeFileSync(path.join(LOCAL, id + ".html"), html); pending.put.add(id + ".html"); pending.del.delete(id + ".html");
     if (icon) { fs.writeFileSync(path.join(LOCAL, id + ".png"), icon); pending.put.add(id + ".png"); pending.del.delete(id + ".png"); }
-    const entry = { id, name, icon: !!icon || !!(prev && prev.icon), size: html.length, added: Date.now() };
+    const entry = { id, name, icon: !!icon || !!(prev && prev.icon), size: html.length, added: Date.now(), ...(prev && prev.voice ? { voice: prev.voice } : {}) };
     ix.games = prev ? ix.games.map(g => g.id === id ? entry : g) : [...ix.games, entry];
     ix.games.sort((a, c) => a.name.localeCompare(c.name)); saveIndex();
     return send(res, 200, { ok: true, id, replaced: !!prev });
   }).catch(e => send(res, st(e), { error: e.message }));
+  /* the announcer's lines for a game, made by the owner inside the game: { line name: base64 sound } */
+  if (act === "voice") return locked(async () => {
+    const ix = await loadIndex(), g = ix.games.find(x => x.id === String(b.id || "")); if (!g) throw fail("No such game", 404);
+    const v = b.voice, L = v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v) : []; if (!L.length || L.length > 150 || !L.every(([k, t]) => /^[a-z0-9]{1,16}$/.test(k) && typeof t === "string" && t.length < 6e5 && /^[A-Za-z0-9+/]+=*$/.test(t))) throw fail("Those announcer lines don't look right", 400);
+    const out = JSON.stringify(Object.fromEntries(L)); if (out.length > 6e6) throw fail("Those announcer lines are too big (6 MB max)", 400);
+    fs.mkdirSync(LOCAL, { recursive: true }); fs.writeFileSync(path.join(LOCAL, g.id + ".voice.json"), out); pending.put.add(g.id + ".voice.json"); pending.del.delete(g.id + ".voice.json"); g.voice = Date.now(); saveIndex();
+    return send(res, 200, { ok: true, at: g.voice, ...await commit() });
+  }).catch(e => send(res, st(e), { error: e.message }));
   if (act === "remove") return locked(async () => {
     const ix = await loadIndex(), g = ix.games.find(x => x.id === String(b.id || "")); if (!g) throw fail("No such game", 404);
     ix.games = ix.games.filter(x => x !== g); saveIndex();
-    for (const rel of [g.id + ".html", g.id + ".png"]) { try { fs.unlinkSync(path.join(LOCAL, rel)); } catch (_) {} pending.put.delete(rel); pending.del.add(rel); }
+    for (const rel of [g.id + ".html", g.id + ".png", g.id + ".voice.json"]) { try { fs.unlinkSync(path.join(LOCAL, rel)); } catch (_) {} pending.put.delete(rel); pending.del.add(rel); }
     return send(res, 200, { ok: true });
   }).catch(e => send(res, st(e), { error: e.message }));
   send(res, 404, { error: "Not found" });
 }
 function handle(req, res) {
-  const p = new URL(req.url, "http://x").pathname, f = /^\/games\/([a-z0-9-]{1,40})\.(html|png)$/.exec(p), bad = e => { if (!res.headersSent) send(res, st(e), { error: e.message }); console.error("games:", e.message); };
+  const p = new URL(req.url, "http://x").pathname, f = /^\/games\/([a-z0-9-]{1,40})\.(html|png|voice\.json)$/.exec(p), bad = e => { if (!res.headersSent) send(res, st(e), { error: e.message }); console.error("games:", e.message); };
   if (f && req.method === "GET") { serve(res, f[1], f[2]).catch(bad); return true; }
   if (p === "/api/games" && req.method === "GET") { loadIndex().then(ix => send(res, 200, { games: ix.games, persistent: useGH })).catch(bad); return true; }
   if (!p.startsWith("/api/games/")) return false;

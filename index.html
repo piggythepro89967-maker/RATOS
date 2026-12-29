@@ -872,6 +872,8 @@ function openGame(g){openWin("g_"+g.id,g.name,980,660,b=>{b.classList.add("gm");
   const fr=b.querySelector("iframe"),ld=b.querySelector(".gml");
   fetch(`/games/${g.id}.html?v=${g.added}`).then(r=>{if(!r.ok)throw new Error("This game's file is missing on the server");return r.text()}).then(html=>{
     GAMEFR.push({fr,id:g.id});fr.onload=()=>ld.remove();fr.srcdoc=gmDoc(html,g.id,LS.get("gsave_"+g.id,{}))}).catch(x=>{ld.textContent=x.message})})}
+/* online matches and the shared announcer: see shell/gamenet.js */
+addEventListener("message",e=>{const d=e.data;if(!d||d.ratos!=="net")return;const x=GAMEFR.find(x=>x.fr.isConnected&&x.fr.contentWindow===e.source);if(x)need("/shell/gamenet.js").then(()=>gameNet(x,d)).catch(()=>{})});
 addEventListener("message",e=>{const d=e.data;if(!d||d.ratos!=="ls"||!d.data||typeof d.data!=="object")return;
   for(let i=GAMEFR.length-1;i>=0;i--)if(!GAMEFR[i].fr.isConnected)GAMEFR.splice(i,1);
   const x=GAMEFR.find(x=>x.fr.contentWindow===e.source);if(x&&JSON.stringify(d.data).length<2e6)LS.set("gsave_"+x.id,d.data)});

@@ -8,7 +8,7 @@ const games = require("./games");
 const chess = require("./chess"), uno = require("./uno"), music = require("./music"), movies = require("./movies");
 const engine = require("./engine");
 const statics = require("./statics");
-const chat = require("./chat"), remote = require("./remote");
+const chat = require("./chat"), remote = require("./remote"), gamenet = require("./gamenet");
 const OK = /^https:\/\/(html\.duckduckgo\.com|raw\.githubusercontent\.com|[\w-]+\.github\.io)\//;
 
 async function grab(u) {
@@ -101,7 +101,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.on("upgrade", async (req, socket, head) => { socket.on("error", () => {}); if (await accounts.bannedNow(req)) return socket.destroy(); try { if (!chat.upgrade(req, socket) && !remote.upgrade(req, socket)) engine.upgrade(req, socket, head); } catch (_) { socket.destroy(); } }); // /wisp/ (the relay the fast page engine uses)
+server.on("upgrade", async (req, socket, head) => { socket.on("error", () => {}); if (await accounts.bannedNow(req)) return socket.destroy(); try { if (!chat.upgrade(req, socket) && !remote.upgrade(req, socket) && !gamenet.upgrade(req, socket)) engine.upgrade(req, socket, head); } catch (_) { socket.destroy(); } }); // /wisp/ (the relay the fast page engine uses)
 
 // Render gives us the port in PORT (10000) and needs the server on 0.0.0.0.
 // Locally, if the port is taken (usually an old copy still running), try the next one instead of crashing.
@@ -118,7 +118,7 @@ function start() {
   });
   server.on("listening", () => console.log(`RatOS is running on port ${server.address().port}`));
   server.listen(port, "0.0.0.0");
-  const quit = () => { server.close(() => accounts.idle().finally(() => process.exit(0))); setTimeout(() => process.exit(0), 12000).unref(); chat.closeAll(); remote.closeAll(); }; // the last saves (accounts, chat) finish first
+  const quit = () => { server.close(() => accounts.idle().finally(() => process.exit(0))); setTimeout(() => process.exit(0), 12000).unref(); chat.closeAll(); remote.closeAll(); gamenet.closeAll(); }; // the last saves (accounts, chat) finish first
   process.on("SIGTERM", quit); process.on("SIGINT", quit);
 }
 if (require.main === module) start();
