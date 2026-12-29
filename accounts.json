@@ -737,6 +737,13 @@
       "act": "asked to control the desktop of",
       "target": "Test2",
       "detail": ""
+    },
+    {
+      "at": "2026-12-29T03:21:11.959Z",
+      "by": "Ratiz",
+      "act": "asked to control the desktop of",
+      "target": "Test2",
+      "detail": ""
     }
   ]
 }
