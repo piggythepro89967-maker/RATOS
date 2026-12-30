@@ -664,15 +664,6 @@
       "devices": [
         "caaab3713e6e711ea0cd179eb5bb5627"
       ],
-      "locked": {
-        "until": "2026-12-30T01:28:49.011Z",
-        "apps": [
-          "*"
-        ],
-        "by": "ratiz",
-        "reason": "being a jew",
-        "at": "2026-12-30T00:58:49.011Z"
-      },
       "prefs": {
         "at": 1798592276850,
         "theme": "win11",
@@ -909,6 +900,13 @@
       "at": "2026-12-30T00:59:07.920Z",
       "by": "Ratiz",
       "act": "asked to view the desktop of",
+      "target": "cynnameow",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-30T00:59:29.985Z",
+      "by": "Ratiz",
+      "act": "ended the timeout of",
       "target": "cynnameow",
       "detail": ""
     }
