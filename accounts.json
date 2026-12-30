@@ -663,7 +663,16 @@
       "created": "2026-12-30T00:57:50.585Z",
       "devices": [
         "caaab3713e6e711ea0cd179eb5bb5627"
-      ]
+      ],
+      "locked": {
+        "until": "2026-12-30T01:28:49.011Z",
+        "apps": [
+          "*"
+        ],
+        "by": "ratiz",
+        "reason": "being a jew",
+        "at": "2026-12-30T00:58:49.011Z"
+      }
     }
   },
   "ai": {
@@ -809,6 +818,13 @@
       "act": "asked to control the desktop of",
       "target": "Test2",
       "detail": ""
+    },
+    {
+      "at": "2026-12-30T00:58:49.011Z",
+      "by": "Ratiz",
+      "act": "timed out",
+      "target": "cynnameow",
+      "detail": "until 2026-12-30T01:28:49.011Z: all apps, being a jew"
     }
   ]
 }
