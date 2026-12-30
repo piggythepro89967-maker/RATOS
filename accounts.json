@@ -910,5 +910,18 @@
       "target": "cynnameow",
       "detail": ""
     }
+  ],
+  "prankLog": [
+    {
+      "id": "ae72b507f034f462",
+      "type": "ransom",
+      "msg": "",
+      "target": "cynnameow",
+      "by": "Ratiz",
+      "at": "2026-12-30T00:59:50.842Z",
+      "secs": 120,
+      "ended": "2026-12-30T00:59:55.022Z",
+      "how": "finished"
+    }
   ]
 }
