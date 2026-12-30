@@ -665,7 +665,7 @@
         "caaab3713e6e711ea0cd179eb5bb5627"
       ],
       "prefs": {
-        "at": 1798592276850,
+        "at": 1798592383300,
         "theme": "win11",
         "look": {
           "ratos": {
@@ -735,6 +735,10 @@
         "motion": true,
         "fps": 60,
         "h24": false,
+        "web": {
+          "skin": "chrome",
+          "over": {}
+        },
         "prof": {
           "n": "",
           "say": "",
